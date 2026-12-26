@@ -1,12 +1,13 @@
 {
   "name": "bible-unified-app",
   "version": "1.1.0",
-  "description": "말씀25 — 성경통합 PWA (한글 Fuzzy 검색, 북마크 클라우드 동기화, 실시간 온라인 예배순서지, 찬송가, 성경사전, 전도편지)",
+  "description": "말씀25 — 성경 66권, 통합 검색, 북마크, 예배순서지, 찬송가 PWA",
   "type": "module",
   "scripts": {
     "build": "bun build public/js/app.js --outfile=public/dist/app.bundle.js --bundle --format=esm",
     "start": "node server.js",
-    "test": "node --test tests/app.test.js"
+    "test": "node --test tests/app.test.js tests/properties.test.js",
+    "test:properties": "node --test tests/properties.test.js"
   },
   "engines": {
     "node": ">=20.0.0"

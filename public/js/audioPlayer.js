@@ -3,18 +3,110 @@
  * 1. Web Speech API TTS for Scripture narration (Korean & English)
  * 2. Sing-Along Acoustic Grand Piano Accompaniment Engine (Web Audio API):
  *    - Designed specifically so congregants can clearly hear and sing along with the vocal melody (Soprano).
- *    - Separates the vocal melody (bright, expressive singing piano on a dedicated Melody Bus)
- *      from the supporting harmony (warm, soft Alto/Tenor/Bass on a dedicated Accompaniment Bus)
- *      so lower chords never mask or duck the melody line.
+ *    - Uses a Look-Ahead Window Scheduler (scheduling only ~1.5s ahead at a time) and isolated per-session
+ *      GainNode buses so Play -> Stop -> Play works instantaneously and reliably on every browser/device
+ *      without AudioNode exhaustion, dangling oscillators, or click artifacts.
+ *    - Separates the vocal melody (bright singing piano on Melody Bus) from warm soft harmony (Accompaniment Bus).
  *    - Supports 4 sing-along accompaniment modes:
- *      - 'melodyLead' (default): 멜로디 강조 (따라부르기) — clear singing lead + soft warm support
- *      - 'melodyOnly': 주선율만 (음정 익히기) — pure single-line vocal melody with zero harmony clutter
- *      - 'chord': 4성부 반주 + 멜로디 — fuller hymn accompaniment with melody still clearly leading
- *      - 'arpeggio': 아르페지오 + 멜로디 — singing melody over gentle broken-chord left-hand accompaniment
+ *      - 'melodyLead' (default): 멜로디 강조 (따라부르기)
+ *      - 'melodyOnly': 주선율만 (음정 익히기)
+ *      - 'chord': 4성부 반주 + 멜로디
+ *      - 'arpeggio': 아르페지오 + 멜로디
  */
 
 function midiToFreq(midi) {
   return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+const NOTE_EN = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const NOTE_KO = ['도', '도#', '레', '미b', '미', '파', '파#', '솔', '라b', '라', '시b', '시'];
+
+export function midiToNoteLabel(midi) {
+  if (typeof midi !== 'number' || !Number.isFinite(midi)) return '';
+  const m = Math.round(midi);
+  const idx = ((m % 12) + 12) % 12;
+  const oct = Math.floor(m / 12) - 1;
+  return `${NOTE_KO[idx]}${oct} (${NOTE_EN[idx]}${oct})`;
+}
+
+/**
+ * Resolves a clicked abcjs note element (`abcelem`) into exact playback offset (seconds)
+ * and transposed MIDI pitches for pitch preview or seek-to-note playback.
+ */
+export function resolveClickedNoteTiming(visualObj, abcelem, options = {}) {
+  if (!visualObj || !abcelem || typeof visualObj.setUpAudio !== 'function') return null;
+  const { tempoScale = 1.0, transpose = 0, baseBpm = 86 } = options;
+  const bpm = Math.max(48, Math.min(150, (baseBpm || 86) * tempoScale));
+  const secPerWholeNote = (60 / bpm) * 4;
+
+  const audioSeq = visualObj.setUpAudio({ midiTranspose: transpose });
+  const tracks = audioSeq.tracks || [];
+  const targetStart = abcelem.startChar;
+  const targetEnd = abcelem.endChar;
+
+  const matched = [];
+  for (const track of tracks) {
+    for (const ev of track) {
+      if (ev.cmd !== 'note' || typeof ev.pitch !== 'number') continue;
+      if (
+        typeof targetStart === 'number' &&
+        ev.startChar === targetStart &&
+        (typeof targetEnd !== 'number' || ev.endChar === targetEnd)
+      ) {
+        matched.push(ev);
+      }
+    }
+  }
+
+  // Fallback 1: Tied continuation note (endTie) shares the audio event of its preceding tied origin note
+  if (
+    matched.length === 0 &&
+    typeof targetStart === 'number' &&
+    Array.isArray(abcelem.pitches) &&
+    abcelem.pitches.some((p) => p?.endTie)
+  ) {
+    let bestPrevChar = -1;
+    let bestEvents = [];
+    for (const track of tracks) {
+      for (const ev of track) {
+        if (ev.cmd !== 'note' || typeof ev.pitch !== 'number' || typeof ev.startChar !== 'number') continue;
+        if (ev.startChar < targetStart) {
+          if (ev.startChar > bestPrevChar) {
+            bestPrevChar = ev.startChar;
+            bestEvents = [ev];
+          } else if (ev.startChar === bestPrevChar) {
+            bestEvents.push(ev);
+          }
+        }
+      }
+    }
+    matched.push(...bestEvents);
+  }
+
+  // Fallback 2: abcelem.midiPitches if startChar lookup had no direct match
+  if (matched.length === 0 && Array.isArray(abcelem.midiPitches) && abcelem.midiPitches.length > 0) {
+    for (const mp of abcelem.midiPitches) {
+      if (typeof mp?.pitch === 'number') {
+        matched.push({
+          pitch: mp.pitch + transpose,
+          start: typeof mp.start === 'number' ? mp.start : 0
+        });
+      }
+    }
+  }
+
+  if (matched.length === 0) return null;
+
+  const pitches = [...new Set(matched.map((e) => e.pitch))].sort((a, b) => a - b);
+  const startWhole = Math.min(...matched.map((e) => (typeof e.start === 'number' ? e.start : 0)));
+  const startSec = Math.max(0, startWhole * secPerWholeNote);
+  const melodyMidi = pitches[pitches.length - 1];
+  return {
+    startSec,
+    pitches,
+    melodyMidi,
+    label: midiToNoteLabel(melodyMidi)
+  };
 }
 
 /**
@@ -163,9 +255,13 @@ export class AudioEngine {
     this._accompBus = null;
     this._wetBus = null;
     this._noiseBuffer = null;
-    this._scheduledTimers = [];
+
+    // Isolated per-playback session state for instant, leak-free Stop & Restart
+    this._playToken = 0;
+    this._session = null;
+    this._schedulerInterval = null;
     this._progressInterval = null;
-    this._activeNodes = new Set();
+    this._scheduledTimers = [];
   }
 
   /* ==================== SCRIPTURE TTS ==================== */
@@ -219,6 +315,10 @@ export class AudioEngine {
   _ensureAudioContext() {
     const AudioCtx = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
     if (!AudioCtx) return null;
+
+    if (this._audioCtx && this._audioCtx.state === 'closed') {
+      this._audioCtx = null;
+    }
 
     if (!this._audioCtx) {
       const ctx = new AudioCtx();
@@ -277,24 +377,86 @@ export class AudioEngine {
       this._noiseBuffer = noiseBuf;
     }
 
-    if (this._audioCtx.state === 'suspended') {
-      this._audioCtx.resume();
-    }
     return this._audioCtx;
   }
 
+  _createSession(ctx) {
+    const melodyGate = ctx.createGain();
+    melodyGate.gain.setValueAtTime(1.0, ctx.currentTime);
+    melodyGate.connect(this._melodyBus);
+    melodyGate.connect(this._wetBus);
+
+    const accompGate = ctx.createGain();
+    accompGate.gain.setValueAtTime(1.0, ctx.currentTime);
+    accompGate.connect(this._accompBus);
+
+    return {
+      ctx,
+      melodyGate,
+      accompGate,
+      sources: new Set(),
+      closed: false
+    };
+  }
+
+  _disposeSession(session) {
+    if (!session || session.closed) return;
+    session.closed = true;
+    const { ctx, melodyGate, accompGate, sources } = session;
+    const now = ctx ? ctx.currentTime : 0;
+
+    // 1. Immediately fade out session gates in 12ms and disconnect to guarantee instant, click-free silence
+    for (const gate of [melodyGate, accompGate]) {
+      try {
+        gate.gain.cancelScheduledValues(now);
+        gate.gain.setValueAtTime(gate.gain.value, now);
+        gate.gain.linearRampToValueAtTime(0.0001, now + 0.012);
+      } catch {
+        // ignore
+      }
+    }
+
+    // 2. Stop all active scheduled oscillators & hammer buffer sources shortly after fade-out
+    const stopAndDisconnect = () => {
+      for (const src of sources) {
+        try {
+          src.stop();
+        } catch {
+          // already stopped or not started
+        }
+        try {
+          src.disconnect();
+        } catch {
+          // ignore
+        }
+      }
+      sources.clear();
+      for (const gate of [melodyGate, accompGate]) {
+        try {
+          gate.disconnect();
+        } catch {
+          // ignore
+        }
+      }
+    };
+    setTimeout(stopAndDisconnect, 25);
+  }
+
   /**
-   * Synthesizes a single acoustic grand piano key strike.
-   * Melody notes get a bright, clear singing voice; accompaniment notes stay warm and crisp without smearing.
+   * Synthesizes a single acoustic grand piano key strike inside an isolated playback session.
    */
-  _triggerGrandPianoNote(ctx, midi, startTime, durationSec, velocity = 0.65, isMelody = false) {
+  _triggerGrandPianoNote(session, midi, startTime, durationSec, velocity = 0.65, isMelody = false) {
+    if (!session || session.closed) return;
+    const ctx = session.ctx;
+    const now = ctx.currentTime;
+    const safeStart = Math.max(now + 0.002, startTime);
     const freq = midiToFreq(midi);
     const vel = Math.max(0.08, Math.min(1.0, velocity));
-    // Melody sustains expressively so singers can hold pitch; accompaniment releases cleanly before the next chord
+
     const sustainTail = isMelody
       ? Math.min(2.6, Math.max(0.55, durationSec * 1.22))
       : Math.min(1.6, Math.max(0.32, durationSec * 1.04));
-    const stopTime = startTime + sustainTail + 0.10;
+    const stopTime = safeStart + sustainTail + 0.10;
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
@@ -304,29 +466,25 @@ export class AudioEngine {
     const sustainCutoff = isMelody
       ? Math.min(4200, freq * 3.4)
       : Math.min(1400, freq * 1.6);
-    filter.frequency.setValueAtTime(peakCutoff, startTime);
+    filter.frequency.setValueAtTime(peakCutoff, safeStart);
     filter.frequency.exponentialRampToValueAtTime(
       Math.max(220, sustainCutoff),
-      startTime + Math.min(0.45, sustainTail * 0.55)
+      safeStart + Math.min(0.45, sustainTail * 0.55)
     );
-    filter.Q.setValueAtTime(isMelody ? 1.0 : 0.7, startTime);
+    filter.Q.setValueAtTime(isMelody ? 1.0 : 0.7, safeStart);
 
     let outputNode = filter;
     if (typeof ctx.createStereoPanner === 'function') {
       const panner = ctx.createStereoPanner();
-      // Keep melody dead-center for clear singing focus; spread harmony gently L/R
       const pan = isMelody
         ? 0.0
         : Math.max(-0.45, Math.min(0.45, ((midi - 58) / 26) * 0.38));
-      panner.pan.setValueAtTime(pan, startTime);
+      panner.pan.setValueAtTime(pan, safeStart);
       filter.connect(panner);
       outputNode = panner;
     }
 
-    outputNode.connect(isMelody ? this._melodyBus : this._accompBus);
-    if (isMelody) {
-      outputNode.connect(this._wetBus);
-    }
+    outputNode.connect(isMelody ? session.melodyGate : session.accompGate);
 
     const B = 0.00025;
     const partials = isMelody
@@ -351,50 +509,260 @@ export class AudioEngine {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = p.type;
-      osc.frequency.setValueAtTime(partialFreq * (p.n === 2 ? 1.0003 : 1), startTime);
+      osc.frequency.setValueAtTime(partialFreq * (p.n === 2 ? 1.0003 : 1), safeStart);
 
       const peakGain = vel * p.gain * voiceGainScale;
       const decayTime = Math.max(0.16, sustainTail * p.decayMult);
-      g.gain.setValueAtTime(0.0001, startTime);
-      g.gain.linearRampToValueAtTime(peakGain, startTime + (isMelody ? 0.006 : 0.012));
+      g.gain.setValueAtTime(0.0001, safeStart);
+      g.gain.linearRampToValueAtTime(peakGain, safeStart + (isMelody ? 0.006 : 0.012));
       g.gain.exponentialRampToValueAtTime(
         peakGain * (isMelody ? 0.52 : 0.34),
-        startTime + Math.min(0.18, decayTime * 0.38)
+        safeStart + Math.min(0.18, decayTime * 0.38)
       );
-      g.gain.exponentialRampToValueAtTime(0.0001, startTime + decayTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, safeStart + decayTime);
 
       osc.connect(g);
       g.connect(filter);
-      osc.start(startTime);
+      osc.start(safeStart);
       osc.stop(stopTime);
 
-      this._activeNodes.add(osc);
-      osc.onended = () => this._activeNodes.delete(osc);
+      session.sources.add(osc);
+      osc.onended = () => {
+        session.sources.delete(osc);
+        try {
+          osc.disconnect();
+          g.disconnect();
+        } catch {
+          // ignore
+        }
+      };
     }
 
-    // Crisp felt-hammer attack transient (slightly more articulate on melody)
+    // Crisp felt-hammer attack transient (tracked in session.sources so Stop cleans it up too)
     if (this._noiseBuffer) {
       const hammer = ctx.createBufferSource();
       hammer.buffer = this._noiseBuffer;
       const hFilter = ctx.createBiquadFilter();
       hFilter.type = 'bandpass';
-      hFilter.frequency.setValueAtTime(Math.min(3800, freq * (isMelody ? 3.2 : 2.2)), startTime);
-      hFilter.Q.setValueAtTime(1.4, startTime);
+      hFilter.frequency.setValueAtTime(Math.min(3800, freq * (isMelody ? 3.2 : 2.2)), safeStart);
+      hFilter.Q.setValueAtTime(1.4, safeStart);
 
       const hGain = ctx.createGain();
-      hGain.gain.setValueAtTime(vel * (isMelody ? 0.11 : 0.05), startTime);
-      hGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.024);
+      hGain.gain.setValueAtTime(vel * (isMelody ? 0.11 : 0.05), safeStart);
+      hGain.gain.exponentialRampToValueAtTime(0.0001, safeStart + 0.024);
 
       hammer.connect(hFilter);
       hFilter.connect(hGain);
       hGain.connect(filter);
-      hammer.start(startTime);
-      hammer.stop(startTime + 0.028);
+      hammer.start(safeStart);
+      hammer.stop(safeStart + 0.028);
+
+      session.sources.add(hammer);
+      hammer.onended = () => {
+        session.sources.delete(hammer);
+        try {
+          hammer.disconnect();
+          hFilter.disconnect();
+          hGain.disconnect();
+        } catch {
+          // ignore
+        }
+      };
     }
   }
 
   /**
-   * Plays a sing-along piano accompaniment from an abcjs visualObj (with live transpose, tempo, style, and progress callbacks).
+   * Plays a brief grand piano pitch preview for a clicked note/chord on the sheet music.
+   */
+  playPreviewNotes(pitches, options = {}) {
+    const { melodyOnly = false } = options;
+    const clean = (pitches || [])
+      .filter((p) => typeof p === 'number' && Number.isFinite(p))
+      .sort((a, b) => a - b);
+    if (clean.length === 0) return false;
+
+    const ctx = this._ensureAudioContext();
+    if (!ctx) return false;
+
+    const fire = () => {
+      if (this._previewSession) {
+        this._disposeSession(this._previewSession);
+        this._previewSession = null;
+      }
+      const session = this._createSession(ctx);
+      this._previewSession = session;
+      const t0 = ctx.currentTime + 0.015;
+      const topIdx = clean.length - 1;
+
+      clean.forEach((midi, idx) => {
+        const isMelody = idx === topIdx;
+        if (melodyOnly && !isMelody) return;
+        this._triggerGrandPianoNote(
+          session,
+          midi,
+          isMelody ? t0 : t0 + 0.01,
+          0.95,
+          isMelody ? 0.98 : 0.26,
+          isMelody
+        );
+      });
+
+      setTimeout(() => {
+        if (this._previewSession === session) {
+          this._disposeSession(session);
+          this._previewSession = null;
+        }
+      }, 1700);
+    };
+
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+      ctx.resume().then(fire).catch(() => {});
+    } else {
+      fire();
+    }
+    return true;
+  }
+
+  /**
+   * Starts a look-ahead playback session for a sorted list of piano events (optionally from startOffsetSec).
+   */
+  _startScheduledPlan(
+    hymnId,
+    events,
+    totalSec,
+    { onStateChange = null, onProgress = null, onHighlightKeys = null, startOffsetSec = 0 } = {}
+  ) {
+    const ctx = this._ensureAudioContext();
+    if (!ctx || !events || events.length === 0) return false;
+
+    const offsetSec = Math.max(0, Math.min(Number(startOffsetSec) || 0, Math.max(0, totalSec - 0.15)));
+    const shiftedEvents = offsetSec > 0
+      ? events
+          .filter((e) => e.startSec >= offsetSec - 0.02)
+          .map((e) => ({ ...e, startSec: Math.max(0, e.startSec - offsetSec) }))
+      : events;
+    if (shiftedEvents.length === 0) return false;
+    const remainingSec = Math.max(0.5, totalSec - offsetSec);
+
+    // Pre-build highlight spans using original song timestamps (seconds)
+    const highlightSpans = events
+      .filter((e) => typeof e.startChar === 'number')
+      .map((e) => ({
+        start: e.startSec,
+        end: e.startSec + Math.max(0.14, e.durSec),
+        key: `${e.startChar}:${typeof e.endChar === 'number' ? e.endChar : ''}`,
+        startChar: e.startChar
+      }));
+
+    const token = ++this._playToken;
+    this.playingHymnId = hymnId;
+    this._onHighlightClear = onHighlightKeys ? () => onHighlightKeys([]) : null;
+    if (onStateChange) onStateChange(hymnId);
+
+    const begin = () => {
+      if (this._playToken !== token || this.playingHymnId !== hymnId) return;
+
+      const session = this._createSession(ctx);
+      this._session = session;
+
+      const originTime = ctx.currentTime + 0.06;
+      const lookAheadSec = 1.6;
+      let nextIdx = 0;
+      let lastHighlightSig = '';
+
+      const pumpSchedule = () => {
+        if (this._playToken !== token || session.closed) return;
+        const baseHorizon = ctx.currentTime + lookAheadSec;
+        const firstNoteHorizon =
+          nextIdx === 0 && shiftedEvents.length > 0
+            ? originTime + shiftedEvents[0].startSec + 0.05
+            : baseHorizon;
+        const horizon = Math.max(baseHorizon, firstNoteHorizon);
+        while (nextIdx < shiftedEvents.length) {
+          const ev = shiftedEvents[nextIdx];
+          const absStart = originTime + ev.startSec;
+          if (absStart > horizon) break;
+          this._triggerGrandPianoNote(
+            session,
+            ev.pitch,
+            absStart,
+            ev.durSec,
+            ev.vel,
+            ev.role === 'melody'
+          );
+          nextIdx++;
+        }
+        if (nextIdx >= shiftedEvents.length && this._schedulerInterval) {
+          clearInterval(this._schedulerInterval);
+          this._schedulerInterval = null;
+        }
+      };
+
+      const emitSync = (songSec) => {
+        if (onProgress) onProgress(Math.min(songSec, totalSec), totalSec);
+        if (onHighlightKeys && highlightSpans.length > 0) {
+          const active = [];
+          const seen = new Set();
+          for (const sp of highlightSpans) {
+            if (songSec >= sp.start - 0.03 && songSec < sp.end) {
+              if (!seen.has(sp.key)) {
+                seen.add(sp.key);
+                active.push(sp);
+              }
+            }
+          }
+          const sig = active.map((a) => a.key).join('|');
+          if (sig !== lastHighlightSig) {
+            lastHighlightSig = sig;
+            onHighlightKeys(active);
+          }
+        }
+      };
+
+      // Schedule initial 1.6s window immediately, then refill every 150ms
+      pumpSchedule();
+      if (nextIdx < shiftedEvents.length) {
+        this._schedulerInterval = setInterval(pumpSchedule, 150);
+      }
+
+      if (onProgress || onHighlightKeys) {
+        emitSync(offsetSec);
+        this._progressInterval = setInterval(() => {
+          if (this._playToken !== token || this.playingHymnId !== hymnId) return;
+          const songSec = offsetSec + Math.max(0, ctx.currentTime - originTime);
+          emitSync(songSec);
+        }, 50);
+      }
+
+      const endTimer = setTimeout(() => {
+        if (this._playToken === token && this.playingHymnId === hymnId) {
+          this.stopHymn();
+          if (onProgress) onProgress(0, totalSec);
+          if (onStateChange) onStateChange(null);
+        }
+      }, Math.round((remainingSec + 0.7) * 1000));
+      this._scheduledTimers.push(endTimer);
+    };
+
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+      ctx
+        .resume()
+        .then(begin)
+        .catch(() => {
+          if (this._playToken === token) {
+            this.stopHymn();
+            if (onStateChange) onStateChange(null);
+          }
+        });
+    } else {
+      begin();
+    }
+
+    return true;
+  }
+
+  /**
+   * Plays a sing-along piano accompaniment from an abcjs visualObj (with live transpose, tempo, style, seek offset, note highlight sync, and progress callbacks).
    */
   playHymnFromAbc(hymnId, visualObj, options = {}) {
     const {
@@ -402,19 +770,22 @@ export class AudioEngine {
       transpose = 0,
       style = 'melodyLead', // 'melodyLead' | 'melodyOnly' | 'chord' | 'arpeggio'
       baseBpm = 86,
+      startOffsetSec = 0,
+      forcePlay = false,
       onStateChange = null,
-      onProgress = null
+      onProgress = null,
+      onHighlightKeys = null
     } = options;
 
-    if (this.playingHymnId === hymnId) {
+    if (!forcePlay && this.playingHymnId === hymnId) {
       this.stopHymn();
+      if (onProgress) onProgress(0, 0);
       if (onStateChange) onStateChange(null);
       return false;
     }
     this.stopHymn();
 
-    const ctx = this._ensureAudioContext();
-    if (!ctx || !visualObj || typeof visualObj.setUpAudio !== 'function') {
+    if (!visualObj || typeof visualObj.setUpAudio !== 'function') {
       return false;
     }
 
@@ -422,42 +793,12 @@ export class AudioEngine {
     const plan = buildPianoPlaybackPlan(audioSeq.tracks || [], { tempoScale, style, baseBpm });
     if (plan.events.length === 0) return false;
 
-    const totalSec = plan.totalSec;
-    const originTime = ctx.currentTime + 0.08;
-
-    this.playingHymnId = hymnId;
-    if (onStateChange) onStateChange(hymnId);
-
-    for (const ev of plan.events) {
-      this._triggerGrandPianoNote(
-        ctx,
-        ev.pitch,
-        originTime + ev.startSec,
-        ev.durSec,
-        ev.vel,
-        ev.role === 'melody'
-      );
-    }
-
-    if (onProgress) {
-      onProgress(0, totalSec);
-      this._progressInterval = setInterval(() => {
-        if (this.playingHymnId !== hymnId) return;
-        const elapsed = Math.max(0, ctx.currentTime - originTime);
-        onProgress(Math.min(elapsed, totalSec), totalSec);
-      }, 120);
-    }
-
-    const endTimer = setTimeout(() => {
-      if (this.playingHymnId === hymnId) {
-        this.stopHymn();
-        if (onProgress) onProgress(0, totalSec);
-        if (onStateChange) onStateChange(null);
-      }
-    }, Math.round((totalSec + 0.8) * 1000));
-    this._scheduledTimers.push(endTimer);
-
-    return true;
+    return this._startScheduledPlan(hymnId, plan.events, plan.totalSec, {
+      onStateChange,
+      onProgress,
+      onHighlightKeys,
+      startOffsetSec
+    });
   }
 
   /**
@@ -470,47 +811,58 @@ export class AudioEngine {
       return false;
     }
     this.stopHymn();
-    const ctx = this._ensureAudioContext();
-    if (!ctx) return false;
-
-    this.playingHymnId = hymn.number;
-    if (onStateChange) onStateChange(hymn.number);
 
     const freqs = hymn.notes || [262, 330, 392, 523];
     const beatSec = 60 / (hymn.tempo || 86);
-    const start0 = ctx.currentTime + 0.06;
-
+    const events = [];
     freqs.forEach((f, idx) => {
       const midi = Math.round(69 + 12 * Math.log2(f / 440));
-      this._triggerGrandPianoNote(ctx, midi, start0 + idx * beatSec, beatSec * 0.95, 0.95, true);
-      this._triggerGrandPianoNote(ctx, midi - 12, start0 + idx * beatSec + 0.01, beatSec * 0.90, 0.30, false);
+      events.push({
+        pitch: midi,
+        startSec: idx * beatSec,
+        durSec: beatSec * 0.95,
+        vel: 0.95,
+        role: 'melody',
+        bus: 'melody'
+      });
+      events.push({
+        pitch: midi - 12,
+        startSec: idx * beatSec + 0.01,
+        durSec: beatSec * 0.90,
+        vel: 0.30,
+        role: 'bass',
+        bus: 'accompaniment'
+      });
     });
 
-    const endTimer = setTimeout(() => {
-      if (this.playingHymnId === hymn.number) {
-        this.stopHymn();
-        if (onStateChange) onStateChange(null);
-      }
-    }, Math.round((freqs.length * beatSec + 0.8) * 1000));
-    this._scheduledTimers.push(endTimer);
-    return true;
+    const totalSec = Math.max(freqs.length * beatSec, 1);
+    return this._startScheduledPlan(hymn.number, events, totalSec, { onStateChange });
   }
 
   stopHymn() {
+    this._playToken++;
     this.playingHymnId = null;
     for (const t of this._scheduledTimers) clearTimeout(t);
     this._scheduledTimers = [];
+    if (this._schedulerInterval) {
+      clearInterval(this._schedulerInterval);
+      this._schedulerInterval = null;
+    }
     if (this._progressInterval) {
       clearInterval(this._progressInterval);
       this._progressInterval = null;
     }
-    for (const node of this._activeNodes) {
+    if (this._onHighlightClear) {
       try {
-        node.stop();
+        this._onHighlightClear();
       } catch {
-        // already stopped
+        // ignore
       }
+      this._onHighlightClear = null;
     }
-    this._activeNodes.clear();
+    if (this._session) {
+      this._disposeSession(this._session);
+      this._session = null;
+    }
   }
 }

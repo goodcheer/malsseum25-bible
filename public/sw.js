@@ -1,9 +1,9 @@
-const CACHE_NAME = 'bible25-unified-v10';
+const CACHE_NAME = 'bible25-unified-v16';
 const CORE_ASSETS = [
   '/',
   '/index.html',
-  '/css/styles.css',
-  '/dist/app.bundle.js',
+  '/css/styles.css?v=16',
+  '/dist/app.bundle.js?v=16',
   '/data/bible-krv.json',
   '/data/hymns-index.json',
   '/manifest.json'
@@ -30,8 +30,10 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
     return;
   }
+  const isStaticData = url.pathname.startsWith('/data/');
+  const fetchOpts = isStaticData ? {} : { cache: 'no-cache' };
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, fetchOpts)
       .then((resp) => {
         if (resp.ok && event.request.method === 'GET') {
           const clone = resp.clone();

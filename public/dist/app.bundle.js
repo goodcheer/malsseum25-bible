@@ -682,12 +682,12 @@ var require_abc_parse_directive = __commonJS((exports, module) => {
       var style = "normal";
       var decoration = "none";
       var box = false;
-      var state = "face";
+      var state2 = "face";
       var hyphenLast = false;
       while (tokens.length) {
         var currToken = tokens.shift();
         var word = currToken.token.toLowerCase();
-        switch (state) {
+        switch (state2) {
           case "face":
             if (hyphenLast || word !== "utf" && currToken.type !== "number" && word !== "bold" && word !== "italic" && word !== "underline" && word !== "box") {
               if (face.length > 0 && currToken.token === "-") {
@@ -707,7 +707,7 @@ var require_abc_parse_directive = __commonJS((exports, module) => {
                 } else {
                   size = currToken.token;
                 }
-                state = "modifier";
+                state2 = "modifier";
               } else if (word === "bold")
                 weight = "bold";
               else if (word === "italic")
@@ -719,10 +719,10 @@ var require_abc_parse_directive = __commonJS((exports, module) => {
                   box = true;
                 else
                   warn(`This font style doesn't support "box"`, str, position);
-                state = "finished";
+                state2 = "finished";
               } else if (word === "utf") {
                 currToken = tokens.shift();
-                state = "size";
+                state2 = "size";
               } else
                 warn("Unknown parameter " + currToken.token + " in font definition.", str, position);
             }
@@ -737,7 +737,7 @@ var require_abc_parse_directive = __commonJS((exports, module) => {
             } else {
               warn("Expected font size in font definition.", str, position);
             }
-            state = "modifier";
+            state2 = "modifier";
             break;
           case "modifier":
             if (word === "bold")
@@ -751,7 +751,7 @@ var require_abc_parse_directive = __commonJS((exports, module) => {
                 box = true;
               else
                 warn(`This font style doesn't support "box"`, str, position);
-              state = "finished";
+              state2 = "finished";
             } else
               warn("Unknown parameter " + currToken.token + " in font definition.", str, position);
             break;
@@ -4748,32 +4748,32 @@ var require_abc_parse_music = __commonJS((exports, module) => {
     return el2;
   };
   var getCoreNote = function(line, index, el2, canHaveBrokenRhythm) {
-    var isComplete = function(state2) {
-      return state2 === "octave" || state2 === "duration" || state2 === "Zduration" || state2 === "broken_rhythm" || state2 === "end_slur";
+    var isComplete = function(state3) {
+      return state3 === "octave" || state3 === "duration" || state3 === "Zduration" || state3 === "broken_rhythm" || state3 === "end_slur";
     };
     var dottedTie;
     if (line[index] === "." && line[index + 1] === "-") {
       dottedTie = true;
       index++;
     }
-    var state = "startSlur";
+    var state2 = "startSlur";
     var durationSetByPreviousNote = false;
     while (true) {
       switch (line[index]) {
         case "(":
-          if (state === "startSlur") {
+          if (state2 === "startSlur") {
             if (el2.startSlur === undefined)
               el2.startSlur = 1;
             else
               el2.startSlur++;
-          } else if (isComplete(state)) {
+          } else if (isComplete(state2)) {
             el2.endChar = index;
             return el2;
           } else
             return null;
           break;
         case ")":
-          if (isComplete(state)) {
+          if (isComplete(state2)) {
             if (el2.endSlur === undefined)
               el2.endSlur = 1;
             else
@@ -4782,36 +4782,36 @@ var require_abc_parse_music = __commonJS((exports, module) => {
             return null;
           break;
         case "^":
-          if (state === "startSlur") {
+          if (state2 === "startSlur") {
             el2.accidental = "sharp";
-            state = "sharp2";
-          } else if (state === "sharp2") {
+            state2 = "sharp2";
+          } else if (state2 === "sharp2") {
             el2.accidental = "dblsharp";
-            state = "pitch";
-          } else if (isComplete(state)) {
+            state2 = "pitch";
+          } else if (isComplete(state2)) {
             el2.endChar = index;
             return el2;
           } else
             return null;
           break;
         case "_":
-          if (state === "startSlur") {
+          if (state2 === "startSlur") {
             el2.accidental = "flat";
-            state = "flat2";
-          } else if (state === "flat2") {
+            state2 = "flat2";
+          } else if (state2 === "flat2") {
             el2.accidental = "dblflat";
-            state = "pitch";
-          } else if (isComplete(state)) {
+            state2 = "pitch";
+          } else if (isComplete(state2)) {
             el2.endChar = index;
             return el2;
           } else
             return null;
           break;
         case "=":
-          if (state === "startSlur") {
+          if (state2 === "startSlur") {
             el2.accidental = "natural";
-            state = "pitch";
-          } else if (isComplete(state)) {
+            state2 = "pitch";
+          } else if (isComplete(state2)) {
             el2.endChar = index;
             return el2;
           } else
@@ -4831,14 +4831,14 @@ var require_abc_parse_music = __commonJS((exports, module) => {
         case "e":
         case "f":
         case "g":
-          if (state === "startSlur" || state === "sharp2" || state === "flat2" || state === "pitch") {
+          if (state2 === "startSlur" || state2 === "sharp2" || state2 === "flat2" || state2 === "pitch") {
             el2.pitch = pitches[line[index]];
             el2.pitch += 7 * (multilineVars.currentVoice && multilineVars.currentVoice.octave !== undefined ? multilineVars.currentVoice.octave : multilineVars.octave);
             el2.name = line[index];
             if (el2.accidental)
               el2.name = accMap[el2.accidental] + el2.name;
             transpose.note(multilineVars, el2);
-            state = "octave";
+            state2 = "octave";
             if (canHaveBrokenRhythm && multilineVars.next_note_duration !== 0) {
               el2.duration = multilineVars.default_length * multilineVars.next_note_duration;
               multilineVars.next_note_duration = 0;
@@ -4853,27 +4853,27 @@ var require_abc_parse_music = __commonJS((exports, module) => {
               if (tune.formatting && tune.formatting.midi && tune.formatting.midi.drummap)
                 el2.midipitch = tune.formatting.midi.drummap[key];
             }
-          } else if (isComplete(state)) {
+          } else if (isComplete(state2)) {
             el2.endChar = index;
             return el2;
           } else
             return null;
           break;
         case ",":
-          if (state === "octave") {
+          if (state2 === "octave") {
             el2.pitch -= 7;
             el2.name += ",";
-          } else if (isComplete(state)) {
+          } else if (isComplete(state2)) {
             el2.endChar = index;
             return el2;
           } else
             return null;
           break;
         case "'":
-          if (state === "octave") {
+          if (state2 === "octave") {
             el2.pitch += 7;
             el2.name += "'";
-          } else if (isComplete(state)) {
+          } else if (isComplete(state2)) {
             el2.endChar = index;
             return el2;
           } else
@@ -4884,7 +4884,7 @@ var require_abc_parse_music = __commonJS((exports, module) => {
         case "y":
         case "z":
         case "Z":
-          if (state === "startSlur") {
+          if (state2 === "startSlur") {
             el2.rest = { type: rests[line[index]] };
             delete el2.accidental;
             delete el2.startSlur;
@@ -4896,7 +4896,7 @@ var require_abc_parse_music = __commonJS((exports, module) => {
             if (el2.rest.type.indexOf("multimeasure") >= 0) {
               el2.duration = tune.getBarLength();
               el2.rest.text = 1;
-              state = "Zduration";
+              state2 = "Zduration";
             } else {
               if (canHaveBrokenRhythm && multilineVars.next_note_duration !== 0) {
                 el2.duration = multilineVars.default_length * multilineVars.next_note_duration;
@@ -4904,9 +4904,9 @@ var require_abc_parse_music = __commonJS((exports, module) => {
                 durationSetByPreviousNote = true;
               } else
                 el2.duration = multilineVars.default_length;
-              state = "duration";
+              state2 = "duration";
             }
-          } else if (isComplete(state)) {
+          } else if (isComplete(state2)) {
             el2.endChar = index;
             return el2;
           } else
@@ -4923,7 +4923,7 @@ var require_abc_parse_music = __commonJS((exports, module) => {
         case "9":
         case "0":
         case "/":
-          if (state === "octave" || state === "duration") {
+          if (state2 === "octave" || state2 === "duration") {
             var fraction = tokenizer.getFraction(line, index);
             el2.duration = el2.duration * fraction.value;
             el2.endChar = fraction.index;
@@ -4935,14 +4935,14 @@ var require_abc_parse_music = __commonJS((exports, module) => {
               fraction.index++;
             }
             index = fraction.index - 1;
-            state = "broken_rhythm";
-          } else if (state === "sharp2") {
+            state2 = "broken_rhythm";
+          } else if (state2 === "sharp2") {
             el2.accidental = "quartersharp";
-            state = "pitch";
-          } else if (state === "flat2") {
+            state2 = "pitch";
+          } else if (state2 === "flat2") {
             el2.accidental = "quarterflat";
-            state = "pitch";
-          } else if (state === "Zduration") {
+            state2 = "pitch";
+          } else if (state2 === "Zduration") {
             var num = tokenizer.getNumber(line, index);
             el2.duration = num.num * tune.getBarLength();
             el2.rest.text = num.num;
@@ -4952,20 +4952,20 @@ var require_abc_parse_music = __commonJS((exports, module) => {
             return null;
           break;
         case "-":
-          if (state === "startSlur") {
+          if (state2 === "startSlur") {
             tuneBuilder.addTieToLastNote(dottedTie);
             el2.endTie = true;
-          } else if (state === "octave" || state === "duration" || state === "end_slur") {
+          } else if (state2 === "octave" || state2 === "duration" || state2 === "end_slur") {
             el2.startTie = {};
             if (!durationSetByPreviousNote && canHaveBrokenRhythm)
-              state = "broken_rhythm";
+              state2 = "broken_rhythm";
             else {
               if (tokenizer.isWhiteSpace(line[index + 1]))
                 addEndBeam(el2);
               el2.endChar = index + 1;
               return el2;
             }
-          } else if (state === "broken_rhythm") {
+          } else if (state2 === "broken_rhythm") {
             el2.endChar = index;
             return el2;
           } else
@@ -4973,7 +4973,7 @@ var require_abc_parse_music = __commonJS((exports, module) => {
           break;
         case " ":
         case "\t":
-          if (isComplete(state)) {
+          if (isComplete(state2)) {
             el2.end_beam = true;
             dottedTie = false;
             do {
@@ -4991,7 +4991,7 @@ var require_abc_parse_music = __commonJS((exports, module) => {
             el2.endChar = index;
             if (!durationSetByPreviousNote && canHaveBrokenRhythm && (line[index] === "<" || line[index] === ">")) {
               index--;
-              state = "broken_rhythm";
+              state2 = "broken_rhythm";
             } else
               return el2;
           } else
@@ -4999,13 +4999,13 @@ var require_abc_parse_music = __commonJS((exports, module) => {
           break;
         case ">":
         case "<":
-          if (isComplete(state)) {
+          if (isComplete(state2)) {
             if (canHaveBrokenRhythm) {
               var br2 = getBrokenRhythm(line, index);
               index += br2[0] - 1;
               multilineVars.next_note_duration = br2[2];
               el2.duration = br2[1] * el2.duration;
-              state = "end_slur";
+              state2 = "end_slur";
             } else {
               el2.endChar = index;
               return el2;
@@ -5014,7 +5014,7 @@ var require_abc_parse_music = __commonJS((exports, module) => {
             return null;
           break;
         default:
-          if (isComplete(state)) {
+          if (isComplete(state2)) {
             el2.endChar = index;
             return el2;
           }
@@ -5022,7 +5022,7 @@ var require_abc_parse_music = __commonJS((exports, module) => {
       }
       index++;
       if (index === line.length) {
-        if (isComplete(state)) {
+        if (isComplete(state2)) {
           el2.endChar = index;
           return el2;
         } else
@@ -6027,9 +6027,9 @@ var require_abc_tokenizer = __commonJS((exports, module) => {
     this.getBrackettedSubstring = function(line, i2, maxErrorChars, _matchChar) {
       var matchChar = _matchChar || line[i2];
       var pos = i2 + 1;
-      var esc = false;
-      while (pos < line.length && (esc || line[pos] !== matchChar)) {
-        esc = line[pos] === "\\";
+      var esc2 = false;
+      while (pos < line.length && (esc2 || line[pos] !== matchChar)) {
+        esc2 = line[pos] === "\\";
         ++pos;
       }
       if (line[pos] === matchChar)
@@ -25647,25 +25647,8 @@ var chosungCache = null;
 function getBookMeta(bookId) {
   return BOOK_BY_ID.get(bookId) || BIBLE_BOOKS[0];
 }
-function isFullBibleLoaded() {
-  return Boolean(krvData);
-}
 function isKjvLoaded() {
   return Boolean(kjvData);
-}
-function getBibleStats() {
-  if (!krvData) {
-    return { books: BIBLE_BOOKS.length, chapters: Object.keys(BIBLE_CHAPTERS).length, verses: 0, loaded: false };
-  }
-  let chapters = 0;
-  let verses = 0;
-  for (const b of BIBLE_BOOKS) {
-    const chs = krvData[b.id] || [];
-    chapters += chs.length;
-    for (const ch of chs)
-      verses += ch.length;
-  }
-  return { books: BIBLE_BOOKS.length, chapters, verses, loaded: true };
 }
 async function ensureKrvLoaded(onLoaded) {
   if (krvData)
@@ -28060,6 +28043,5387 @@ function _setTrustedScriptSrc(script, url) {
 }
 registerCoreComponents("");
 
+// node_modules/firebase/app/dist/esm/index.esm.js
+var name2 = "firebase";
+var version2 = "13.5.1";
+registerVersion(name2, version2, "app");
+
+// node_modules/@firebase/auth/dist/esm/index-C5ZymWcx.js
+function _prodErrorMap() {
+  return {
+    ["dependent-sdk-initialized-before-auth"]: "Another Firebase SDK was initialized and is trying to use Auth before Auth is " + "initialized. Please be sure to call `initializeAuth` or `getAuth` before " + "starting any other Firebase SDK."
+  };
+}
+var prodErrorMap = _prodErrorMap;
+var _DEFAULT_AUTH_ERROR_FACTORY = new ErrorFactory("auth", "Firebase", _prodErrorMap());
+var logClient = new Logger("@firebase/auth");
+function _logWarn(msg, ...args) {
+  if (logClient.logLevel <= LogLevel.WARN) {
+    logClient.warn(`Auth (${SDK_VERSION}): ${msg}`, ...args);
+  }
+}
+function _logError(msg, ...args) {
+  if (logClient.logLevel <= LogLevel.ERROR) {
+    logClient.error(`Auth (${SDK_VERSION}): ${msg}`, ...args);
+  }
+}
+function _fail(authOrCode, ...rest) {
+  throw createErrorInternal(authOrCode, ...rest);
+}
+function _createError(authOrCode, ...rest) {
+  return createErrorInternal(authOrCode, ...rest);
+}
+function _errorWithCustomMessage(auth, code, message) {
+  const errorMap = {
+    ...prodErrorMap(),
+    [code]: message
+  };
+  const factory = new ErrorFactory("auth", "Firebase", errorMap);
+  return factory.create(code, {
+    appName: auth.name
+  });
+}
+function _serverAppCurrentUserOperationNotSupportedError(auth) {
+  return _errorWithCustomMessage(auth, "operation-not-supported-in-this-environment", "Operations that alter the current user are not supported in conjunction with FirebaseServerApp");
+}
+function _assertInstanceOf(auth, object, instance) {
+  const constructorInstance = instance;
+  if (!(object instanceof constructorInstance)) {
+    if (constructorInstance.name !== object.constructor.name) {
+      _fail(auth, "argument-error");
+    }
+    throw _errorWithCustomMessage(auth, "argument-error", `Type of ${object.constructor.name} does not match expected instance.` + `Did you pass a reference from a different Auth SDK?`);
+  }
+}
+function createErrorInternal(authOrCode, ...rest) {
+  if (typeof authOrCode !== "string") {
+    const code = rest[0];
+    const fullParams = [...rest.slice(1)];
+    if (fullParams[0]) {
+      fullParams[0].appName = authOrCode.name;
+    }
+    return authOrCode._errorFactory.create(code, ...fullParams);
+  }
+  return _DEFAULT_AUTH_ERROR_FACTORY.create(authOrCode, ...rest);
+}
+function _assert(assertion, authOrCode, ...rest) {
+  if (!assertion) {
+    throw createErrorInternal(authOrCode, ...rest);
+  }
+}
+function debugFail(failure) {
+  const message = `INTERNAL ASSERTION FAILED: ` + failure;
+  _logError(message);
+  throw new Error(message);
+}
+function debugAssert(assertion, message) {
+  if (!assertion) {
+    debugFail(message);
+  }
+}
+function _getCurrentUrl() {
+  return typeof self !== "undefined" && self.location?.href || "";
+}
+function _isHttpOrHttps() {
+  return _getCurrentScheme() === "http:" || _getCurrentScheme() === "https:";
+}
+function _getCurrentScheme() {
+  return typeof self !== "undefined" && self.location?.protocol || null;
+}
+function _isOnline() {
+  if (typeof navigator !== "undefined" && navigator && "onLine" in navigator && typeof navigator.onLine === "boolean" && (_isHttpOrHttps() || isBrowserExtension() || ("connection" in navigator))) {
+    return navigator.onLine;
+  }
+  return true;
+}
+function _getUserLanguage() {
+  if (typeof navigator === "undefined") {
+    return null;
+  }
+  const navigatorLanguage = navigator;
+  return navigatorLanguage.languages && navigatorLanguage.languages[0] || navigatorLanguage.language || null;
+}
+
+class Delay {
+  constructor(shortDelay, longDelay) {
+    this.shortDelay = shortDelay;
+    this.longDelay = longDelay;
+    debugAssert(longDelay > shortDelay, "Short delay should be less than long delay!");
+    this.isMobile = isMobileCordova() || isReactNative();
+  }
+  get() {
+    if (!_isOnline()) {
+      return Math.min(5000, this.shortDelay);
+    }
+    return this.isMobile ? this.longDelay : this.shortDelay;
+  }
+}
+function _emulatorUrl(config, path) {
+  debugAssert(config.emulator, "Emulator should always be set here");
+  const { url } = config.emulator;
+  if (!path) {
+    return url;
+  }
+  return `${url}${path.startsWith("/") ? path.slice(1) : path}`;
+}
+
+class FetchProvider {
+  static initialize(fetchImpl, headersImpl, responseImpl) {
+    this.fetchImpl = fetchImpl;
+    if (headersImpl) {
+      this.headersImpl = headersImpl;
+    }
+    if (responseImpl) {
+      this.responseImpl = responseImpl;
+    }
+  }
+  static fetch() {
+    if (this.fetchImpl) {
+      return this.fetchImpl;
+    }
+    if (typeof self !== "undefined" && "fetch" in self) {
+      return self.fetch;
+    }
+    if (typeof globalThis !== "undefined" && globalThis.fetch) {
+      return globalThis.fetch;
+    }
+    if (typeof fetch !== "undefined") {
+      return fetch;
+    }
+    debugFail("Could not find fetch implementation, make sure you call FetchProvider.initialize() with an appropriate polyfill");
+  }
+  static headers() {
+    if (this.headersImpl) {
+      return this.headersImpl;
+    }
+    if (typeof self !== "undefined" && "Headers" in self) {
+      return self.Headers;
+    }
+    if (typeof globalThis !== "undefined" && globalThis.Headers) {
+      return globalThis.Headers;
+    }
+    if (typeof Headers !== "undefined") {
+      return Headers;
+    }
+    debugFail("Could not find Headers implementation, make sure you call FetchProvider.initialize() with an appropriate polyfill");
+  }
+  static response() {
+    if (this.responseImpl) {
+      return this.responseImpl;
+    }
+    if (typeof self !== "undefined" && "Response" in self) {
+      return self.Response;
+    }
+    if (typeof globalThis !== "undefined" && globalThis.Response) {
+      return globalThis.Response;
+    }
+    if (typeof Response !== "undefined") {
+      return Response;
+    }
+    debugFail("Could not find Response implementation, make sure you call FetchProvider.initialize() with an appropriate polyfill");
+  }
+}
+var SERVER_ERROR_MAP = {
+  ["CREDENTIAL_MISMATCH"]: "custom-token-mismatch",
+  ["MISSING_CUSTOM_TOKEN"]: "internal-error",
+  ["INVALID_IDENTIFIER"]: "invalid-email",
+  ["MISSING_CONTINUE_URI"]: "internal-error",
+  ["INVALID_PASSWORD"]: "wrong-password",
+  ["MISSING_PASSWORD"]: "missing-password",
+  ["INVALID_LOGIN_CREDENTIALS"]: "invalid-credential",
+  ["EMAIL_EXISTS"]: "email-already-in-use",
+  ["PASSWORD_LOGIN_DISABLED"]: "operation-not-allowed",
+  ["INVALID_IDP_RESPONSE"]: "invalid-credential",
+  ["INVALID_PENDING_TOKEN"]: "invalid-credential",
+  ["FEDERATED_USER_ID_ALREADY_LINKED"]: "credential-already-in-use",
+  ["MISSING_REQ_TYPE"]: "internal-error",
+  ["EMAIL_NOT_FOUND"]: "user-not-found",
+  ["RESET_PASSWORD_EXCEED_LIMIT"]: "too-many-requests",
+  ["EXPIRED_OOB_CODE"]: "expired-action-code",
+  ["INVALID_OOB_CODE"]: "invalid-action-code",
+  ["MISSING_OOB_CODE"]: "internal-error",
+  ["CREDENTIAL_TOO_OLD_LOGIN_AGAIN"]: "requires-recent-login",
+  ["INVALID_ID_TOKEN"]: "invalid-user-token",
+  ["TOKEN_EXPIRED"]: "user-token-expired",
+  ["USER_NOT_FOUND"]: "user-token-expired",
+  ["TOO_MANY_ATTEMPTS_TRY_LATER"]: "too-many-requests",
+  ["PASSWORD_DOES_NOT_MEET_REQUIREMENTS"]: "password-does-not-meet-requirements",
+  ["INVALID_CODE"]: "invalid-verification-code",
+  ["INVALID_SESSION_INFO"]: "invalid-verification-id",
+  ["INVALID_TEMPORARY_PROOF"]: "invalid-credential",
+  ["MISSING_SESSION_INFO"]: "missing-verification-id",
+  ["SESSION_EXPIRED"]: "code-expired",
+  ["MISSING_ANDROID_PACKAGE_NAME"]: "missing-android-pkg-name",
+  ["UNAUTHORIZED_DOMAIN"]: "unauthorized-continue-uri",
+  ["INVALID_OAUTH_CLIENT_ID"]: "invalid-oauth-client-id",
+  ["ADMIN_ONLY_OPERATION"]: "admin-restricted-operation",
+  ["INVALID_MFA_PENDING_CREDENTIAL"]: "invalid-multi-factor-session",
+  ["MFA_ENROLLMENT_NOT_FOUND"]: "multi-factor-info-not-found",
+  ["MISSING_MFA_ENROLLMENT_ID"]: "missing-multi-factor-info",
+  ["MISSING_MFA_PENDING_CREDENTIAL"]: "missing-multi-factor-session",
+  ["SECOND_FACTOR_EXISTS"]: "second-factor-already-in-use",
+  ["SECOND_FACTOR_LIMIT_EXCEEDED"]: "maximum-second-factor-count-exceeded",
+  ["BLOCKING_FUNCTION_ERROR_RESPONSE"]: "internal-error",
+  ["RECAPTCHA_NOT_ENABLED"]: "recaptcha-not-enabled",
+  ["MISSING_RECAPTCHA_TOKEN"]: "missing-recaptcha-token",
+  ["INVALID_RECAPTCHA_TOKEN"]: "invalid-recaptcha-token",
+  ["INVALID_RECAPTCHA_ACTION"]: "invalid-recaptcha-action",
+  ["MISSING_CLIENT_TYPE"]: "missing-client-type",
+  ["MISSING_RECAPTCHA_VERSION"]: "missing-recaptcha-version",
+  ["INVALID_RECAPTCHA_VERSION"]: "invalid-recaptcha-version",
+  ["INVALID_REQ_TYPE"]: "invalid-req-type"
+};
+var CookieAuthProxiedEndpoints = [
+  "/v1/accounts:signInWithCustomToken",
+  "/v1/accounts:signInWithEmailLink",
+  "/v1/accounts:signInWithIdp",
+  "/v1/accounts:signInWithPassword",
+  "/v1/accounts:signInWithPhoneNumber",
+  "/v1/token"
+];
+var DEFAULT_API_TIMEOUT_MS = new Delay(30000, 60000);
+var errorHttpStatusMap = new WeakMap;
+function _getHttpStatus(error) {
+  return error instanceof FirebaseError ? errorHttpStatusMap.get(error) : undefined;
+}
+function _addTidIfNecessary(auth, request) {
+  if (auth.tenantId && !request.tenantId) {
+    return {
+      ...request,
+      tenantId: auth.tenantId
+    };
+  }
+  return request;
+}
+async function _performApiRequest(auth, method, path, request, customErrorMap = {}) {
+  return _performFetchWithErrorHandling(auth, customErrorMap, async () => {
+    let body = {};
+    let params = {};
+    if (request) {
+      if (method === "GET") {
+        params = request;
+      } else {
+        body = {
+          body: JSON.stringify(request)
+        };
+      }
+    }
+    const query = querystring({
+      ...params,
+      key: auth.config.apiKey
+    }).slice(1);
+    const headers = await auth._getAdditionalHeaders();
+    headers["Content-Type"] = "application/json";
+    if (auth.languageCode) {
+      headers["X-Firebase-Locale"] = auth.languageCode;
+    }
+    const fetchArgs = {
+      method,
+      headers,
+      ...body
+    };
+    if (!isCloudflareWorker()) {
+      fetchArgs.referrerPolicy = "strict-origin-when-cross-origin";
+    }
+    if (auth.emulatorConfig && isCloudWorkstation(auth.emulatorConfig.host)) {
+      fetchArgs.credentials = "include";
+    }
+    return FetchProvider.fetch()(await _getFinalTarget(auth, auth.config.apiHost, path, query), fetchArgs);
+  });
+}
+async function _performFetchWithErrorHandling(auth, customErrorMap, fetchFn) {
+  auth._canInitEmulator = false;
+  const errorMap = { ...SERVER_ERROR_MAP, ...customErrorMap };
+  try {
+    const networkTimeout = new NetworkTimeout(auth);
+    const response = await Promise.race([
+      fetchFn(),
+      networkTimeout.promise
+    ]);
+    networkTimeout.clearNetworkTimeout();
+    const json = await response.json();
+    if ("needConfirmation" in json) {
+      throw _makeTaggedError(auth, "account-exists-with-different-credential", json);
+    }
+    if (response.ok && !("errorMessage" in json)) {
+      return json;
+    } else {
+      const errorMessage = response.ok ? json.errorMessage : json.error.message;
+      const [serverErrorCode, serverErrorMessage] = errorMessage.split(" : ");
+      let error;
+      if (serverErrorCode === "FEDERATED_USER_ID_ALREADY_LINKED") {
+        error = _makeTaggedError(auth, "credential-already-in-use", json);
+      } else if (serverErrorCode === "EMAIL_EXISTS") {
+        error = _makeTaggedError(auth, "email-already-in-use", json);
+      } else if (serverErrorCode === "USER_DISABLED") {
+        error = _makeTaggedError(auth, "user-disabled", json);
+      } else {
+        const authError = errorMap[serverErrorCode] || serverErrorCode.toLowerCase().replace(/[_\s]+/g, "-");
+        error = serverErrorMessage ? _errorWithCustomMessage(auth, authError, serverErrorMessage) : _createError(auth, authError);
+      }
+      if (!response.ok) {
+        errorHttpStatusMap.set(error, response.status);
+      }
+      throw error;
+    }
+  } catch (e) {
+    if (e instanceof FirebaseError) {
+      throw e;
+    }
+    _fail(auth, "network-request-failed", { message: String(e) });
+  }
+}
+async function _performSignInRequest(auth, method, path, request, customErrorMap = {}) {
+  const serverResponse = await _performApiRequest(auth, method, path, request, customErrorMap);
+  if ("mfaPendingCredential" in serverResponse) {
+    _fail(auth, "multi-factor-auth-required", {
+      _serverResponse: serverResponse
+    });
+  }
+  return serverResponse;
+}
+async function _getFinalTarget(auth, host, path, query) {
+  const base = `${host}${path}?${query}`;
+  const authInternal = auth;
+  const finalTarget = authInternal.config.emulator ? _emulatorUrl(auth.config, base) : `${auth.config.apiScheme}://${base}`;
+  if (CookieAuthProxiedEndpoints.includes(path)) {
+    await authInternal._persistenceManagerAvailable;
+    if (authInternal._getPersistenceType() === "COOKIE") {
+      const cookiePersistence = authInternal._getPersistence();
+      return cookiePersistence._getFinalTarget(finalTarget).toString();
+    }
+  }
+  return finalTarget;
+}
+function _parseEnforcementState(enforcementStateStr) {
+  switch (enforcementStateStr) {
+    case "ENFORCE":
+      return "ENFORCE";
+    case "AUDIT":
+      return "AUDIT";
+    case "OFF":
+      return "OFF";
+    default:
+      return "ENFORCEMENT_STATE_UNSPECIFIED";
+  }
+}
+
+class NetworkTimeout {
+  clearNetworkTimeout() {
+    clearTimeout(this.timer);
+  }
+  constructor(auth) {
+    this.auth = auth;
+    this.timer = null;
+    this.promise = new Promise((_, reject) => {
+      this.timer = setTimeout(() => {
+        return reject(_createError(this.auth, "network-request-failed"));
+      }, DEFAULT_API_TIMEOUT_MS.get());
+    });
+  }
+}
+function _makeTaggedError(auth, code, response) {
+  const errorParams = {
+    appName: auth.name
+  };
+  if (response.email) {
+    errorParams.email = response.email;
+  }
+  if (response.phoneNumber) {
+    errorParams.phoneNumber = response.phoneNumber;
+  }
+  const error = _createError(auth, code, errorParams);
+  error.customData._tokenResponse = response;
+  return error;
+}
+function isEnterprise(grecaptcha) {
+  return grecaptcha !== undefined && grecaptcha.enterprise !== undefined;
+}
+
+class RecaptchaConfig {
+  constructor(response) {
+    this.siteKey = "";
+    this.recaptchaEnforcementState = [];
+    if (response.recaptchaKey === undefined) {
+      throw new Error("recaptchaKey undefined");
+    }
+    this.siteKey = response.recaptchaKey.split("/")[3];
+    this.recaptchaEnforcementState = response.recaptchaEnforcementState;
+  }
+  getProviderEnforcementState(providerStr) {
+    if (!this.recaptchaEnforcementState || this.recaptchaEnforcementState.length === 0) {
+      return null;
+    }
+    for (const recaptchaEnforcementState of this.recaptchaEnforcementState) {
+      if (recaptchaEnforcementState.provider && recaptchaEnforcementState.provider === providerStr) {
+        return _parseEnforcementState(recaptchaEnforcementState.enforcementState);
+      }
+    }
+    return null;
+  }
+  isProviderEnabled(providerStr) {
+    return this.getProviderEnforcementState(providerStr) === "ENFORCE" || this.getProviderEnforcementState(providerStr) === "AUDIT";
+  }
+  isAnyProviderEnabled() {
+    return this.isProviderEnabled("EMAIL_PASSWORD_PROVIDER") || this.isProviderEnabled("PHONE_PROVIDER");
+  }
+}
+async function getRecaptchaConfig(auth, request) {
+  return _performApiRequest(auth, "GET", "/v2/recaptchaConfig", _addTidIfNecessary(auth, request));
+}
+async function deleteAccount(auth, request) {
+  return _performApiRequest(auth, "POST", "/v1/accounts:delete", request);
+}
+async function getAccountInfo(auth, request) {
+  return _performApiRequest(auth, "POST", "/v1/accounts:lookup", request);
+}
+function utcTimestampToDateString(utcTimestamp) {
+  if (!utcTimestamp) {
+    return;
+  }
+  try {
+    const date = new Date(Number(utcTimestamp));
+    if (!isNaN(date.getTime())) {
+      return date.toUTCString();
+    }
+  } catch (e) {}
+  return;
+}
+async function getIdTokenResult(user, forceRefresh = false) {
+  const userInternal = getModularInstance(user);
+  const token = await userInternal.getIdToken(forceRefresh);
+  const claims = _parseToken(token);
+  _assert(claims && claims.exp && claims.auth_time && claims.iat, userInternal.auth, "internal-error");
+  const firebase = typeof claims.firebase === "object" ? claims.firebase : undefined;
+  const signInProvider = firebase?.["sign_in_provider"];
+  return {
+    claims,
+    token,
+    authTime: utcTimestampToDateString(secondsStringToMilliseconds(claims.auth_time)),
+    issuedAtTime: utcTimestampToDateString(secondsStringToMilliseconds(claims.iat)),
+    expirationTime: utcTimestampToDateString(secondsStringToMilliseconds(claims.exp)),
+    signInProvider: signInProvider || null,
+    signInSecondFactor: firebase?.["sign_in_second_factor"] || null
+  };
+}
+function secondsStringToMilliseconds(seconds) {
+  return Number(seconds) * 1000;
+}
+function _parseToken(token) {
+  const [algorithm, payload, signature] = token.split(".");
+  if (algorithm === undefined || payload === undefined || signature === undefined) {
+    _logError("JWT malformed, contained fewer than 3 sections");
+    return null;
+  }
+  try {
+    const decoded = base64Decode(payload);
+    if (!decoded) {
+      _logError("Failed to decode base64 JWT payload");
+      return null;
+    }
+    return JSON.parse(decoded);
+  } catch (e) {
+    _logError("Caught error parsing JWT payload as JSON", e?.toString());
+    return null;
+  }
+}
+function _tokenExpiresIn(token) {
+  const parsedToken = _parseToken(token);
+  _assert(parsedToken, "internal-error");
+  _assert(typeof parsedToken.exp !== "undefined", "internal-error");
+  _assert(typeof parsedToken.iat !== "undefined", "internal-error");
+  return Number(parsedToken.exp) - Number(parsedToken.iat);
+}
+async function _logoutIfInvalidated(user, promise, bypassAuthState = false) {
+  if (bypassAuthState) {
+    return promise;
+  }
+  try {
+    return await promise;
+  } catch (e) {
+    if (_isUserInvalidated(e)) {
+      if (user.auth.currentUser === user) {
+        await user.auth.signOut();
+      }
+    }
+    throw e;
+  }
+}
+function _isUserInvalidated(error) {
+  if (error instanceof FirebaseError) {
+    return error.code === `auth/${"user-disabled"}` || error.code === `auth/${"user-token-expired"}`;
+  }
+  return false;
+}
+
+class ProactiveRefresh {
+  constructor(user) {
+    this.user = user;
+    this.isRunning = false;
+    this.timerId = null;
+    this.errorBackoff = 30000;
+    this.runId = 0;
+  }
+  _start() {
+    if (this.isRunning) {
+      return;
+    }
+    this.isRunning = true;
+    this.runId++;
+    this.schedule(this.runId);
+  }
+  _stop() {
+    if (!this.isRunning) {
+      return;
+    }
+    this.isRunning = false;
+    this.runId++;
+    if (this.timerId !== null) {
+      clearTimeout(this.timerId);
+      this.timerId = null;
+    }
+  }
+  getInterval(wasError) {
+    if (wasError) {
+      const interval = this.errorBackoff;
+      this.errorBackoff = Math.min(this.errorBackoff * 2, 960000);
+      return interval;
+    } else {
+      this.errorBackoff = 30000;
+      const expTime = this.user.stsTokenManager.expirationTime ?? 0;
+      const interval = expTime - Date.now() - 300000;
+      return Math.max(0, interval);
+    }
+  }
+  schedule(runId, wasError = false) {
+    if (!this.isRunning || runId !== this.runId) {
+      return;
+    }
+    if (this.timerId !== null) {
+      clearTimeout(this.timerId);
+      this.timerId = null;
+    }
+    const interval = this.getInterval(wasError);
+    this.timerId = setTimeout(async () => {
+      this.timerId = null;
+      await this.iteration(runId);
+    }, interval);
+  }
+  isRetryableError(error) {
+    if (_isUserInvalidated(error)) {
+      return false;
+    }
+    const code = error?.code;
+    if (code === `auth/${"network-request-failed"}` || code === `auth/${"too-many-requests"}` || code === `auth/${"quota-exceeded"}` || code === "auth/try-again-later") {
+      return true;
+    }
+    const httpStatus = _getHttpStatus(error);
+    return httpStatus !== undefined && (httpStatus === 429 || httpStatus >= 500 && httpStatus < 600);
+  }
+  async iteration(runId) {
+    if (!this.isRunning || runId !== this.runId) {
+      return;
+    }
+    try {
+      await this.user.getIdToken(true);
+    } catch (e) {
+      if (!this.isRunning || runId !== this.runId) {
+        return;
+      }
+      if (this.isRetryableError(e)) {
+        this.schedule(runId, true);
+      } else {
+        this._stop();
+      }
+      return;
+    }
+    this.schedule(runId);
+  }
+}
+
+class UserMetadata {
+  constructor(createdAt, lastLoginAt) {
+    this.createdAt = createdAt;
+    this.lastLoginAt = lastLoginAt;
+    this._initializeTime();
+  }
+  _initializeTime() {
+    this.lastSignInTime = utcTimestampToDateString(this.lastLoginAt);
+    this.creationTime = utcTimestampToDateString(this.createdAt);
+  }
+  _copy(metadata) {
+    this.createdAt = metadata.createdAt;
+    this.lastLoginAt = metadata.lastLoginAt;
+    this._initializeTime();
+  }
+  toJSON() {
+    return {
+      createdAt: this.createdAt,
+      lastLoginAt: this.lastLoginAt
+    };
+  }
+}
+async function _reloadWithoutSaving(user) {
+  const auth = user.auth;
+  const idToken = await user.getIdToken();
+  const response = await _logoutIfInvalidated(user, getAccountInfo(auth, { idToken }));
+  _assert(response?.users.length, auth, "internal-error");
+  const coreAccount = response.users[0];
+  user._notifyReloadListener(coreAccount);
+  const newProviderData = coreAccount.providerUserInfo?.length ? extractProviderData(coreAccount.providerUserInfo) : [];
+  const providerData = mergeProviderData(user.providerData, newProviderData);
+  const oldIsAnonymous = user.isAnonymous;
+  const newIsAnonymous = !(user.email && coreAccount.passwordHash) && !providerData?.length;
+  const isAnonymous = !oldIsAnonymous ? false : newIsAnonymous;
+  const updates = {
+    uid: coreAccount.localId,
+    displayName: coreAccount.displayName || null,
+    photoURL: coreAccount.photoUrl || null,
+    email: coreAccount.email || null,
+    emailVerified: coreAccount.emailVerified || false,
+    phoneNumber: coreAccount.phoneNumber || null,
+    tenantId: coreAccount.tenantId || null,
+    providerData,
+    metadata: new UserMetadata(coreAccount.createdAt, coreAccount.lastLoginAt),
+    isAnonymous
+  };
+  Object.assign(user, updates);
+}
+async function reload(user) {
+  const userInternal = getModularInstance(user);
+  await _reloadWithoutSaving(userInternal);
+  await userInternal.auth._persistUserIfCurrent(userInternal);
+  userInternal.auth._notifyListenersIfCurrent(userInternal);
+}
+function mergeProviderData(original, newData) {
+  const deduped = original.filter((o) => !newData.some((n) => n.providerId === o.providerId));
+  return [...deduped, ...newData];
+}
+function extractProviderData(providers) {
+  return providers.map(({ providerId, ...provider }) => {
+    return {
+      providerId,
+      uid: provider.rawId || "",
+      displayName: provider.displayName || null,
+      email: provider.email || null,
+      phoneNumber: provider.phoneNumber || null,
+      photoURL: provider.photoUrl || null
+    };
+  });
+}
+async function requestStsToken(auth, refreshToken) {
+  const response = await _performFetchWithErrorHandling(auth, {}, async () => {
+    const body = querystring({
+      grant_type: "refresh_token",
+      refresh_token: refreshToken
+    }).slice(1);
+    const { tokenApiHost, apiKey } = auth.config;
+    const url = await _getFinalTarget(auth, tokenApiHost, "/v1/token", `key=${apiKey}`);
+    const headers = await auth._getAdditionalHeaders();
+    headers["Content-Type"] = "application/x-www-form-urlencoded";
+    const options = {
+      method: "POST",
+      headers,
+      body
+    };
+    if (auth.emulatorConfig && isCloudWorkstation(auth.emulatorConfig.host)) {
+      options.credentials = "include";
+    }
+    return FetchProvider.fetch()(url, options);
+  });
+  return {
+    accessToken: response.access_token,
+    expiresIn: response.expires_in,
+    refreshToken: response.refresh_token
+  };
+}
+async function revokeToken(auth, request) {
+  return _performApiRequest(auth, "POST", "/v2/accounts:revokeToken", _addTidIfNecessary(auth, request));
+}
+
+class StsTokenManager {
+  constructor() {
+    this.refreshToken = null;
+    this.accessToken = null;
+    this.expirationTime = null;
+  }
+  get isExpired() {
+    return !this.expirationTime || Date.now() > this.expirationTime - 300000;
+  }
+  updateFromServerResponse(response) {
+    _assert(response.idToken, "internal-error");
+    _assert(typeof response.idToken !== "undefined", "internal-error");
+    _assert(typeof response.refreshToken !== "undefined", "internal-error");
+    const expiresIn = "expiresIn" in response && typeof response.expiresIn !== "undefined" ? Number(response.expiresIn) : _tokenExpiresIn(response.idToken);
+    this.updateTokensAndExpiration(response.idToken, response.refreshToken, expiresIn);
+  }
+  updateFromIdToken(idToken) {
+    _assert(idToken.length !== 0, "internal-error");
+    const expiresIn = _tokenExpiresIn(idToken);
+    this.updateTokensAndExpiration(idToken, null, expiresIn);
+  }
+  async getToken(auth, forceRefresh = false) {
+    if (!forceRefresh && this.accessToken && !this.isExpired) {
+      return this.accessToken;
+    }
+    _assert(this.refreshToken, auth, "user-token-expired");
+    if (this.refreshToken) {
+      await this.refresh(auth, this.refreshToken);
+      return this.accessToken;
+    }
+    return null;
+  }
+  clearRefreshToken() {
+    this.refreshToken = null;
+  }
+  async refresh(auth, oldToken) {
+    const { accessToken, refreshToken, expiresIn } = await requestStsToken(auth, oldToken);
+    this.updateTokensAndExpiration(accessToken, refreshToken, Number(expiresIn));
+  }
+  updateTokensAndExpiration(accessToken, refreshToken, expiresInSec) {
+    this.refreshToken = refreshToken || null;
+    this.accessToken = accessToken || null;
+    this.expirationTime = Date.now() + expiresInSec * 1000;
+  }
+  static fromJSON(appName, object) {
+    const { refreshToken, accessToken, expirationTime } = object;
+    const manager = new StsTokenManager;
+    if (refreshToken) {
+      _assert(typeof refreshToken === "string", "internal-error", {
+        appName
+      });
+      manager.refreshToken = refreshToken;
+    }
+    if (accessToken) {
+      _assert(typeof accessToken === "string", "internal-error", {
+        appName
+      });
+      manager.accessToken = accessToken;
+    }
+    if (expirationTime) {
+      _assert(typeof expirationTime === "number", "internal-error", {
+        appName
+      });
+      manager.expirationTime = expirationTime;
+    }
+    return manager;
+  }
+  toJSON() {
+    return {
+      refreshToken: this.refreshToken,
+      accessToken: this.accessToken,
+      expirationTime: this.expirationTime
+    };
+  }
+  _assign(stsTokenManager) {
+    this.accessToken = stsTokenManager.accessToken;
+    this.refreshToken = stsTokenManager.refreshToken;
+    this.expirationTime = stsTokenManager.expirationTime;
+  }
+  _clone() {
+    return Object.assign(new StsTokenManager, this.toJSON());
+  }
+  _performRefresh() {
+    return debugFail("not implemented");
+  }
+}
+function assertStringOrUndefined(assertion, appName) {
+  _assert(typeof assertion === "string" || typeof assertion === "undefined", "internal-error", { appName });
+}
+
+class UserImpl {
+  constructor({ uid, auth, stsTokenManager, ...opt }) {
+    this.providerId = "firebase";
+    this.proactiveRefresh = new ProactiveRefresh(this);
+    this.reloadUserInfo = null;
+    this.reloadListener = null;
+    this.uid = uid;
+    this.auth = auth;
+    this.stsTokenManager = stsTokenManager;
+    this.accessToken = stsTokenManager.accessToken;
+    this.displayName = opt.displayName || null;
+    this.email = opt.email || null;
+    this.emailVerified = opt.emailVerified || false;
+    this.phoneNumber = opt.phoneNumber || null;
+    this.photoURL = opt.photoURL || null;
+    this.isAnonymous = opt.isAnonymous || false;
+    this.tenantId = opt.tenantId || null;
+    this.providerData = opt.providerData ? [...opt.providerData] : [];
+    this.metadata = new UserMetadata(opt.createdAt || undefined, opt.lastLoginAt || undefined);
+  }
+  async getIdToken(forceRefresh) {
+    const accessToken = await _logoutIfInvalidated(this, this.stsTokenManager.getToken(this.auth, forceRefresh));
+    _assert(accessToken, this.auth, "internal-error");
+    if (this.accessToken !== accessToken) {
+      this.accessToken = accessToken;
+      try {
+        await this.auth._persistUserIfCurrent(this);
+      } catch (e) {
+        _logWarn(`Failed to persist refreshed token: ${e}`);
+      }
+      this.auth._notifyListenersIfCurrent(this);
+    }
+    return accessToken;
+  }
+  getIdTokenResult(forceRefresh) {
+    return getIdTokenResult(this, forceRefresh);
+  }
+  reload() {
+    return reload(this);
+  }
+  _assign(user) {
+    if (this === user) {
+      return;
+    }
+    _assert(this.uid === user.uid, this.auth, "internal-error");
+    this.displayName = user.displayName;
+    this.photoURL = user.photoURL;
+    this.email = user.email;
+    this.emailVerified = user.emailVerified;
+    this.phoneNumber = user.phoneNumber;
+    this.isAnonymous = user.isAnonymous;
+    this.tenantId = user.tenantId;
+    this.providerData = user.providerData.map((userInfo) => ({ ...userInfo }));
+    this.metadata._copy(user.metadata);
+    this.stsTokenManager._assign(user.stsTokenManager);
+    this.accessToken = this.stsTokenManager.accessToken;
+  }
+  _clone(auth) {
+    const newUser = new UserImpl({
+      ...this,
+      auth,
+      stsTokenManager: this.stsTokenManager._clone()
+    });
+    newUser.metadata._copy(this.metadata);
+    return newUser;
+  }
+  _onReload(callback) {
+    _assert(!this.reloadListener, this.auth, "internal-error");
+    this.reloadListener = callback;
+    if (this.reloadUserInfo) {
+      this._notifyReloadListener(this.reloadUserInfo);
+      this.reloadUserInfo = null;
+    }
+  }
+  _notifyReloadListener(userInfo) {
+    if (this.reloadListener) {
+      this.reloadListener(userInfo);
+    } else {
+      this.reloadUserInfo = userInfo;
+    }
+  }
+  _startProactiveRefresh() {
+    this.proactiveRefresh._start();
+  }
+  _stopProactiveRefresh() {
+    this.proactiveRefresh._stop();
+  }
+  async _updateTokensIfNecessary(response, reload2 = false) {
+    let tokensRefreshed = false;
+    if (response.idToken && response.idToken !== this.stsTokenManager.accessToken) {
+      this.stsTokenManager.updateFromServerResponse(response);
+      tokensRefreshed = true;
+    }
+    if (reload2) {
+      await _reloadWithoutSaving(this);
+    }
+    await this.auth._persistUserIfCurrent(this);
+    if (tokensRefreshed) {
+      this.auth._notifyListenersIfCurrent(this);
+    }
+  }
+  async delete() {
+    if (_isFirebaseServerApp(this.auth.app)) {
+      return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(this.auth));
+    }
+    const idToken = await this.getIdToken();
+    await _logoutIfInvalidated(this, deleteAccount(this.auth, { idToken }));
+    this.stsTokenManager.clearRefreshToken();
+    return this.auth.signOut();
+  }
+  toJSON() {
+    return {
+      uid: this.uid,
+      email: this.email || undefined,
+      emailVerified: this.emailVerified,
+      displayName: this.displayName || undefined,
+      isAnonymous: this.isAnonymous,
+      photoURL: this.photoURL || undefined,
+      phoneNumber: this.phoneNumber || undefined,
+      tenantId: this.tenantId || undefined,
+      providerData: this.providerData.map((userInfo) => ({ ...userInfo })),
+      stsTokenManager: this.stsTokenManager.toJSON(),
+      _redirectEventId: this._redirectEventId,
+      ...this.metadata.toJSON(),
+      apiKey: this.auth.config.apiKey,
+      appName: this.auth.name
+    };
+  }
+  get refreshToken() {
+    return this.stsTokenManager.refreshToken || "";
+  }
+  static _fromJSON(auth, object) {
+    const displayName = object.displayName ?? undefined;
+    const email = object.email ?? undefined;
+    const phoneNumber = object.phoneNumber ?? undefined;
+    const photoURL = object.photoURL ?? undefined;
+    const tenantId = object.tenantId ?? undefined;
+    const _redirectEventId = object._redirectEventId ?? undefined;
+    const createdAt = object.createdAt ?? undefined;
+    const lastLoginAt = object.lastLoginAt ?? undefined;
+    const { uid, emailVerified, isAnonymous, providerData, stsTokenManager: plainObjectTokenManager } = object;
+    _assert(uid && plainObjectTokenManager, auth, "internal-error");
+    const stsTokenManager = StsTokenManager.fromJSON(this.name, plainObjectTokenManager);
+    _assert(typeof uid === "string", auth, "internal-error");
+    assertStringOrUndefined(displayName, auth.name);
+    assertStringOrUndefined(email, auth.name);
+    _assert(typeof emailVerified === "boolean", auth, "internal-error");
+    _assert(typeof isAnonymous === "boolean", auth, "internal-error");
+    assertStringOrUndefined(phoneNumber, auth.name);
+    assertStringOrUndefined(photoURL, auth.name);
+    assertStringOrUndefined(tenantId, auth.name);
+    assertStringOrUndefined(_redirectEventId, auth.name);
+    assertStringOrUndefined(createdAt, auth.name);
+    assertStringOrUndefined(lastLoginAt, auth.name);
+    const user = new UserImpl({
+      uid,
+      auth,
+      email,
+      emailVerified,
+      displayName,
+      isAnonymous,
+      photoURL,
+      phoneNumber,
+      tenantId,
+      stsTokenManager,
+      createdAt,
+      lastLoginAt
+    });
+    if (providerData && Array.isArray(providerData)) {
+      user.providerData = providerData.map((userInfo) => ({ ...userInfo }));
+    }
+    if (_redirectEventId) {
+      user._redirectEventId = _redirectEventId;
+    }
+    return user;
+  }
+  static async _fromIdTokenResponse(auth, idTokenResponse, isAnonymous = false) {
+    const stsTokenManager = new StsTokenManager;
+    stsTokenManager.updateFromServerResponse(idTokenResponse);
+    const user = new UserImpl({
+      uid: idTokenResponse.localId,
+      auth,
+      stsTokenManager,
+      isAnonymous
+    });
+    await _reloadWithoutSaving(user);
+    return user;
+  }
+  static async _fromGetAccountInfoResponse(auth, response, idToken) {
+    const coreAccount = response.users[0];
+    _assert(coreAccount.localId !== undefined, "internal-error");
+    const providerData = coreAccount.providerUserInfo !== undefined ? extractProviderData(coreAccount.providerUserInfo) : [];
+    const isAnonymous = !(coreAccount.email && coreAccount.passwordHash) && !providerData?.length;
+    const stsTokenManager = new StsTokenManager;
+    stsTokenManager.updateFromIdToken(idToken);
+    const user = new UserImpl({
+      uid: coreAccount.localId,
+      auth,
+      stsTokenManager,
+      isAnonymous
+    });
+    const updates = {
+      uid: coreAccount.localId,
+      displayName: coreAccount.displayName || null,
+      photoURL: coreAccount.photoUrl || null,
+      email: coreAccount.email || null,
+      emailVerified: coreAccount.emailVerified || false,
+      phoneNumber: coreAccount.phoneNumber || null,
+      tenantId: coreAccount.tenantId || null,
+      providerData,
+      metadata: new UserMetadata(coreAccount.createdAt, coreAccount.lastLoginAt),
+      isAnonymous: !(coreAccount.email && coreAccount.passwordHash) && !providerData?.length
+    };
+    Object.assign(user, updates);
+    return user;
+  }
+}
+var instanceCache = new Map;
+function _getInstance(cls) {
+  debugAssert(cls instanceof Function, "Expected a class definition");
+  let instance = instanceCache.get(cls);
+  if (instance) {
+    debugAssert(instance instanceof cls, "Instance stored in cache mismatched with class");
+    return instance;
+  }
+  instance = new cls;
+  instanceCache.set(cls, instance);
+  return instance;
+}
+
+class InMemoryPersistence {
+  constructor() {
+    this.type = "NONE";
+    this.storage = {};
+  }
+  async _isAvailable() {
+    return true;
+  }
+  async _set(key, value) {
+    this.storage[key] = value;
+  }
+  async _get(key) {
+    const value = this.storage[key];
+    return value === undefined ? null : value;
+  }
+  async _remove(key) {
+    delete this.storage[key];
+  }
+  _addListener(_key, _listener) {
+    return;
+  }
+  _removeListener(_key, _listener) {
+    return;
+  }
+}
+InMemoryPersistence.type = "NONE";
+var inMemoryPersistence = InMemoryPersistence;
+function _persistenceKeyName(key, apiKey, appName) {
+  return `${"firebase"}:${key}:${apiKey}:${appName}`;
+}
+
+class PersistenceUserManager {
+  constructor(persistence, auth, userKey, initialUser = null) {
+    this.persistence = persistence;
+    this.auth = auth;
+    this.userKey = userKey;
+    const { config, name: name3 } = this.auth;
+    this.fullUserKey = _persistenceKeyName(this.userKey, config.apiKey, name3);
+    this.fullPersistenceKey = _persistenceKeyName("persistence", config.apiKey, name3);
+    this.initialUser = initialUser;
+    this.boundEventHandler = () => {
+      Promise.resolve(auth._onStorageEvent()).catch(() => {});
+    };
+    try {
+      this.persistence._addListener(this.fullUserKey, this.boundEventHandler);
+    } catch {}
+  }
+  clearInitialUser() {
+    this.initialUser = null;
+  }
+  _consumeInitialUser() {
+    const user = this.initialUser;
+    this.clearInitialUser();
+    return user;
+  }
+  setCurrentUser(user) {
+    this.clearInitialUser();
+    return this.persistence._set(this.fullUserKey, user.toJSON());
+  }
+  async setCurrentUserIfSameUid(user) {
+    this.clearInitialUser();
+    if (!this.persistence._setIf) {
+      await this.persistence._set(this.fullUserKey, user.toJSON());
+      return { persisted: true };
+    }
+    const result = await this.persistence._setIf(this.fullUserKey, user.toJSON(), (existing) => typeof existing === "object" && existing !== null && existing.uid === user.uid);
+    if (result.persisted) {
+      return { persisted: true };
+    }
+    const existingValue = result.existingValue ?? null;
+    if (!existingValue || typeof existingValue !== "object") {
+      return { persisted: false, storedUser: null };
+    }
+    try {
+      return {
+        persisted: false,
+        storedUser: UserImpl._fromJSON(this.auth, existingValue)
+      };
+    } catch {
+      return { persisted: false, storedUser: null };
+    }
+  }
+  async getCurrentUser() {
+    this.clearInitialUser();
+    const blob = await this.persistence._get(this.fullUserKey);
+    if (!blob) {
+      return null;
+    }
+    if (typeof blob === "string") {
+      const response = await getAccountInfo(this.auth, { idToken: blob }).catch(() => {
+        return;
+      });
+      if (!response) {
+        return null;
+      }
+      return UserImpl._fromGetAccountInfoResponse(this.auth, response, blob);
+    }
+    return UserImpl._fromJSON(this.auth, blob);
+  }
+  removeCurrentUser() {
+    this.clearInitialUser();
+    return this.persistence._remove(this.fullUserKey);
+  }
+  savePersistenceForRedirect() {
+    return this.persistence._set(this.fullPersistenceKey, this.persistence.type);
+  }
+  async setPersistence(newPersistence) {
+    if (this.persistence === newPersistence) {
+      return;
+    }
+    this.clearInitialUser();
+    const currentUser = await this.getCurrentUser();
+    await this.removeCurrentUser();
+    this.persistence = newPersistence;
+    if (currentUser) {
+      return this.setCurrentUser(currentUser);
+    }
+  }
+  delete() {
+    this.clearInitialUser();
+    try {
+      this.persistence._removeListener(this.fullUserKey, this.boundEventHandler);
+    } catch {}
+  }
+  static async create(auth, persistenceHierarchy, userKey = "authUser") {
+    if (!persistenceHierarchy.length) {
+      return new PersistenceUserManager(_getInstance(inMemoryPersistence), auth, userKey);
+    }
+    const key = _persistenceKeyName(userKey, auth.config.apiKey, auth.name);
+    let foundUser = null;
+    let foundPersistence = null;
+    const unreadablePersistences = new Set;
+    for (const persistence of persistenceHierarchy) {
+      let blob = null;
+      try {
+        blob = await persistence._get(key);
+      } catch {
+        unreadablePersistences.add(persistence);
+        continue;
+      }
+      if (!blob) {
+        continue;
+      }
+      try {
+        let user;
+        if (typeof blob === "string") {
+          const response = await getAccountInfo(auth, {
+            idToken: blob
+          }).catch(() => {
+            return;
+          });
+          if (!response) {
+            break;
+          }
+          user = await UserImpl._fromGetAccountInfoResponse(auth, response, blob);
+        } else {
+          user = UserImpl._fromJSON(auth, blob);
+        }
+        foundUser = user;
+        foundPersistence = persistence;
+        break;
+      } catch {}
+    }
+    const timedOutPersistences = new Set;
+    const availablePersistences = (await Promise.all(persistenceHierarchy.map(async (persistence) => {
+      try {
+        if (persistence._probeAvailability) {
+          const { available, timedOut } = await persistence._probeAvailability();
+          if (available) {
+            return persistence;
+          }
+          if (timedOut) {
+            unreadablePersistences.add(persistence);
+            timedOutPersistences.add(persistence);
+          }
+          return;
+        }
+        if (await persistence._isAvailable()) {
+          return persistence;
+        }
+      } catch {
+        return;
+      }
+      return;
+    }))).filter((persistence) => persistence);
+    let selectedPersistence = availablePersistences[0] || _getInstance(inMemoryPersistence);
+    let userToMigrate = null;
+    if (foundPersistence && foundUser) {
+      if (foundPersistence !== selectedPersistence) {
+        userToMigrate = foundUser;
+      }
+      selectedPersistence = foundPersistence;
+    }
+    const initialUser = timedOutPersistences.has(selectedPersistence) ? foundUser : null;
+    const migrationHierarchy = availablePersistences.filter((p) => p._shouldAllowMigration);
+    if (!selectedPersistence._shouldAllowMigration || !migrationHierarchy.length && !timedOutPersistences.has(selectedPersistence)) {
+      return new PersistenceUserManager(selectedPersistence, auth, userKey, initialUser);
+    }
+    if (!timedOutPersistences.has(selectedPersistence)) {
+      selectedPersistence = migrationHierarchy[0];
+      if (userToMigrate) {
+        await selectedPersistence._set(key, userToMigrate.toJSON());
+      }
+    }
+    await Promise.all(persistenceHierarchy.map(async (persistence) => {
+      if (persistence !== selectedPersistence && !unreadablePersistences.has(persistence)) {
+        try {
+          await persistence._remove(key);
+        } catch {}
+      }
+    }));
+    return new PersistenceUserManager(selectedPersistence, auth, userKey, initialUser);
+  }
+}
+function _getBrowserName(userAgent) {
+  const ua = userAgent.toLowerCase();
+  if (ua.includes("opera/") || ua.includes("opr/") || ua.includes("opios/")) {
+    return "Opera";
+  } else if (_isIEMobile(ua)) {
+    return "IEMobile";
+  } else if (ua.includes("msie") || ua.includes("trident/")) {
+    return "IE";
+  } else if (ua.includes("edge/")) {
+    return "Edge";
+  } else if (_isFirefox(ua)) {
+    return "Firefox";
+  } else if (ua.includes("silk/")) {
+    return "Silk";
+  } else if (_isBlackBerry(ua)) {
+    return "Blackberry";
+  } else if (_isWebOS(ua)) {
+    return "Webos";
+  } else if (_isSafari(ua)) {
+    return "Safari";
+  } else if ((ua.includes("chrome/") || _isChromeIOS(ua)) && !ua.includes("edge/")) {
+    return "Chrome";
+  } else if (_isAndroid(ua)) {
+    return "Android";
+  } else {
+    const re = /([a-zA-Z\d\.]+)\/[a-zA-Z\d\.]*$/;
+    const matches = userAgent.match(re);
+    if (matches?.length === 2) {
+      return matches[1];
+    }
+  }
+  return "Other";
+}
+function _isFirefox(ua = getUA()) {
+  return /firefox\//i.test(ua);
+}
+function _isSafari(userAgent = getUA()) {
+  const ua = userAgent.toLowerCase();
+  return ua.includes("safari/") && !ua.includes("chrome/") && !ua.includes("crios/") && !ua.includes("android");
+}
+function _isChromeIOS(ua = getUA()) {
+  return /crios\//i.test(ua);
+}
+function _isIEMobile(ua = getUA()) {
+  return /iemobile/i.test(ua);
+}
+function _isAndroid(ua = getUA()) {
+  return /android/i.test(ua);
+}
+function _isBlackBerry(ua = getUA()) {
+  return /blackberry/i.test(ua);
+}
+function _isWebOS(ua = getUA()) {
+  return /webos/i.test(ua);
+}
+function _isIOS(ua = getUA()) {
+  return /iphone|ipad|ipod/i.test(ua) || /macintosh/i.test(ua) && /mobile/i.test(ua);
+}
+function _isIOSStandalone(ua = getUA()) {
+  return _isIOS(ua) && !!window.navigator?.standalone;
+}
+function _isIE10() {
+  return isIE() && document.documentMode === 10;
+}
+function _isMobileBrowser(ua = getUA()) {
+  return _isIOS(ua) || _isAndroid(ua) || _isWebOS(ua) || _isBlackBerry(ua) || /windows phone/i.test(ua) || _isIEMobile(ua);
+}
+function _getClientVersion(clientPlatform, frameworks = []) {
+  let reportedPlatform;
+  switch (clientPlatform) {
+    case "Browser":
+      reportedPlatform = _getBrowserName(getUA());
+      break;
+    case "Worker":
+      reportedPlatform = `${_getBrowserName(getUA())}-${clientPlatform}`;
+      break;
+    default:
+      reportedPlatform = clientPlatform;
+  }
+  const reportedFrameworks = frameworks.length ? frameworks.join(",") : "FirebaseCore-web";
+  return `${reportedPlatform}/${"JsCore"}/${SDK_VERSION}/${reportedFrameworks}`;
+}
+
+class AuthMiddlewareQueue {
+  constructor(auth) {
+    this.auth = auth;
+    this.queue = [];
+  }
+  pushCallback(callback, onAbort) {
+    const wrappedCallback = (user) => new Promise((resolve, reject) => {
+      try {
+        const result = callback(user);
+        resolve(result);
+      } catch (e) {
+        reject(e);
+      }
+    });
+    wrappedCallback.onAbort = onAbort;
+    this.queue.push(wrappedCallback);
+    const index = this.queue.length - 1;
+    return () => {
+      this.queue[index] = () => Promise.resolve();
+    };
+  }
+  async runMiddleware(nextUser) {
+    if (this.auth.currentUser === nextUser) {
+      return;
+    }
+    const onAbortStack = [];
+    try {
+      for (const beforeStateCallback of this.queue) {
+        await beforeStateCallback(nextUser);
+        if (beforeStateCallback.onAbort) {
+          onAbortStack.push(beforeStateCallback.onAbort);
+        }
+      }
+    } catch (e) {
+      onAbortStack.reverse();
+      for (const onAbort of onAbortStack) {
+        try {
+          onAbort();
+        } catch (_) {}
+      }
+      throw this.auth._errorFactory.create("login-blocked", {
+        originalMessage: e?.message
+      });
+    }
+  }
+}
+async function _getPasswordPolicy(auth, request = {}) {
+  return _performApiRequest(auth, "GET", "/v2/passwordPolicy", _addTidIfNecessary(auth, request));
+}
+var MINIMUM_MIN_PASSWORD_LENGTH = 6;
+
+class PasswordPolicyImpl {
+  constructor(response) {
+    const responseOptions = response.customStrengthOptions;
+    this.customStrengthOptions = {};
+    this.customStrengthOptions.minPasswordLength = responseOptions.minPasswordLength ?? MINIMUM_MIN_PASSWORD_LENGTH;
+    if (responseOptions.maxPasswordLength) {
+      this.customStrengthOptions.maxPasswordLength = responseOptions.maxPasswordLength;
+    }
+    if (responseOptions.containsLowercaseCharacter !== undefined) {
+      this.customStrengthOptions.containsLowercaseLetter = responseOptions.containsLowercaseCharacter;
+    }
+    if (responseOptions.containsUppercaseCharacter !== undefined) {
+      this.customStrengthOptions.containsUppercaseLetter = responseOptions.containsUppercaseCharacter;
+    }
+    if (responseOptions.containsNumericCharacter !== undefined) {
+      this.customStrengthOptions.containsNumericCharacter = responseOptions.containsNumericCharacter;
+    }
+    if (responseOptions.containsNonAlphanumericCharacter !== undefined) {
+      this.customStrengthOptions.containsNonAlphanumericCharacter = responseOptions.containsNonAlphanumericCharacter;
+    }
+    this.enforcementState = response.enforcementState;
+    if (this.enforcementState === "ENFORCEMENT_STATE_UNSPECIFIED") {
+      this.enforcementState = "OFF";
+    }
+    this.allowedNonAlphanumericCharacters = response.allowedNonAlphanumericCharacters?.join("") ?? "";
+    this.forceUpgradeOnSignin = response.forceUpgradeOnSignin ?? false;
+    this.schemaVersion = response.schemaVersion;
+  }
+  validatePassword(password) {
+    const status = {
+      isValid: true,
+      passwordPolicy: this
+    };
+    this.validatePasswordLengthOptions(password, status);
+    this.validatePasswordCharacterOptions(password, status);
+    status.isValid && (status.isValid = status.meetsMinPasswordLength ?? true);
+    status.isValid && (status.isValid = status.meetsMaxPasswordLength ?? true);
+    status.isValid && (status.isValid = status.containsLowercaseLetter ?? true);
+    status.isValid && (status.isValid = status.containsUppercaseLetter ?? true);
+    status.isValid && (status.isValid = status.containsNumericCharacter ?? true);
+    status.isValid && (status.isValid = status.containsNonAlphanumericCharacter ?? true);
+    return status;
+  }
+  validatePasswordLengthOptions(password, status) {
+    const minPasswordLength = this.customStrengthOptions.minPasswordLength;
+    const maxPasswordLength = this.customStrengthOptions.maxPasswordLength;
+    if (minPasswordLength) {
+      status.meetsMinPasswordLength = password.length >= minPasswordLength;
+    }
+    if (maxPasswordLength) {
+      status.meetsMaxPasswordLength = password.length <= maxPasswordLength;
+    }
+  }
+  validatePasswordCharacterOptions(password, status) {
+    this.updatePasswordCharacterOptionsStatuses(status, false, false, false, false);
+    let passwordChar;
+    for (let i = 0;i < password.length; i++) {
+      passwordChar = password.charAt(i);
+      this.updatePasswordCharacterOptionsStatuses(status, passwordChar >= "a" && passwordChar <= "z", passwordChar >= "A" && passwordChar <= "Z", passwordChar >= "0" && passwordChar <= "9", this.allowedNonAlphanumericCharacters.includes(passwordChar));
+    }
+  }
+  updatePasswordCharacterOptionsStatuses(status, containsLowercaseCharacter, containsUppercaseCharacter, containsNumericCharacter, containsNonAlphanumericCharacter) {
+    if (this.customStrengthOptions.containsLowercaseLetter) {
+      status.containsLowercaseLetter || (status.containsLowercaseLetter = containsLowercaseCharacter);
+    }
+    if (this.customStrengthOptions.containsUppercaseLetter) {
+      status.containsUppercaseLetter || (status.containsUppercaseLetter = containsUppercaseCharacter);
+    }
+    if (this.customStrengthOptions.containsNumericCharacter) {
+      status.containsNumericCharacter || (status.containsNumericCharacter = containsNumericCharacter);
+    }
+    if (this.customStrengthOptions.containsNonAlphanumericCharacter) {
+      status.containsNonAlphanumericCharacter || (status.containsNonAlphanumericCharacter = containsNonAlphanumericCharacter);
+    }
+  }
+}
+
+class AuthImpl {
+  constructor(app2, heartbeatServiceProvider, appCheckServiceProvider, config) {
+    this.app = app2;
+    this.heartbeatServiceProvider = heartbeatServiceProvider;
+    this.appCheckServiceProvider = appCheckServiceProvider;
+    this.config = config;
+    this.currentUser = null;
+    this.emulatorConfig = null;
+    this.operations = Promise.resolve();
+    this.authStateSubscription = new Subscription(this);
+    this.idTokenSubscription = new Subscription(this);
+    this.beforeStateQueue = new AuthMiddlewareQueue(this);
+    this.redirectUser = null;
+    this.isProactiveRefreshEnabled = false;
+    this.EXPECTED_PASSWORD_POLICY_SCHEMA_VERSION = 1;
+    this._canInitEmulator = true;
+    this._isInitialized = false;
+    this._deleted = false;
+    this._initializationPromise = null;
+    this._popupRedirectResolver = null;
+    this._errorFactory = _DEFAULT_AUTH_ERROR_FACTORY;
+    this._agentRecaptchaConfig = null;
+    this._tenantRecaptchaConfigs = {};
+    this._projectPasswordPolicy = null;
+    this._tenantPasswordPolicies = {};
+    this._resolvePersistenceManagerAvailable = undefined;
+    this.lastNotifiedUid = undefined;
+    this.languageCode = null;
+    this.tenantId = null;
+    this.settings = { appVerificationDisabledForTesting: false };
+    this.frameworks = [];
+    this.name = app2.name;
+    this.clientVersion = config.sdkClientVersion;
+    this._persistenceManagerAvailable = new Promise((resolve) => this._resolvePersistenceManagerAvailable = resolve);
+  }
+  _initializeWithPersistence(persistenceHierarchy, popupRedirectResolver) {
+    if (popupRedirectResolver) {
+      this._popupRedirectResolver = _getInstance(popupRedirectResolver);
+    }
+    this._initializationPromise = this.queue(async () => {
+      if (this._deleted) {
+        return;
+      }
+      try {
+        this.persistenceManager = await PersistenceUserManager.create(this, persistenceHierarchy);
+      } catch (e) {
+        _logWarn(`Failed to initialize persistence: ${e}`);
+        this.persistenceManager = await PersistenceUserManager.create(this, []);
+      } finally {
+        this._resolvePersistenceManagerAvailable?.();
+      }
+      if (this._deleted) {
+        return;
+      }
+      if (this._popupRedirectResolver?._shouldInitProactively) {
+        try {
+          await this._popupRedirectResolver._initialize(this);
+        } catch (e) {}
+      }
+      try {
+        await this.initializeCurrentUser(popupRedirectResolver);
+      } catch (e) {
+        _logWarn(`Failed to initialize current user: ${e}`);
+      }
+      this.lastNotifiedUid = this.currentUser?.uid || null;
+      if (this._deleted) {
+        return;
+      }
+      this._isInitialized = true;
+    });
+    return this._initializationPromise;
+  }
+  async _onStorageEvent() {
+    if (this._deleted) {
+      return;
+    }
+    let sameUserToSync = null;
+    await this.queue(async () => {
+      if (this._deleted) {
+        return;
+      }
+      const user = await this.assertedPersistence.getCurrentUser();
+      if (this._deleted) {
+        return;
+      }
+      if (!this.currentUser && !user) {
+        return;
+      }
+      if (this.currentUser && user && this.currentUser.uid === user.uid) {
+        const previousAccessToken = this._currentUser.stsTokenManager.accessToken;
+        this._currentUser._assign(user);
+        if (this._currentUser.stsTokenManager.accessToken && !this._currentUser.stsTokenManager.isExpired) {
+          if (previousAccessToken !== this._currentUser.stsTokenManager.accessToken) {
+            this.notifyAuthListeners();
+          }
+          return;
+        }
+        sameUserToSync = this._currentUser;
+        return;
+      }
+      if (user) {
+        _assert(this.tenantId === user.tenantId, this, "tenant-id-mismatch");
+      }
+      await this.directlySetCurrentUser(user, false, true);
+      this.notifyAuthListeners();
+    });
+    if (sameUserToSync && !this._deleted) {
+      await sameUserToSync.getIdToken();
+    }
+  }
+  async initializeCurrentUserFromIdToken(idToken) {
+    try {
+      const response = await getAccountInfo(this, { idToken });
+      const user = await UserImpl._fromGetAccountInfoResponse(this, response, idToken);
+      await this.directlySetCurrentUser(user);
+    } catch (err) {
+      console.warn("FirebaseServerApp could not login user with provided authIdToken: ", err);
+      await this.directlySetCurrentUser(null);
+    }
+  }
+  async initializeCurrentUser(popupRedirectResolver) {
+    if (_isFirebaseServerApp(this.app)) {
+      const idToken = this.app.settings.authIdToken;
+      if (idToken) {
+        return new Promise((resolve) => {
+          setTimeout(() => this.initializeCurrentUserFromIdToken(idToken).then(resolve, resolve));
+        });
+      } else {
+        return this.directlySetCurrentUser(null);
+      }
+    }
+    const previouslyStoredUser = this.assertedPersistence._consumeInitialUser() ?? await this.assertedPersistence.getCurrentUser();
+    const initialUserJson = previouslyStoredUser ? JSON.stringify(previouslyStoredUser.toJSON()) : null;
+    let futureCurrentUser = previouslyStoredUser;
+    let needsTocheckMiddleware = false;
+    if (popupRedirectResolver && this.config.authDomain) {
+      await this.getOrInitRedirectPersistenceManager();
+      const redirectUserEventId = this.redirectUser?._redirectEventId;
+      const storedUserEventId = futureCurrentUser?._redirectEventId;
+      const result = await this.tryRedirectSignIn(popupRedirectResolver);
+      if ((!redirectUserEventId || redirectUserEventId === storedUserEventId) && result?.user) {
+        futureCurrentUser = result.user;
+        needsTocheckMiddleware = true;
+      }
+    }
+    if (!futureCurrentUser) {
+      return this.directlySetCurrentUser(null);
+    }
+    if (!futureCurrentUser._redirectEventId) {
+      if (needsTocheckMiddleware) {
+        try {
+          await this.beforeStateQueue.runMiddleware(futureCurrentUser);
+        } catch (e) {
+          futureCurrentUser = previouslyStoredUser;
+          this._popupRedirectResolver._overrideRedirectResult(this, () => Promise.reject(e));
+        }
+      }
+      if (futureCurrentUser) {
+        return this.reloadAndSetCurrentUserOrClear(futureCurrentUser, futureCurrentUser === previouslyStoredUser ? initialUserJson : null);
+      } else {
+        return this.directlySetCurrentUser(null);
+      }
+    }
+    _assert(this._popupRedirectResolver, this, "argument-error");
+    await this.getOrInitRedirectPersistenceManager();
+    if (this.redirectUser && this.redirectUser._redirectEventId === futureCurrentUser._redirectEventId) {
+      return this.directlySetCurrentUser(futureCurrentUser, false, futureCurrentUser === previouslyStoredUser);
+    }
+    return this.reloadAndSetCurrentUserOrClear(futureCurrentUser, futureCurrentUser === previouslyStoredUser ? initialUserJson : null);
+  }
+  async tryRedirectSignIn(redirectResolver) {
+    let result = null;
+    try {
+      result = await this._popupRedirectResolver._completeRedirectFn(this, redirectResolver, true);
+    } catch (e) {
+      await this._setRedirectUser(null);
+    }
+    return result;
+  }
+  async reloadAndSetCurrentUserOrClear(user, persistedUserJson = null) {
+    try {
+      await _reloadWithoutSaving(user);
+    } catch (e) {
+      if (_isUserInvalidated(e)) {
+        return this.directlySetCurrentUser(null);
+      }
+    }
+    const fromStorage = persistedUserJson !== null;
+    const unchanged = fromStorage && JSON.stringify(user.toJSON()) === persistedUserJson;
+    if (!fromStorage || unchanged) {
+      return this.directlySetCurrentUser(user, false, unchanged);
+    }
+    await this.directlySetCurrentUser(user, false, true);
+    return this.directlyPersistUserIfSameUid(user);
+  }
+  useDeviceLanguage() {
+    this.languageCode = _getUserLanguage();
+  }
+  async _delete() {
+    this._deleted = true;
+  }
+  async updateCurrentUser(userExtern) {
+    if (_isFirebaseServerApp(this.app)) {
+      return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(this));
+    }
+    const user = userExtern ? getModularInstance(userExtern) : null;
+    if (user) {
+      _assert(user.auth.config.apiKey === this.config.apiKey, this, "invalid-user-token");
+    }
+    return this._updateCurrentUser(user && user._clone(this));
+  }
+  async _updateCurrentUser(user, skipBeforeStateCallbacks = false) {
+    if (this._deleted) {
+      return;
+    }
+    if (user) {
+      _assert(this.tenantId === user.tenantId, this, "tenant-id-mismatch");
+    }
+    if (!skipBeforeStateCallbacks) {
+      await this.beforeStateQueue.runMiddleware(user);
+    }
+    return this.queue(async () => {
+      if (this._deleted) {
+        return;
+      }
+      await this.directlySetCurrentUser(user, true);
+      this.notifyAuthListeners();
+    });
+  }
+  async signOut() {
+    if (_isFirebaseServerApp(this.app)) {
+      return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(this));
+    }
+    await this.beforeStateQueue.runMiddleware(null);
+    if (this.redirectPersistenceManager || this._popupRedirectResolver) {
+      await this._setRedirectUser(null);
+    }
+    return this._updateCurrentUser(null, true);
+  }
+  setPersistence(persistence) {
+    if (_isFirebaseServerApp(this.app)) {
+      return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(this));
+    }
+    return this.queue(async () => {
+      await this.assertedPersistence.setPersistence(_getInstance(persistence));
+    });
+  }
+  _getRecaptchaConfig() {
+    if (this.tenantId == null) {
+      return this._agentRecaptchaConfig;
+    } else {
+      return this._tenantRecaptchaConfigs[this.tenantId];
+    }
+  }
+  async validatePassword(password) {
+    if (!this._getPasswordPolicyInternal()) {
+      await this._updatePasswordPolicy();
+    }
+    const passwordPolicy = this._getPasswordPolicyInternal();
+    if (passwordPolicy.schemaVersion !== this.EXPECTED_PASSWORD_POLICY_SCHEMA_VERSION) {
+      return Promise.reject(this._errorFactory.create("unsupported-password-policy-schema-version", {}));
+    }
+    return passwordPolicy.validatePassword(password);
+  }
+  _getPasswordPolicyInternal() {
+    if (this.tenantId === null) {
+      return this._projectPasswordPolicy;
+    } else {
+      return this._tenantPasswordPolicies[this.tenantId];
+    }
+  }
+  async _updatePasswordPolicy() {
+    const response = await _getPasswordPolicy(this);
+    const passwordPolicy = new PasswordPolicyImpl(response);
+    if (this.tenantId === null) {
+      this._projectPasswordPolicy = passwordPolicy;
+    } else {
+      this._tenantPasswordPolicies[this.tenantId] = passwordPolicy;
+    }
+  }
+  _getPersistenceType() {
+    return this.assertedPersistence.persistence.type;
+  }
+  _getPersistence() {
+    return this.assertedPersistence.persistence;
+  }
+  _updateErrorMap(errorMap) {
+    this._errorFactory = new ErrorFactory("auth", "Firebase", errorMap());
+  }
+  onAuthStateChanged(nextOrObserver, error, completed) {
+    return this.registerStateListener(this.authStateSubscription, nextOrObserver, error, completed);
+  }
+  beforeAuthStateChanged(callback, onAbort) {
+    return this.beforeStateQueue.pushCallback(callback, onAbort);
+  }
+  onIdTokenChanged(nextOrObserver, error, completed) {
+    return this.registerStateListener(this.idTokenSubscription, nextOrObserver, error, completed);
+  }
+  authStateReady() {
+    return new Promise((resolve, reject) => {
+      if (this.currentUser) {
+        resolve();
+      } else {
+        const unsubscribe = this.onAuthStateChanged(() => {
+          unsubscribe();
+          resolve();
+        }, reject);
+      }
+    });
+  }
+  async revokeAccessToken(token) {
+    if (this.currentUser) {
+      const idToken = await this.currentUser.getIdToken();
+      const request = {
+        providerId: "apple.com",
+        tokenType: "ACCESS_TOKEN",
+        token,
+        idToken
+      };
+      if (this.tenantId != null) {
+        request.tenantId = this.tenantId;
+      }
+      await revokeToken(this, request);
+    }
+  }
+  toJSON() {
+    return {
+      apiKey: this.config.apiKey,
+      authDomain: this.config.authDomain,
+      appName: this.name,
+      currentUser: this._currentUser?.toJSON()
+    };
+  }
+  async _setRedirectUser(user, popupRedirectResolver) {
+    const redirectManager = await this.getOrInitRedirectPersistenceManager(popupRedirectResolver);
+    return user === null ? redirectManager.removeCurrentUser() : redirectManager.setCurrentUser(user);
+  }
+  async getOrInitRedirectPersistenceManager(popupRedirectResolver) {
+    if (!this.redirectPersistenceManager) {
+      const resolver = popupRedirectResolver && _getInstance(popupRedirectResolver) || this._popupRedirectResolver;
+      _assert(resolver, this, "argument-error");
+      this.redirectPersistenceManager = await PersistenceUserManager.create(this, [_getInstance(resolver._redirectPersistence)], "redirectUser");
+      this.redirectUser = await this.redirectPersistenceManager.getCurrentUser();
+    }
+    return this.redirectPersistenceManager;
+  }
+  async _redirectUserForId(id) {
+    if (this._isInitialized) {
+      await this.queue(async () => {});
+    }
+    if (this._currentUser?._redirectEventId === id) {
+      return this._currentUser;
+    }
+    if (this.redirectUser?._redirectEventId === id) {
+      return this.redirectUser;
+    }
+    return null;
+  }
+  async directlyPersistUserIfSameUid(user) {
+    if (user !== this.currentUser || this._deleted) {
+      return;
+    }
+    if (!this.persistenceManager) {
+      return;
+    }
+    let result;
+    try {
+      result = await this.persistenceManager.setCurrentUserIfSameUid(user);
+    } catch (e) {
+      const originalMessage = e?.message || String(e);
+      const error = _errorWithCustomMessage(this, "internal-error", `An internal AuthError has occurred: ${originalMessage}`);
+      error.customData = { originalError: e };
+      throw error;
+    }
+    if (this._deleted || user !== this.currentUser) {
+      return;
+    }
+    if (!result.persisted) {
+      const stored = result.storedUser ?? null;
+      if (stored) {
+        _assert(this.tenantId === stored.tenantId, this, "tenant-id-mismatch");
+      }
+      await this.directlySetCurrentUser(stored, false, true);
+      this.notifyAuthListeners();
+    }
+  }
+  async _persistUserIfCurrent(user) {
+    if (user === this.currentUser) {
+      return this.queue(() => this.directlyPersistUserIfSameUid(user));
+    }
+  }
+  _notifyListenersIfCurrent(user) {
+    if (user === this.currentUser) {
+      this.notifyAuthListeners();
+    }
+  }
+  _key() {
+    return `${this.config.authDomain}:${this.config.apiKey}:${this.name}`;
+  }
+  _startProactiveRefresh() {
+    this.isProactiveRefreshEnabled = true;
+    if (this.currentUser) {
+      this._currentUser._startProactiveRefresh();
+    }
+  }
+  _stopProactiveRefresh() {
+    this.isProactiveRefreshEnabled = false;
+    if (this.currentUser) {
+      this._currentUser._stopProactiveRefresh();
+    }
+  }
+  get _currentUser() {
+    return this.currentUser;
+  }
+  notifyAuthListeners() {
+    if (!this._isInitialized || this._deleted) {
+      return;
+    }
+    this.idTokenSubscription.next(this.currentUser);
+    const currentUid = this.currentUser?.uid ?? null;
+    if (this.lastNotifiedUid !== currentUid) {
+      this.lastNotifiedUid = currentUid;
+      this.authStateSubscription.next(this.currentUser);
+    }
+  }
+  registerStateListener(subscription, nextOrObserver, error, completed) {
+    if (this._deleted) {
+      return () => {};
+    }
+    const cb = typeof nextOrObserver === "function" ? nextOrObserver : nextOrObserver.next.bind(nextOrObserver);
+    let isUnsubscribed = false;
+    const promise = this._isInitialized ? Promise.resolve() : this._initializationPromise;
+    _assert(promise, this, "internal-error");
+    promise.then(() => {
+      if (isUnsubscribed) {
+        return;
+      }
+      cb(this.currentUser);
+    }).catch((err) => {
+      if (isUnsubscribed) {
+        return;
+      }
+      if (typeof nextOrObserver !== "function" && nextOrObserver.error) {
+        nextOrObserver.error(err);
+      } else if (error) {
+        error(err);
+      } else {
+        throw err;
+      }
+    });
+    if (typeof nextOrObserver === "function") {
+      const unsubscribe = subscription.addObserver(nextOrObserver, error, completed);
+      return () => {
+        isUnsubscribed = true;
+        unsubscribe();
+      };
+    } else {
+      const unsubscribe = subscription.addObserver(nextOrObserver);
+      return () => {
+        isUnsubscribed = true;
+        unsubscribe();
+      };
+    }
+  }
+  async directlySetCurrentUser(user, persistBeforeUpdatingState = false, skipPersistence = false) {
+    const updateInMemoryState = () => {
+      if (this.currentUser && this.currentUser !== user) {
+        this._currentUser._stopProactiveRefresh();
+      }
+      if (user && this.isProactiveRefreshEnabled && !this._deleted) {
+        user._startProactiveRefresh();
+      }
+      this.currentUser = user;
+    };
+    if (!persistBeforeUpdatingState || skipPersistence) {
+      updateInMemoryState();
+    }
+    if (this.persistenceManager && !skipPersistence) {
+      try {
+        if (user) {
+          await this.persistenceManager.setCurrentUser(user);
+        } else {
+          await this.persistenceManager.removeCurrentUser();
+        }
+      } catch (e) {
+        const originalMessage = e?.message || String(e);
+        const error = _errorWithCustomMessage(this, "internal-error", `An internal AuthError has occurred: ${originalMessage}`);
+        error.customData = { originalError: e };
+        throw error;
+      }
+    }
+    if (persistBeforeUpdatingState && !skipPersistence) {
+      if (this._deleted) {
+        if (this.currentUser) {
+          this._currentUser._stopProactiveRefresh();
+        }
+        return;
+      }
+      updateInMemoryState();
+    }
+  }
+  queue(action) {
+    this.operations = this.operations.then(action, action);
+    return this.operations;
+  }
+  get assertedPersistence() {
+    _assert(this.persistenceManager, this, "internal-error");
+    return this.persistenceManager;
+  }
+  _logFramework(framework) {
+    if (!framework || this.frameworks.includes(framework)) {
+      return;
+    }
+    this.frameworks.push(framework);
+    this.frameworks.sort();
+    this.clientVersion = _getClientVersion(this.config.clientPlatform, this._getFrameworks());
+  }
+  _getFrameworks() {
+    return this.frameworks;
+  }
+  async _getAdditionalHeaders() {
+    const headers = {
+      ["X-Client-Version"]: this.clientVersion
+    };
+    if (this.app.options.appId) {
+      headers["X-Firebase-gmpid"] = this.app.options.appId;
+    }
+    const heartbeatsHeader = await this.heartbeatServiceProvider.getImmediate({
+      optional: true
+    })?.getHeartbeatsHeader();
+    if (heartbeatsHeader) {
+      headers["X-Firebase-Client"] = heartbeatsHeader;
+    }
+    const appCheckToken = await this._getAppCheckToken();
+    if (appCheckToken) {
+      headers["X-Firebase-AppCheck"] = appCheckToken;
+    }
+    return headers;
+  }
+  async _getAppCheckToken() {
+    if (_isFirebaseServerApp(this.app) && this.app.settings.appCheckToken) {
+      return this.app.settings.appCheckToken;
+    }
+    const appCheckTokenResult = await this.appCheckServiceProvider.getImmediate({ optional: true })?.getToken();
+    if (appCheckTokenResult?.error) {
+      _logWarn(`Error while retrieving App Check token: ${appCheckTokenResult.error}`);
+    }
+    return appCheckTokenResult?.token;
+  }
+}
+function _castAuth(auth) {
+  return getModularInstance(auth);
+}
+
+class Subscription {
+  constructor(auth) {
+    this.auth = auth;
+    this.observer = null;
+    this.addObserver = createSubscribe((observer) => this.observer = observer);
+  }
+  get next() {
+    _assert(this.observer, this.auth, "internal-error");
+    return this.observer.next.bind(this.observer);
+  }
+}
+var externalJSProvider = {
+  async loadJS() {
+    throw new Error("Unable to load external scripts");
+  },
+  recaptchaV2Script: "",
+  recaptchaEnterpriseScript: "",
+  gapiScript: ""
+};
+function _setExternalJSProvider(p) {
+  externalJSProvider = p;
+}
+function _loadJS(url) {
+  return externalJSProvider.loadJS(url);
+}
+function _recaptchaEnterpriseScriptUrl() {
+  return externalJSProvider.recaptchaEnterpriseScript;
+}
+function _gapiScriptUrl() {
+  return externalJSProvider.gapiScript;
+}
+function _generateCallbackName(prefix) {
+  return `__${prefix}${Math.floor(Math.random() * 1e6)}`;
+}
+class MockGreCAPTCHATopLevel {
+  constructor() {
+    this.enterprise = new MockGreCAPTCHA;
+  }
+  ready(callback) {
+    callback();
+  }
+  execute(_siteKey, _options) {
+    return Promise.resolve("token");
+  }
+  render(_container, _parameters) {
+    return "";
+  }
+}
+
+class MockGreCAPTCHA {
+  ready(callback) {
+    callback();
+  }
+  execute(_siteKey, _options) {
+    return Promise.resolve("token");
+  }
+  render(_container, _parameters) {
+    return "";
+  }
+}
+var RECAPTCHA_ENTERPRISE_VERIFIER_TYPE = "recaptcha-enterprise";
+var FAKE_TOKEN = "NO_RECAPTCHA";
+var RECAPTCHA_ENTERPRISE_ONLOAD_CALLBACK_NAME = "onFirebaseAuthREInstanceReady";
+
+class RecaptchaEnterpriseVerifier {
+  constructor(authExtern) {
+    this.type = RECAPTCHA_ENTERPRISE_VERIFIER_TYPE;
+    this.auth = _castAuth(authExtern);
+  }
+  async verify(action = "verify", forceRefresh = false) {
+    async function retrieveSiteKey(auth) {
+      if (!forceRefresh) {
+        if (auth.tenantId == null && auth._agentRecaptchaConfig != null) {
+          return auth._agentRecaptchaConfig.siteKey;
+        }
+        if (auth.tenantId != null && auth._tenantRecaptchaConfigs[auth.tenantId] !== undefined) {
+          return auth._tenantRecaptchaConfigs[auth.tenantId].siteKey;
+        }
+      }
+      return new Promise(async (resolve, reject) => {
+        getRecaptchaConfig(auth, {
+          clientType: "CLIENT_TYPE_WEB",
+          version: "RECAPTCHA_ENTERPRISE"
+        }).then((response) => {
+          if (response.recaptchaKey === undefined) {
+            reject(new Error("recaptcha Enterprise site key undefined"));
+          } else {
+            const config = new RecaptchaConfig(response);
+            if (auth.tenantId == null) {
+              auth._agentRecaptchaConfig = config;
+            } else {
+              auth._tenantRecaptchaConfigs[auth.tenantId] = config;
+            }
+            return resolve(config.siteKey);
+          }
+        }).catch((error) => {
+          reject(error);
+        });
+      });
+    }
+    function retrieveRecaptchaToken(siteKey, resolve, reject) {
+      const grecaptcha = window.grecaptcha;
+      if (isEnterprise(grecaptcha)) {
+        grecaptcha.enterprise.ready(() => {
+          grecaptcha.enterprise.execute(siteKey, { action }).then((token) => {
+            resolve(token);
+          }).catch(() => {
+            resolve(FAKE_TOKEN);
+          });
+        });
+      } else {
+        reject(Error("No reCAPTCHA enterprise script loaded."));
+      }
+    }
+    if (this.auth.settings.appVerificationDisabledForTesting) {
+      const mockRecaptcha = new MockGreCAPTCHATopLevel;
+      return mockRecaptcha.execute("siteKey", { action: "verify" });
+    }
+    return new Promise((resolve, reject) => {
+      retrieveSiteKey(this.auth).then(async (siteKey) => {
+        if (!forceRefresh && isEnterprise(window.grecaptcha) && RecaptchaEnterpriseVerifier.scriptInjectionDeferred) {
+          await RecaptchaEnterpriseVerifier.scriptInjectionDeferred.promise;
+          retrieveRecaptchaToken(siteKey, resolve, reject);
+        } else {
+          if (typeof window === "undefined") {
+            reject(new Error("RecaptchaVerifier is only supported in browser"));
+            return;
+          }
+          let url = _recaptchaEnterpriseScriptUrl();
+          if (url.length !== 0) {
+            url += siteKey + `&onload=${RECAPTCHA_ENTERPRISE_ONLOAD_CALLBACK_NAME}`;
+          }
+          RecaptchaEnterpriseVerifier.scriptInjectionDeferred = new Deferred;
+          window[RECAPTCHA_ENTERPRISE_ONLOAD_CALLBACK_NAME] = () => {
+            RecaptchaEnterpriseVerifier.scriptInjectionDeferred?.resolve();
+          };
+          _loadJS(url).then(() => RecaptchaEnterpriseVerifier.scriptInjectionDeferred?.promise).then(() => {
+            retrieveRecaptchaToken(siteKey, resolve, reject);
+          }).catch((error) => {
+            reject(error);
+          });
+        }
+      }).catch((error) => {
+        reject(error);
+      });
+    });
+  }
+}
+RecaptchaEnterpriseVerifier.scriptInjectionDeferred = null;
+async function injectRecaptchaFields(auth, request, action, isCaptchaResp = false, isFakeToken = false) {
+  const verifier = new RecaptchaEnterpriseVerifier(auth);
+  let captchaResponse;
+  if (isFakeToken) {
+    captchaResponse = FAKE_TOKEN;
+  } else {
+    try {
+      captchaResponse = await verifier.verify(action);
+    } catch (error) {
+      captchaResponse = await verifier.verify(action, true);
+    }
+  }
+  const newRequest = { ...request };
+  if (action === "mfaSmsEnrollment" || action === "mfaSmsSignIn") {
+    if ("phoneEnrollmentInfo" in newRequest) {
+      const phoneNumber = newRequest.phoneEnrollmentInfo.phoneNumber;
+      const recaptchaToken = newRequest.phoneEnrollmentInfo.recaptchaToken;
+      Object.assign(newRequest, {
+        phoneEnrollmentInfo: {
+          phoneNumber,
+          recaptchaToken,
+          captchaResponse,
+          clientType: "CLIENT_TYPE_WEB",
+          recaptchaVersion: "RECAPTCHA_ENTERPRISE"
+        }
+      });
+    } else if ("phoneSignInInfo" in newRequest) {
+      const recaptchaToken = newRequest.phoneSignInInfo.recaptchaToken;
+      Object.assign(newRequest, {
+        phoneSignInInfo: {
+          recaptchaToken,
+          captchaResponse,
+          clientType: "CLIENT_TYPE_WEB",
+          recaptchaVersion: "RECAPTCHA_ENTERPRISE"
+        }
+      });
+    }
+    return newRequest;
+  }
+  if (!isCaptchaResp) {
+    Object.assign(newRequest, { captchaResponse });
+  } else {
+    Object.assign(newRequest, { captchaResp: captchaResponse });
+  }
+  Object.assign(newRequest, { clientType: "CLIENT_TYPE_WEB" });
+  Object.assign(newRequest, {
+    recaptchaVersion: "RECAPTCHA_ENTERPRISE"
+  });
+  return newRequest;
+}
+async function handleRecaptchaFlow(authInstance, request, actionName, actionMethod, recaptchaAuthProvider) {
+  if (recaptchaAuthProvider === "EMAIL_PASSWORD_PROVIDER") {
+    if (authInstance._getRecaptchaConfig()?.isProviderEnabled("EMAIL_PASSWORD_PROVIDER")) {
+      const requestWithRecaptcha = await injectRecaptchaFields(authInstance, request, actionName, actionName === "getOobCode");
+      return actionMethod(authInstance, requestWithRecaptcha);
+    } else {
+      return actionMethod(authInstance, request).catch(async (error) => {
+        if (error.code === `auth/${"missing-recaptcha-token"}`) {
+          console.log(`${actionName} is protected by reCAPTCHA Enterprise for this project. Automatically triggering the reCAPTCHA flow and restarting the flow.`);
+          const requestWithRecaptcha = await injectRecaptchaFields(authInstance, request, actionName, actionName === "getOobCode");
+          return actionMethod(authInstance, requestWithRecaptcha);
+        } else {
+          return Promise.reject(error);
+        }
+      });
+    }
+  } else if (recaptchaAuthProvider === "PHONE_PROVIDER") {
+    if (authInstance._getRecaptchaConfig()?.isProviderEnabled("PHONE_PROVIDER")) {
+      const requestWithRecaptcha = await injectRecaptchaFields(authInstance, request, actionName);
+      return actionMethod(authInstance, requestWithRecaptcha).catch(async (error) => {
+        if (authInstance._getRecaptchaConfig()?.getProviderEnforcementState("PHONE_PROVIDER") === "AUDIT") {
+          if (error.code === `auth/${"missing-recaptcha-token"}` || error.code === `auth/${"invalid-app-credential"}`) {
+            console.log(`Failed to verify with reCAPTCHA Enterprise. Automatically triggering the reCAPTCHA v2 flow to complete the ${actionName} flow.`);
+            const requestWithRecaptchaFields = await injectRecaptchaFields(authInstance, request, actionName, false, true);
+            return actionMethod(authInstance, requestWithRecaptchaFields);
+          }
+        }
+        return Promise.reject(error);
+      });
+    } else {
+      const requestWithRecaptchaFields = await injectRecaptchaFields(authInstance, request, actionName, false, true);
+      return actionMethod(authInstance, requestWithRecaptchaFields);
+    }
+  } else {
+    return Promise.reject(recaptchaAuthProvider + " provider is not supported.");
+  }
+}
+async function _initializeRecaptchaConfig(auth) {
+  const authInternal = _castAuth(auth);
+  const response = await getRecaptchaConfig(authInternal, {
+    clientType: "CLIENT_TYPE_WEB",
+    version: "RECAPTCHA_ENTERPRISE"
+  });
+  const config = new RecaptchaConfig(response);
+  if (authInternal.tenantId == null) {
+    authInternal._agentRecaptchaConfig = config;
+  } else {
+    authInternal._tenantRecaptchaConfigs[authInternal.tenantId] = config;
+  }
+  if (config.isAnyProviderEnabled()) {
+    const verifier = new RecaptchaEnterpriseVerifier(authInternal);
+    verifier.verify().catch(() => {});
+  }
+}
+function initializeAuth(app2, deps) {
+  const provider = _getProvider(app2, "auth");
+  if (provider.isInitialized()) {
+    const auth2 = provider.getImmediate();
+    const initialOptions = provider.getOptions();
+    if (deepEqual(initialOptions, deps ?? {})) {
+      return auth2;
+    } else {
+      _fail(auth2, "already-initialized");
+    }
+  }
+  const auth = provider.initialize({ options: deps });
+  return auth;
+}
+function _initializeAuthInstance(auth, deps) {
+  const persistence = deps?.persistence || [];
+  const hierarchy = (Array.isArray(persistence) ? persistence : [persistence]).map(_getInstance);
+  if (deps?.errorMap) {
+    auth._updateErrorMap(deps.errorMap);
+  }
+  auth._initializeWithPersistence(hierarchy, deps?.popupRedirectResolver);
+}
+function connectAuthEmulator(auth, url, options) {
+  const authInternal = _castAuth(auth);
+  _assert(/^https?:\/\//.test(url), authInternal, "invalid-emulator-scheme");
+  const disableWarnings = !!options?.disableWarnings;
+  const protocol = extractProtocol(url);
+  const { host, port } = extractHostAndPort(url);
+  const portStr = port === null ? "" : `:${port}`;
+  const emulator = { url: `${protocol}//${host}${portStr}/` };
+  const emulatorConfig = Object.freeze({
+    host,
+    port,
+    protocol: protocol.replace(":", ""),
+    options: Object.freeze({ disableWarnings })
+  });
+  if (!authInternal._canInitEmulator) {
+    _assert(authInternal.config.emulator && authInternal.emulatorConfig, authInternal, "emulator-config-failed");
+    _assert(deepEqual(emulator, authInternal.config.emulator) && deepEqual(emulatorConfig, authInternal.emulatorConfig), authInternal, "emulator-config-failed");
+    return;
+  }
+  authInternal.config.emulator = emulator;
+  authInternal.emulatorConfig = emulatorConfig;
+  authInternal.settings.appVerificationDisabledForTesting = true;
+  if (isCloudWorkstation(host)) {
+    pingServer(`${protocol}//${host}${portStr}`);
+  } else if (!disableWarnings) {
+    emitEmulatorWarning();
+  }
+}
+function extractProtocol(url) {
+  const protocolEnd = url.indexOf(":");
+  return protocolEnd < 0 ? "" : url.substr(0, protocolEnd + 1);
+}
+function extractHostAndPort(url) {
+  const protocol = extractProtocol(url);
+  const authority = /(\/\/)?([^?#/]+)/.exec(url.substr(protocol.length));
+  if (!authority) {
+    return { host: "", port: null };
+  }
+  const hostAndPort = authority[2].split("@").pop() || "";
+  const bracketedIPv6 = /^(\[[^\]]+\])(:|$)/.exec(hostAndPort);
+  if (bracketedIPv6) {
+    const host = bracketedIPv6[1];
+    return { host, port: parsePort(hostAndPort.substr(host.length + 1)) };
+  } else {
+    const [host, port] = hostAndPort.split(":");
+    return { host, port: parsePort(port) };
+  }
+}
+function parsePort(portStr) {
+  if (!portStr) {
+    return null;
+  }
+  const port = Number(portStr);
+  if (isNaN(port)) {
+    return null;
+  }
+  return port;
+}
+function emitEmulatorWarning() {
+  function attachBanner() {
+    const el = document.createElement("p");
+    const sty = el.style;
+    el.innerText = "Running in emulator mode. Do not use with production credentials.";
+    sty.position = "fixed";
+    sty.width = "100%";
+    sty.backgroundColor = "#ffffff";
+    sty.border = ".1em solid #000000";
+    sty.color = "#b50000";
+    sty.bottom = "0px";
+    sty.left = "0px";
+    sty.margin = "0px";
+    sty.zIndex = "10000";
+    sty.textAlign = "center";
+    el.classList.add("firebase-emulator-warning");
+    document.body.appendChild(el);
+  }
+  if (typeof console !== "undefined" && typeof console.info === "function") {
+    console.info("WARNING: You are using the Auth Emulator," + " which is intended for local testing only.  Do not use with" + " production credentials.");
+  }
+  if (typeof window !== "undefined" && typeof document !== "undefined") {
+    if (document.readyState === "loading") {
+      window.addEventListener("DOMContentLoaded", attachBanner);
+    } else {
+      attachBanner();
+    }
+  }
+}
+
+class AuthCredential {
+  constructor(providerId, signInMethod) {
+    this.providerId = providerId;
+    this.signInMethod = signInMethod;
+  }
+  toJSON() {
+    return debugFail("not implemented");
+  }
+  _getIdTokenResponse(_auth) {
+    return debugFail("not implemented");
+  }
+  _linkToIdToken(_auth, _idToken) {
+    return debugFail("not implemented");
+  }
+  _getReauthenticationResolver(_auth) {
+    return debugFail("not implemented");
+  }
+}
+async function linkEmailPassword(auth, request) {
+  return _performApiRequest(auth, "POST", "/v1/accounts:signUp", request);
+}
+async function signInWithPassword(auth, request) {
+  return _performSignInRequest(auth, "POST", "/v1/accounts:signInWithPassword", _addTidIfNecessary(auth, request));
+}
+async function signInWithEmailLink$1(auth, request) {
+  return _performSignInRequest(auth, "POST", "/v1/accounts:signInWithEmailLink", _addTidIfNecessary(auth, request));
+}
+async function signInWithEmailLinkForLinking(auth, request) {
+  return _performSignInRequest(auth, "POST", "/v1/accounts:signInWithEmailLink", _addTidIfNecessary(auth, request));
+}
+
+class EmailAuthCredential extends AuthCredential {
+  constructor(_email, _password, signInMethod, _tenantId = null) {
+    super("password", signInMethod);
+    this._email = _email;
+    this._password = _password;
+    this._tenantId = _tenantId;
+  }
+  static _fromEmailAndPassword(email, password) {
+    return new EmailAuthCredential(email, password, "password");
+  }
+  static _fromEmailAndCode(email, oobCode, tenantId = null) {
+    return new EmailAuthCredential(email, oobCode, "emailLink", tenantId);
+  }
+  toJSON() {
+    return {
+      email: this._email,
+      password: this._password,
+      signInMethod: this.signInMethod,
+      tenantId: this._tenantId
+    };
+  }
+  static fromJSON(json) {
+    const obj = typeof json === "string" ? JSON.parse(json) : json;
+    if (obj?.email && obj?.password) {
+      if (obj.signInMethod === "password") {
+        return this._fromEmailAndPassword(obj.email, obj.password);
+      } else if (obj.signInMethod === "emailLink") {
+        return this._fromEmailAndCode(obj.email, obj.password, obj.tenantId);
+      }
+    }
+    return null;
+  }
+  async _getIdTokenResponse(auth) {
+    switch (this.signInMethod) {
+      case "password":
+        const request = {
+          returnSecureToken: true,
+          email: this._email,
+          password: this._password,
+          clientType: "CLIENT_TYPE_WEB"
+        };
+        return handleRecaptchaFlow(auth, request, "signInWithPassword", signInWithPassword, "EMAIL_PASSWORD_PROVIDER");
+      case "emailLink":
+        return signInWithEmailLink$1(auth, {
+          email: this._email,
+          oobCode: this._password
+        });
+      default:
+        _fail(auth, "internal-error");
+    }
+  }
+  async _linkToIdToken(auth, idToken) {
+    switch (this.signInMethod) {
+      case "password":
+        const request = {
+          idToken,
+          returnSecureToken: true,
+          email: this._email,
+          password: this._password,
+          clientType: "CLIENT_TYPE_WEB"
+        };
+        return handleRecaptchaFlow(auth, request, "signUpPassword", linkEmailPassword, "EMAIL_PASSWORD_PROVIDER");
+      case "emailLink":
+        return signInWithEmailLinkForLinking(auth, {
+          idToken,
+          email: this._email,
+          oobCode: this._password
+        });
+      default:
+        _fail(auth, "internal-error");
+    }
+  }
+  _getReauthenticationResolver(auth) {
+    return this._getIdTokenResponse(auth);
+  }
+}
+async function signInWithIdp(auth, request) {
+  return _performSignInRequest(auth, "POST", "/v1/accounts:signInWithIdp", _addTidIfNecessary(auth, request));
+}
+var IDP_REQUEST_URI$1 = "http://localhost";
+
+class OAuthCredential extends AuthCredential {
+  constructor() {
+    super(...arguments);
+    this.pendingToken = null;
+  }
+  static _fromParams(params) {
+    const cred = new OAuthCredential(params.providerId, params.signInMethod);
+    if (params.idToken || params.accessToken) {
+      if (params.idToken) {
+        cred.idToken = params.idToken;
+      }
+      if (params.accessToken) {
+        cred.accessToken = params.accessToken;
+      }
+      if (params.nonce && !params.pendingToken) {
+        cred.nonce = params.nonce;
+      }
+      if (params.pendingToken) {
+        cred.pendingToken = params.pendingToken;
+      }
+    } else if (params.oauthToken && params.oauthTokenSecret) {
+      cred.accessToken = params.oauthToken;
+      cred.secret = params.oauthTokenSecret;
+    } else {
+      _fail("argument-error");
+    }
+    return cred;
+  }
+  toJSON() {
+    return {
+      idToken: this.idToken,
+      accessToken: this.accessToken,
+      secret: this.secret,
+      nonce: this.nonce,
+      pendingToken: this.pendingToken,
+      providerId: this.providerId,
+      signInMethod: this.signInMethod
+    };
+  }
+  static fromJSON(json) {
+    const obj = typeof json === "string" ? JSON.parse(json) : json;
+    const { providerId, signInMethod, ...rest } = obj;
+    if (!providerId || !signInMethod) {
+      return null;
+    }
+    const cred = new OAuthCredential(providerId, signInMethod);
+    cred.idToken = rest.idToken || undefined;
+    cred.accessToken = rest.accessToken || undefined;
+    cred.secret = rest.secret;
+    cred.nonce = rest.nonce;
+    cred.pendingToken = rest.pendingToken || null;
+    return cred;
+  }
+  _getIdTokenResponse(auth) {
+    const request = this.buildRequest();
+    return signInWithIdp(auth, request);
+  }
+  _linkToIdToken(auth, idToken) {
+    const request = this.buildRequest();
+    request.idToken = idToken;
+    return signInWithIdp(auth, request);
+  }
+  _getReauthenticationResolver(auth) {
+    const request = this.buildRequest();
+    request.autoCreate = false;
+    return signInWithIdp(auth, request);
+  }
+  buildRequest() {
+    const request = {
+      requestUri: IDP_REQUEST_URI$1,
+      returnSecureToken: true
+    };
+    if (this.pendingToken) {
+      request.pendingToken = this.pendingToken;
+    } else {
+      const postBody = {};
+      if (this.idToken) {
+        postBody["id_token"] = this.idToken;
+      }
+      if (this.accessToken) {
+        postBody["access_token"] = this.accessToken;
+      }
+      if (this.secret) {
+        postBody["oauth_token_secret"] = this.secret;
+      }
+      postBody["providerId"] = this.providerId;
+      if (this.nonce && !this.pendingToken) {
+        postBody["nonce"] = this.nonce;
+      }
+      request.postBody = querystring(postBody);
+    }
+    return request;
+  }
+}
+async function sendPhoneVerificationCode(auth, request) {
+  return _performApiRequest(auth, "POST", "/v1/accounts:sendVerificationCode", _addTidIfNecessary(auth, request));
+}
+async function signInWithPhoneNumber$1(auth, request) {
+  return _performSignInRequest(auth, "POST", "/v1/accounts:signInWithPhoneNumber", _addTidIfNecessary(auth, request));
+}
+async function linkWithPhoneNumber$1(auth, request) {
+  const response = await _performSignInRequest(auth, "POST", "/v1/accounts:signInWithPhoneNumber", _addTidIfNecessary(auth, request));
+  if (response.temporaryProof) {
+    throw _makeTaggedError(auth, "account-exists-with-different-credential", response);
+  }
+  return response;
+}
+var VERIFY_PHONE_NUMBER_FOR_EXISTING_ERROR_MAP_ = {
+  ["USER_NOT_FOUND"]: "user-not-found"
+};
+async function verifyPhoneNumberForExisting(auth, request) {
+  const apiRequest = {
+    ...request,
+    operation: "REAUTH"
+  };
+  return _performSignInRequest(auth, "POST", "/v1/accounts:signInWithPhoneNumber", _addTidIfNecessary(auth, apiRequest), VERIFY_PHONE_NUMBER_FOR_EXISTING_ERROR_MAP_);
+}
+
+class PhoneAuthCredential extends AuthCredential {
+  constructor(params) {
+    super("phone", "phone");
+    this.params = params;
+  }
+  static _fromVerification(verificationId, verificationCode) {
+    return new PhoneAuthCredential({ verificationId, verificationCode });
+  }
+  static _fromTokenResponse(phoneNumber, temporaryProof) {
+    return new PhoneAuthCredential({ phoneNumber, temporaryProof });
+  }
+  _getIdTokenResponse(auth) {
+    return signInWithPhoneNumber$1(auth, this._makeVerificationRequest());
+  }
+  _linkToIdToken(auth, idToken) {
+    return linkWithPhoneNumber$1(auth, {
+      idToken,
+      ...this._makeVerificationRequest()
+    });
+  }
+  _getReauthenticationResolver(auth) {
+    return verifyPhoneNumberForExisting(auth, this._makeVerificationRequest());
+  }
+  _makeVerificationRequest() {
+    const { temporaryProof, phoneNumber, verificationId, verificationCode } = this.params;
+    if (temporaryProof && phoneNumber) {
+      return { temporaryProof, phoneNumber };
+    }
+    return {
+      sessionInfo: verificationId,
+      code: verificationCode
+    };
+  }
+  toJSON() {
+    const obj = {
+      providerId: this.providerId
+    };
+    if (this.params.phoneNumber) {
+      obj.phoneNumber = this.params.phoneNumber;
+    }
+    if (this.params.temporaryProof) {
+      obj.temporaryProof = this.params.temporaryProof;
+    }
+    if (this.params.verificationCode) {
+      obj.verificationCode = this.params.verificationCode;
+    }
+    if (this.params.verificationId) {
+      obj.verificationId = this.params.verificationId;
+    }
+    return obj;
+  }
+  static fromJSON(json) {
+    if (typeof json === "string") {
+      json = JSON.parse(json);
+    }
+    const { verificationId, verificationCode, phoneNumber, temporaryProof } = json;
+    if (!verificationCode && !verificationId && !phoneNumber && !temporaryProof) {
+      return null;
+    }
+    return new PhoneAuthCredential({
+      verificationId,
+      verificationCode,
+      phoneNumber,
+      temporaryProof
+    });
+  }
+}
+function parseMode(mode) {
+  switch (mode) {
+    case "recoverEmail":
+      return "RECOVER_EMAIL";
+    case "resetPassword":
+      return "PASSWORD_RESET";
+    case "signIn":
+      return "EMAIL_SIGNIN";
+    case "verifyEmail":
+      return "VERIFY_EMAIL";
+    case "verifyAndChangeEmail":
+      return "VERIFY_AND_CHANGE_EMAIL";
+    case "revertSecondFactorAddition":
+      return "REVERT_SECOND_FACTOR_ADDITION";
+    default:
+      return null;
+  }
+}
+function parseDeepLink(url) {
+  const link = querystringDecode(extractQuerystring(url))["link"];
+  const doubleDeepLink = link ? querystringDecode(extractQuerystring(link))["deep_link_id"] : null;
+  const iOSDeepLink = querystringDecode(extractQuerystring(url))["deep_link_id"];
+  const iOSDoubleDeepLink = iOSDeepLink ? querystringDecode(extractQuerystring(iOSDeepLink))["link"] : null;
+  return iOSDoubleDeepLink || iOSDeepLink || doubleDeepLink || link || url;
+}
+
+class ActionCodeURL {
+  constructor(actionLink) {
+    const searchParams = querystringDecode(extractQuerystring(actionLink));
+    const apiKey = searchParams["apiKey"] ?? null;
+    const code = searchParams["oobCode"] ?? null;
+    const operation = parseMode(searchParams["mode"] ?? null);
+    _assert(apiKey && code && operation, "argument-error");
+    this.apiKey = apiKey;
+    this.operation = operation;
+    this.code = code;
+    this.continueUrl = searchParams["continueUrl"] ?? null;
+    this.languageCode = searchParams["lang"] ?? null;
+    this.tenantId = searchParams["tenantId"] ?? null;
+  }
+  static parseLink(link) {
+    const actionLink = parseDeepLink(link);
+    try {
+      return new ActionCodeURL(actionLink);
+    } catch {
+      return null;
+    }
+  }
+}
+class EmailAuthProvider {
+  constructor() {
+    this.providerId = EmailAuthProvider.PROVIDER_ID;
+  }
+  static credential(email, password) {
+    return EmailAuthCredential._fromEmailAndPassword(email, password);
+  }
+  static credentialWithLink(email, emailLink) {
+    const actionCodeUrl = ActionCodeURL.parseLink(emailLink);
+    _assert(actionCodeUrl, "argument-error");
+    return EmailAuthCredential._fromEmailAndCode(email, actionCodeUrl.code, actionCodeUrl.tenantId);
+  }
+}
+EmailAuthProvider.PROVIDER_ID = "password";
+EmailAuthProvider.EMAIL_PASSWORD_SIGN_IN_METHOD = "password";
+EmailAuthProvider.EMAIL_LINK_SIGN_IN_METHOD = "emailLink";
+
+class FederatedAuthProvider {
+  constructor(providerId) {
+    this.providerId = providerId;
+    this.defaultLanguageCode = null;
+    this.customParameters = {};
+  }
+  setDefaultLanguage(languageCode) {
+    this.defaultLanguageCode = languageCode;
+  }
+  setCustomParameters(customOAuthParameters) {
+    this.customParameters = customOAuthParameters;
+    return this;
+  }
+  getCustomParameters() {
+    return this.customParameters;
+  }
+}
+
+class BaseOAuthProvider extends FederatedAuthProvider {
+  constructor() {
+    super(...arguments);
+    this.scopes = [];
+  }
+  addScope(scope) {
+    if (!this.scopes.includes(scope)) {
+      this.scopes.push(scope);
+    }
+    return this;
+  }
+  getScopes() {
+    return [...this.scopes];
+  }
+}
+class FacebookAuthProvider extends BaseOAuthProvider {
+  constructor() {
+    super("facebook.com");
+  }
+  static credential(accessToken) {
+    return OAuthCredential._fromParams({
+      providerId: FacebookAuthProvider.PROVIDER_ID,
+      signInMethod: FacebookAuthProvider.FACEBOOK_SIGN_IN_METHOD,
+      accessToken
+    });
+  }
+  static credentialFromResult(userCredential) {
+    return FacebookAuthProvider.credentialFromTaggedObject(userCredential);
+  }
+  static credentialFromError(error) {
+    return FacebookAuthProvider.credentialFromTaggedObject(error.customData || {});
+  }
+  static credentialFromTaggedObject({ _tokenResponse: tokenResponse }) {
+    if (!tokenResponse || !("oauthAccessToken" in tokenResponse)) {
+      return null;
+    }
+    if (!tokenResponse.oauthAccessToken) {
+      return null;
+    }
+    try {
+      return FacebookAuthProvider.credential(tokenResponse.oauthAccessToken);
+    } catch {
+      return null;
+    }
+  }
+}
+FacebookAuthProvider.FACEBOOK_SIGN_IN_METHOD = "facebook.com";
+FacebookAuthProvider.PROVIDER_ID = "facebook.com";
+
+class GoogleAuthProvider extends BaseOAuthProvider {
+  constructor() {
+    super("google.com");
+    this.addScope("profile");
+  }
+  static credential(idToken, accessToken) {
+    return OAuthCredential._fromParams({
+      providerId: GoogleAuthProvider.PROVIDER_ID,
+      signInMethod: GoogleAuthProvider.GOOGLE_SIGN_IN_METHOD,
+      idToken,
+      accessToken
+    });
+  }
+  static credentialFromResult(userCredential) {
+    return GoogleAuthProvider.credentialFromTaggedObject(userCredential);
+  }
+  static credentialFromError(error) {
+    return GoogleAuthProvider.credentialFromTaggedObject(error.customData || {});
+  }
+  static credentialFromTaggedObject({ _tokenResponse: tokenResponse }) {
+    if (!tokenResponse) {
+      return null;
+    }
+    const { oauthIdToken, oauthAccessToken } = tokenResponse;
+    if (!oauthIdToken && !oauthAccessToken) {
+      return null;
+    }
+    try {
+      return GoogleAuthProvider.credential(oauthIdToken, oauthAccessToken);
+    } catch {
+      return null;
+    }
+  }
+}
+GoogleAuthProvider.GOOGLE_SIGN_IN_METHOD = "google.com";
+GoogleAuthProvider.PROVIDER_ID = "google.com";
+
+class GithubAuthProvider extends BaseOAuthProvider {
+  constructor() {
+    super("github.com");
+  }
+  static credential(accessToken) {
+    return OAuthCredential._fromParams({
+      providerId: GithubAuthProvider.PROVIDER_ID,
+      signInMethod: GithubAuthProvider.GITHUB_SIGN_IN_METHOD,
+      accessToken
+    });
+  }
+  static credentialFromResult(userCredential) {
+    return GithubAuthProvider.credentialFromTaggedObject(userCredential);
+  }
+  static credentialFromError(error) {
+    return GithubAuthProvider.credentialFromTaggedObject(error.customData || {});
+  }
+  static credentialFromTaggedObject({ _tokenResponse: tokenResponse }) {
+    if (!tokenResponse || !("oauthAccessToken" in tokenResponse)) {
+      return null;
+    }
+    if (!tokenResponse.oauthAccessToken) {
+      return null;
+    }
+    try {
+      return GithubAuthProvider.credential(tokenResponse.oauthAccessToken);
+    } catch {
+      return null;
+    }
+  }
+}
+GithubAuthProvider.GITHUB_SIGN_IN_METHOD = "github.com";
+GithubAuthProvider.PROVIDER_ID = "github.com";
+class TwitterAuthProvider extends BaseOAuthProvider {
+  constructor() {
+    super("twitter.com");
+  }
+  static credential(token, secret) {
+    return OAuthCredential._fromParams({
+      providerId: TwitterAuthProvider.PROVIDER_ID,
+      signInMethod: TwitterAuthProvider.TWITTER_SIGN_IN_METHOD,
+      oauthToken: token,
+      oauthTokenSecret: secret
+    });
+  }
+  static credentialFromResult(userCredential) {
+    return TwitterAuthProvider.credentialFromTaggedObject(userCredential);
+  }
+  static credentialFromError(error) {
+    return TwitterAuthProvider.credentialFromTaggedObject(error.customData || {});
+  }
+  static credentialFromTaggedObject({ _tokenResponse: tokenResponse }) {
+    if (!tokenResponse) {
+      return null;
+    }
+    const { oauthAccessToken, oauthTokenSecret } = tokenResponse;
+    if (!oauthAccessToken || !oauthTokenSecret) {
+      return null;
+    }
+    try {
+      return TwitterAuthProvider.credential(oauthAccessToken, oauthTokenSecret);
+    } catch {
+      return null;
+    }
+  }
+}
+TwitterAuthProvider.TWITTER_SIGN_IN_METHOD = "twitter.com";
+TwitterAuthProvider.PROVIDER_ID = "twitter.com";
+class UserCredentialImpl {
+  constructor(params) {
+    this.user = params.user;
+    this.providerId = params.providerId;
+    this._tokenResponse = params._tokenResponse;
+    this.operationType = params.operationType;
+  }
+  static async _fromIdTokenResponse(auth, operationType, idTokenResponse, isAnonymous = false) {
+    const user = await UserImpl._fromIdTokenResponse(auth, idTokenResponse, isAnonymous);
+    const providerId = providerIdForResponse(idTokenResponse);
+    const userCred = new UserCredentialImpl({
+      user,
+      providerId,
+      _tokenResponse: idTokenResponse,
+      operationType
+    });
+    return userCred;
+  }
+  static async _forOperation(user, operationType, response) {
+    await user._updateTokensIfNecessary(response, true);
+    const providerId = providerIdForResponse(response);
+    return new UserCredentialImpl({
+      user,
+      providerId,
+      _tokenResponse: response,
+      operationType
+    });
+  }
+}
+function providerIdForResponse(response) {
+  if (response.providerId) {
+    return response.providerId;
+  }
+  if ("phoneNumber" in response) {
+    return "phone";
+  }
+  return null;
+}
+class MultiFactorError extends FirebaseError {
+  constructor(auth, error, operationType, user) {
+    super(error.code, error.message);
+    this.operationType = operationType;
+    this.user = user;
+    Object.setPrototypeOf(this, MultiFactorError.prototype);
+    this.customData = {
+      appName: auth.name,
+      tenantId: auth.tenantId ?? undefined,
+      _serverResponse: error.customData._serverResponse,
+      operationType
+    };
+  }
+  static _fromErrorAndOperation(auth, error, operationType, user) {
+    return new MultiFactorError(auth, error, operationType, user);
+  }
+}
+function _processCredentialSavingMfaContextIfNecessary(auth, operationType, credential, user) {
+  const idTokenProvider = operationType === "reauthenticate" ? credential._getReauthenticationResolver(auth) : credential._getIdTokenResponse(auth);
+  return idTokenProvider.catch((error) => {
+    if (error.code === `auth/${"multi-factor-auth-required"}`) {
+      throw MultiFactorError._fromErrorAndOperation(auth, error, operationType, user);
+    }
+    throw error;
+  });
+}
+async function _link$1(user, credential, bypassAuthState = false) {
+  const response = await _logoutIfInvalidated(user, credential._linkToIdToken(user.auth, await user.getIdToken()), bypassAuthState);
+  return UserCredentialImpl._forOperation(user, "link", response);
+}
+async function _reauthenticate(user, credential, bypassAuthState = false) {
+  const { auth } = user;
+  if (_isFirebaseServerApp(auth.app)) {
+    return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(auth));
+  }
+  const operationType = "reauthenticate";
+  try {
+    const response = await _logoutIfInvalidated(user, _processCredentialSavingMfaContextIfNecessary(auth, operationType, credential, user), bypassAuthState);
+    _assert(response.idToken, auth, "internal-error");
+    const parsed = _parseToken(response.idToken);
+    _assert(parsed, auth, "internal-error");
+    const { sub: localId } = parsed;
+    _assert(user.uid === localId, auth, "user-mismatch");
+    return UserCredentialImpl._forOperation(user, operationType, response);
+  } catch (e) {
+    if (e?.code === `auth/${"user-not-found"}`) {
+      _fail(auth, "user-mismatch");
+    }
+    throw e;
+  }
+}
+async function _signInWithCredential(auth, credential, bypassAuthState = false) {
+  if (_isFirebaseServerApp(auth.app)) {
+    return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(auth));
+  }
+  const operationType = "signIn";
+  const response = await _processCredentialSavingMfaContextIfNecessary(auth, operationType, credential);
+  const userCredential = await UserCredentialImpl._fromIdTokenResponse(auth, operationType, response);
+  if (!bypassAuthState) {
+    await auth._updateCurrentUser(userCredential.user);
+  }
+  return userCredential;
+}
+function onIdTokenChanged(auth, nextOrObserver, error, completed) {
+  return getModularInstance(auth).onIdTokenChanged(nextOrObserver, error, completed);
+}
+function beforeAuthStateChanged(auth, callback, onAbort) {
+  return getModularInstance(auth).beforeAuthStateChanged(callback, onAbort);
+}
+function onAuthStateChanged(auth, nextOrObserver, error, completed) {
+  return getModularInstance(auth).onAuthStateChanged(nextOrObserver, error, completed);
+}
+function signOut(auth) {
+  return getModularInstance(auth).signOut();
+}
+function startEnrollPhoneMfa(auth, request) {
+  return _performApiRequest(auth, "POST", "/v2/accounts/mfaEnrollment:start", _addTidIfNecessary(auth, request));
+}
+function finalizeEnrollPhoneMfa(auth, request) {
+  return _performApiRequest(auth, "POST", "/v2/accounts/mfaEnrollment:finalize", _addTidIfNecessary(auth, request));
+}
+function startEnrollTotpMfa(auth, request) {
+  return _performApiRequest(auth, "POST", "/v2/accounts/mfaEnrollment:start", _addTidIfNecessary(auth, request));
+}
+function finalizeEnrollTotpMfa(auth, request) {
+  return _performApiRequest(auth, "POST", "/v2/accounts/mfaEnrollment:finalize", _addTidIfNecessary(auth, request));
+}
+var multiFactorUserCache = new WeakMap;
+var STORAGE_AVAILABLE_KEY = "__sak";
+
+class BrowserPersistenceClass {
+  constructor(storageRetriever, type) {
+    this.storageRetriever = storageRetriever;
+    this.type = type;
+  }
+  _isAvailable() {
+    try {
+      if (!this.storage) {
+        return Promise.resolve(false);
+      }
+      this.storage.setItem(STORAGE_AVAILABLE_KEY, "1");
+      this.storage.removeItem(STORAGE_AVAILABLE_KEY);
+      return Promise.resolve(true);
+    } catch {
+      return Promise.resolve(false);
+    }
+  }
+  _set(key, value) {
+    this.storage.setItem(key, JSON.stringify(value));
+    return Promise.resolve();
+  }
+  _get(key) {
+    const json = this.storage.getItem(key);
+    return Promise.resolve(json ? JSON.parse(json) : null);
+  }
+  _remove(key) {
+    this.storage.removeItem(key);
+    return Promise.resolve();
+  }
+  get storage() {
+    return this.storageRetriever();
+  }
+}
+var _POLLING_INTERVAL_MS$1 = 1000;
+var IE10_LOCAL_STORAGE_SYNC_DELAY = 10;
+
+class BrowserLocalPersistence extends BrowserPersistenceClass {
+  constructor() {
+    super(() => window.localStorage, "LOCAL");
+    this.boundEventHandler = (event, poll) => this.onStorageEvent(event, poll);
+    this.listeners = {};
+    this.localCache = {};
+    this.pollTimer = null;
+    this.fallbackToPolling = _isMobileBrowser();
+    this._shouldAllowMigration = true;
+  }
+  forAllChangedKeys(cb) {
+    for (const key of Object.keys(this.listeners)) {
+      const newValue = this.storage.getItem(key);
+      const oldValue = this.localCache[key];
+      if (newValue !== oldValue) {
+        cb(key, oldValue, newValue);
+      }
+    }
+  }
+  onStorageEvent(event, poll = false) {
+    if (!event.key) {
+      this.forAllChangedKeys((key2, _oldValue, newValue) => {
+        this.notifyListeners(key2, newValue);
+      });
+      return;
+    }
+    const key = event.key;
+    if (poll) {
+      this.detachListener();
+    } else {
+      this.stopPolling();
+    }
+    const triggerListeners = () => {
+      const storedValue2 = this.storage.getItem(key);
+      if (!poll && this.localCache[key] === storedValue2) {
+        return;
+      }
+      this.notifyListeners(key, storedValue2);
+    };
+    const storedValue = this.storage.getItem(key);
+    if (_isIE10() && storedValue !== event.newValue && event.newValue !== event.oldValue) {
+      setTimeout(triggerListeners, IE10_LOCAL_STORAGE_SYNC_DELAY);
+    } else {
+      triggerListeners();
+    }
+  }
+  notifyListeners(key, value) {
+    this.localCache[key] = value;
+    const listeners = this.listeners[key];
+    if (listeners) {
+      for (const listener of Array.from(listeners)) {
+        listener(value ? JSON.parse(value) : value);
+      }
+    }
+  }
+  startPolling() {
+    this.stopPolling();
+    this.pollTimer = setInterval(() => {
+      this.forAllChangedKeys((key, oldValue, newValue) => {
+        this.onStorageEvent(new StorageEvent("storage", {
+          key,
+          oldValue,
+          newValue
+        }), true);
+      });
+    }, _POLLING_INTERVAL_MS$1);
+  }
+  stopPolling() {
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+  }
+  attachListener() {
+    window.addEventListener("storage", this.boundEventHandler);
+  }
+  detachListener() {
+    window.removeEventListener("storage", this.boundEventHandler);
+  }
+  _addListener(key, listener) {
+    if (Object.keys(this.listeners).length === 0) {
+      if (this.fallbackToPolling) {
+        this.startPolling();
+      } else {
+        this.attachListener();
+      }
+    }
+    if (!this.listeners[key]) {
+      this.listeners[key] = new Set;
+      this.localCache[key] = this.storage.getItem(key);
+    }
+    this.listeners[key].add(listener);
+  }
+  _removeListener(key, listener) {
+    if (this.listeners[key]) {
+      this.listeners[key].delete(listener);
+      if (this.listeners[key].size === 0) {
+        delete this.listeners[key];
+      }
+    }
+    if (Object.keys(this.listeners).length === 0) {
+      this.detachListener();
+      this.stopPolling();
+    }
+  }
+  async _set(key, value) {
+    await super._set(key, value);
+    this.localCache[key] = JSON.stringify(value);
+  }
+  async _get(key) {
+    const value = await super._get(key);
+    this.localCache[key] = JSON.stringify(value);
+    return value;
+  }
+  async _remove(key) {
+    await super._remove(key);
+    delete this.localCache[key];
+  }
+}
+BrowserLocalPersistence.type = "LOCAL";
+var browserLocalPersistence = BrowserLocalPersistence;
+var POLLING_INTERVAL_MS = 1000;
+function getDocumentCookie(name3) {
+  const escapedName = name3.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+  const matcher = RegExp(`${escapedName}=([^;]+)`);
+  return document.cookie.match(matcher)?.[1] ?? null;
+}
+function getCookieName(key) {
+  const isDevMode = window.location.protocol === "http:";
+  return `${isDevMode ? "__dev_" : "__HOST-"}FIREBASE_${key.split(":")[3]}`;
+}
+
+class CookiePersistence {
+  constructor() {
+    this.type = "COOKIE";
+    this.listenerUnsubscribes = new Map;
+  }
+  _getFinalTarget(originalUrl) {
+    if (typeof window === undefined) {
+      return originalUrl;
+    }
+    const url = new URL(`${window.location.origin}/__cookies__`);
+    url.searchParams.set("finalTarget", originalUrl);
+    return url;
+  }
+  async _isAvailable() {
+    if (typeof isSecureContext === "boolean" && !isSecureContext) {
+      return false;
+    }
+    if (typeof navigator === "undefined" || typeof document === "undefined") {
+      return false;
+    }
+    return navigator.cookieEnabled ?? true;
+  }
+  async _set(_key, _value) {
+    return;
+  }
+  async _get(key) {
+    if (!this._isAvailable()) {
+      return null;
+    }
+    const name3 = getCookieName(key);
+    if (window.cookieStore) {
+      const cookie = await window.cookieStore.get(name3);
+      return cookie?.value;
+    }
+    return getDocumentCookie(name3);
+  }
+  async _remove(key) {
+    if (!this._isAvailable()) {
+      return;
+    }
+    const existingValue = await this._get(key);
+    if (!existingValue) {
+      return;
+    }
+    const name3 = getCookieName(key);
+    document.cookie = `${name3}=;Max-Age=34560000;Partitioned;Secure;SameSite=Strict;Path=/;Priority=High`;
+    await fetch(`/__cookies__`, { method: "DELETE" }).catch(() => {
+      return;
+    });
+  }
+  _addListener(key, listener) {
+    if (!this._isAvailable()) {
+      return;
+    }
+    const name3 = getCookieName(key);
+    if (window.cookieStore) {
+      const cb = (event) => {
+        const changedCookie = event.changed.find((change) => change.name === name3);
+        if (changedCookie) {
+          listener(changedCookie.value);
+        }
+        const deletedCookie = event.deleted.find((change) => change.name === name3);
+        if (deletedCookie) {
+          listener(null);
+        }
+      };
+      const unsubscribe2 = () => window.cookieStore.removeEventListener("change", cb);
+      this.listenerUnsubscribes.set(listener, unsubscribe2);
+      return window.cookieStore.addEventListener("change", cb);
+    }
+    let lastValue = getDocumentCookie(name3);
+    const interval = setInterval(() => {
+      const currentValue = getDocumentCookie(name3);
+      if (currentValue !== lastValue) {
+        listener(currentValue);
+        lastValue = currentValue;
+      }
+    }, POLLING_INTERVAL_MS);
+    const unsubscribe = () => clearInterval(interval);
+    this.listenerUnsubscribes.set(listener, unsubscribe);
+  }
+  _removeListener(_key, listener) {
+    const unsubscribe = this.listenerUnsubscribes.get(listener);
+    if (!unsubscribe) {
+      return;
+    }
+    unsubscribe();
+    this.listenerUnsubscribes.delete(listener);
+  }
+}
+CookiePersistence.type = "COOKIE";
+class BrowserSessionPersistence extends BrowserPersistenceClass {
+  constructor() {
+    super(() => window.sessionStorage, "SESSION");
+  }
+  _addListener(_key, _listener) {
+    return;
+  }
+  _removeListener(_key, _listener) {
+    return;
+  }
+}
+BrowserSessionPersistence.type = "SESSION";
+var browserSessionPersistence = BrowserSessionPersistence;
+function _allSettled(promises) {
+  return Promise.all(promises.map(async (promise) => {
+    try {
+      const value = await promise;
+      return {
+        fulfilled: true,
+        value
+      };
+    } catch (reason) {
+      return {
+        fulfilled: false,
+        reason
+      };
+    }
+  }));
+}
+
+class Receiver {
+  constructor(eventTarget) {
+    this.eventTarget = eventTarget;
+    this.handlersMap = {};
+    this.boundEventHandler = this.handleEvent.bind(this);
+  }
+  static _getInstance(eventTarget) {
+    const existingInstance = this.receivers.find((receiver) => receiver.isListeningto(eventTarget));
+    if (existingInstance) {
+      return existingInstance;
+    }
+    const newInstance = new Receiver(eventTarget);
+    this.receivers.push(newInstance);
+    return newInstance;
+  }
+  isListeningto(eventTarget) {
+    return this.eventTarget === eventTarget;
+  }
+  async handleEvent(event) {
+    const messageEvent = event;
+    const { eventId, eventType, data } = messageEvent.data;
+    const handlers = this.handlersMap[eventType];
+    if (!handlers?.size) {
+      return;
+    }
+    messageEvent.ports[0].postMessage({
+      status: "ack",
+      eventId,
+      eventType
+    });
+    const promises = Array.from(handlers).map(async (handler) => handler(messageEvent.origin, data));
+    const response = await _allSettled(promises);
+    messageEvent.ports[0].postMessage({
+      status: "done",
+      eventId,
+      eventType,
+      response
+    });
+  }
+  _subscribe(eventType, eventHandler) {
+    if (Object.keys(this.handlersMap).length === 0) {
+      this.eventTarget.addEventListener("message", this.boundEventHandler);
+    }
+    if (!this.handlersMap[eventType]) {
+      this.handlersMap[eventType] = new Set;
+    }
+    this.handlersMap[eventType].add(eventHandler);
+  }
+  _unsubscribe(eventType, eventHandler) {
+    if (this.handlersMap[eventType] && eventHandler) {
+      this.handlersMap[eventType].delete(eventHandler);
+    }
+    if (!eventHandler || this.handlersMap[eventType].size === 0) {
+      delete this.handlersMap[eventType];
+    }
+    if (Object.keys(this.handlersMap).length === 0) {
+      this.eventTarget.removeEventListener("message", this.boundEventHandler);
+    }
+  }
+}
+Receiver.receivers = [];
+function _generateEventId(prefix = "", digits = 10) {
+  let random = "";
+  for (let i = 0;i < digits; i++) {
+    random += Math.floor(Math.random() * 10);
+  }
+  return prefix + random;
+}
+
+class Sender {
+  constructor(target) {
+    this.target = target;
+    this.handlers = new Set;
+  }
+  removeMessageHandler(handler) {
+    if (handler.messageChannel) {
+      handler.messageChannel.port1.removeEventListener("message", handler.onMessage);
+      handler.messageChannel.port1.close();
+    }
+    this.handlers.delete(handler);
+  }
+  async _send(eventType, data, timeout = 50) {
+    const messageChannel = typeof MessageChannel !== "undefined" ? new MessageChannel : null;
+    if (!messageChannel) {
+      throw new Error("connection_unavailable");
+    }
+    let completionTimer;
+    let handler;
+    return new Promise((resolve, reject) => {
+      const eventId = _generateEventId("", 20);
+      messageChannel.port1.start();
+      const ackTimer = setTimeout(() => {
+        reject(new Error("unsupported_event"));
+      }, timeout);
+      handler = {
+        messageChannel,
+        onMessage(event) {
+          const messageEvent = event;
+          if (messageEvent.data.eventId !== eventId) {
+            return;
+          }
+          switch (messageEvent.data.status) {
+            case "ack":
+              clearTimeout(ackTimer);
+              completionTimer = setTimeout(() => {
+                reject(new Error("timeout"));
+              }, 3000);
+              break;
+            case "done":
+              clearTimeout(completionTimer);
+              resolve(messageEvent.data.response);
+              break;
+            default:
+              clearTimeout(ackTimer);
+              clearTimeout(completionTimer);
+              reject(new Error("invalid_response"));
+              break;
+          }
+        }
+      };
+      this.handlers.add(handler);
+      messageChannel.port1.addEventListener("message", handler.onMessage);
+      this.target.postMessage({
+        eventType,
+        eventId,
+        data
+      }, [messageChannel.port2]);
+    }).finally(() => {
+      if (handler) {
+        this.removeMessageHandler(handler);
+      }
+    });
+  }
+}
+function _window() {
+  return window;
+}
+function _setWindowLocation(url) {
+  _window().location.href = url;
+}
+function _isWorker() {
+  return typeof _window()["WorkerGlobalScope"] !== "undefined" && typeof _window()["importScripts"] === "function";
+}
+async function _getActiveServiceWorker() {
+  if (!navigator?.serviceWorker) {
+    return null;
+  }
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    return registration.active;
+  } catch {
+    return null;
+  }
+}
+function _getServiceWorkerController() {
+  return navigator?.serviceWorker?.controller || null;
+}
+function _getWorkerGlobalScope() {
+  return _isWorker() ? self : null;
+}
+var DB_NAME2 = "firebaseLocalStorageDb";
+var DB_VERSION2 = 1;
+var DB_OBJECTSTORE_NAME = "firebaseLocalStorage";
+var DB_DATA_KEYPATH = "fbase_key";
+var _BROADCAST_CHANNEL_NAME = "firebase:auth:idb";
+var _POLLING_INTERVAL_MS = 800;
+var _TRANSACTION_RETRY_COUNT = 3;
+var _DB_PROBE_TIMEOUT_MS = 800;
+var _DB_TIMEOUT_MS = 2500;
+var DB_TIMEOUT_ERROR = "DB_TIMEOUT";
+
+class DBPromise {
+  constructor(request) {
+    this.request = request;
+  }
+  toPromise(timeoutMs = _DB_TIMEOUT_MS) {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          try {
+            this.request.transaction?.abort();
+          } catch {}
+          reject(new Error(DB_TIMEOUT_ERROR));
+        }
+      }, timeoutMs);
+      this.request.addEventListener("success", () => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(this.request.result);
+        }
+      });
+      this.request.addEventListener("error", () => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          reject(this.request.error);
+        }
+      });
+    });
+  }
+}
+function getObjectStore(db, isReadWrite) {
+  return db.transaction([DB_OBJECTSTORE_NAME], isReadWrite ? "readwrite" : "readonly").objectStore(DB_OBJECTSTORE_NAME);
+}
+function _deleteDatabase() {
+  const request = indexedDB.deleteDatabase(DB_NAME2);
+  return new DBPromise(request).toPromise();
+}
+function _openDatabase() {
+  const request = indexedDB.open(DB_NAME2, DB_VERSION2);
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        reject(new Error(DB_TIMEOUT_ERROR));
+      }
+    }, _DB_TIMEOUT_MS);
+    request.addEventListener("error", () => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        reject(request.error);
+      }
+    });
+    request.addEventListener("upgradeneeded", () => {
+      const db = request.result;
+      try {
+        db.createObjectStore(DB_OBJECTSTORE_NAME, { keyPath: DB_DATA_KEYPATH });
+      } catch (e) {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          reject(e);
+        }
+      }
+    });
+    request.addEventListener("success", async () => {
+      const db = request.result;
+      if (settled) {
+        db.close();
+        return;
+      }
+      clearTimeout(timer);
+      if (!db.objectStoreNames.contains(DB_OBJECTSTORE_NAME)) {
+        db.close();
+        try {
+          await _deleteDatabase();
+          const reopenedDb = await _openDatabase();
+          settled = true;
+          resolve(reopenedDb);
+        } catch (e) {
+          if (!settled) {
+            settled = true;
+            reject(e);
+          }
+        }
+      } else {
+        settled = true;
+        resolve(db);
+      }
+    });
+  });
+}
+async function _putObject(db, key, value, timeoutMs = _DB_TIMEOUT_MS) {
+  const request = getObjectStore(db, true).put({
+    [DB_DATA_KEYPATH]: key,
+    value
+  });
+  return new DBPromise(request).toPromise(timeoutMs);
+}
+async function getObject(db, key) {
+  const request = getObjectStore(db, false).get(key);
+  const data = await new DBPromise(request).toPromise();
+  return data === undefined ? null : data.value;
+}
+function _deleteObject(db, key, timeoutMs = _DB_TIMEOUT_MS) {
+  const request = getObjectStore(db, true).delete(key);
+  return new DBPromise(request).toPromise(timeoutMs);
+}
+function createTransactionAbortError(tx) {
+  if (tx.error) {
+    return tx.error;
+  }
+  return typeof DOMException === "function" ? new DOMException("Transaction aborted", "AbortError") : new Error("Transaction aborted");
+}
+function hasValueChanged(existing, value) {
+  if (existing === undefined) {
+    return true;
+  }
+  try {
+    return JSON.stringify(existing.value) !== JSON.stringify(value);
+  } catch {
+    return true;
+  }
+}
+function mutateObjectAndDetectChange(db, key, mutate, timeoutMs = _DB_TIMEOUT_MS) {
+  const tx = db.transaction([DB_OBJECTSTORE_NAME], "readwrite");
+  const store = tx.objectStore(DB_OBJECTSTORE_NAME);
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let writeSucceeded = false;
+    let outcome = {
+      changed: true,
+      skipped: false,
+      existingValue: null
+    };
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        try {
+          tx.abort();
+        } catch {}
+        reject(new Error(DB_TIMEOUT_ERROR));
+      }
+    }, timeoutMs);
+    const finish = (result) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        resolve(result);
+      }
+    };
+    const fail = (err) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        reject(err);
+      }
+    };
+    try {
+      tx.addEventListener("complete", () => {
+        if (writeSucceeded) {
+          finish(outcome);
+        }
+      });
+      tx.addEventListener("error", () => fail(tx.error ?? new Error("IndexedDB transaction error")));
+      tx.addEventListener("abort", () => fail(createTransactionAbortError(tx)));
+      const getRequest = store.get(key);
+      getRequest.addEventListener("error", () => fail(getRequest.error));
+      getRequest.addEventListener("success", () => {
+        if (settled) {
+          return;
+        }
+        try {
+          const existing = getRequest.result;
+          const existingValue = existing?.value ?? null;
+          const { request, changed } = mutate(store, existing);
+          if (!request) {
+            outcome = { changed: false, skipped: true, existingValue };
+            writeSucceeded = true;
+            return;
+          }
+          outcome = { changed, skipped: false, existingValue };
+          request.addEventListener("error", () => fail(request.error));
+          request.addEventListener("success", () => {
+            writeSucceeded = true;
+          });
+        } catch (e) {
+          try {
+            tx.abort();
+          } catch {}
+          fail(e);
+        }
+      });
+    } catch (e) {
+      fail(e);
+    }
+  });
+}
+
+class IndexedDBLocalPersistence {
+  resumeSync() {
+    this.isClosing = false;
+    if (Object.keys(this.listeners).length > 0) {
+      this.startSync();
+      this.schedulePoll();
+    }
+  }
+  registerLifecycleListeners() {
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      window.addEventListener("pagehide", this.onPageHide);
+      window.addEventListener("pageshow", this.onPageShow);
+      window.addEventListener("focus", this.onFocus);
+    }
+    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+      document.addEventListener("visibilitychange", this.onVisibilityChange);
+    }
+  }
+  unregisterLifecycleListeners() {
+    if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
+      window.removeEventListener("pagehide", this.onPageHide);
+      window.removeEventListener("pageshow", this.onPageShow);
+      window.removeEventListener("focus", this.onFocus);
+    }
+    if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
+      document.removeEventListener("visibilitychange", this.onVisibilityChange);
+    }
+  }
+  constructor() {
+    this.type = "LOCAL";
+    this.dbPromise = null;
+    this._shouldAllowMigration = true;
+    this.listeners = {};
+    this.localCache = {};
+    this.pollTimer = null;
+    this.broadcastChannel = null;
+    this.activePollPromise = null;
+    this.pollQueued = false;
+    this.pollPendingAfterWrite = false;
+    this.pollGeneration = 0;
+    this.isClosing = false;
+    this.pendingWrites = 0;
+    this.receiver = null;
+    this.sender = null;
+    this.serviceWorkerReceiverAvailable = false;
+    this.activeServiceWorker = null;
+    this.onPageHide = () => {
+      this.isClosing = true;
+      this.stopSync();
+      if (this.dbPromise) {
+        this.dbPromise.then((db) => db.close()).catch(() => {});
+        this.dbPromise = null;
+      }
+    };
+    this.onPageShow = () => {
+      if (this.isClosing) {
+        this.resumeSync();
+      }
+    };
+    this.onVisibilityChange = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible" && Object.keys(this.listeners).length > 0) {
+        if (this.isClosing) {
+          this.resumeSync();
+        } else if (this.broadcastChannel) {
+          this.schedulePoll();
+        }
+      }
+    };
+    this.onFocus = () => {
+      if (!this.isClosing && this.broadcastChannel && !this.activePollPromise && Object.keys(this.listeners).length > 0) {
+        this.schedulePoll();
+      }
+    };
+    this._workerInitializationPromise = this.initializeServiceWorkerMessaging().then(() => {}, () => {});
+  }
+  async _openDb() {
+    if (this.dbPromise) {
+      return this.dbPromise;
+    }
+    const dbPromise2 = _openDatabase();
+    this.dbPromise = dbPromise2;
+    dbPromise2.catch(() => {
+      if (this.dbPromise === dbPromise2) {
+        this.dbPromise = null;
+      }
+    });
+    return dbPromise2;
+  }
+  async _withRetries(op, shouldContinue = () => true) {
+    let numAttempts = 0;
+    while (true) {
+      if (!shouldContinue()) {
+        return;
+      }
+      let db;
+      let dbPromiseBeforeOp = null;
+      try {
+        const openPromise = this._openDb();
+        dbPromiseBeforeOp = this.dbPromise;
+        db = await openPromise;
+        if (!shouldContinue()) {
+          return;
+        }
+        return await op(db);
+      } catch (e) {
+        if (db) {
+          db.close();
+          if (dbPromiseBeforeOp && this.dbPromise === dbPromiseBeforeOp) {
+            this.dbPromise = null;
+          }
+        } else if (this.dbPromise && this.dbPromise === dbPromiseBeforeOp) {
+          const currentDbPromise = this.dbPromise;
+          this.dbPromise = null;
+          try {
+            const openedDb = await currentDbPromise;
+            openedDb.close();
+          } catch {}
+        }
+        const isTimeout = e instanceof Error && e.message === DB_TIMEOUT_ERROR;
+        if (isTimeout || !shouldContinue() || numAttempts++ > _TRANSACTION_RETRY_COUNT) {
+          throw e;
+        }
+      }
+    }
+  }
+  async initializeServiceWorkerMessaging() {
+    return _isWorker() ? this.initializeReceiver() : this.initializeSender();
+  }
+  async initializeReceiver() {
+    this.receiver = Receiver._getInstance(_getWorkerGlobalScope());
+    this.receiver._subscribe("keyChanged", async (_origin, data) => {
+      const keys = await this._poll();
+      return {
+        keyProcessed: keys.includes(data.key)
+      };
+    });
+    this.receiver._subscribe("ping", async (_origin, _data) => {
+      return ["keyChanged"];
+    });
+  }
+  async initializeSender() {
+    this.activeServiceWorker = await _getActiveServiceWorker();
+    if (!this.activeServiceWorker) {
+      return;
+    }
+    this.sender = new Sender(this.activeServiceWorker);
+    const results = await this.sender._send("ping", {}, 800);
+    if (!results) {
+      return;
+    }
+    if (results[0]?.fulfilled && results[0]?.value.includes("keyChanged")) {
+      this.serviceWorkerReceiverAvailable = true;
+    }
+  }
+  async notifyServiceWorker(key) {
+    if (!this.sender || !this.activeServiceWorker || _getServiceWorkerController() !== this.activeServiceWorker) {
+      return;
+    }
+    try {
+      await this.sender._send("keyChanged", { key }, this.serviceWorkerReceiverAvailable ? 800 : 50);
+    } catch {}
+  }
+  async _probeAvailability() {
+    try {
+      if (typeof indexedDB === "undefined" || !indexedDB) {
+        return { available: false, timedOut: false };
+      }
+      await this._withRetries(async (db) => {
+        await _putObject(db, STORAGE_AVAILABLE_KEY, "1", _DB_PROBE_TIMEOUT_MS);
+        await _deleteObject(db, STORAGE_AVAILABLE_KEY, _DB_PROBE_TIMEOUT_MS);
+      });
+      return { available: true, timedOut: false };
+    } catch (e) {
+      return {
+        available: false,
+        timedOut: e instanceof Error && e.message === DB_TIMEOUT_ERROR
+      };
+    }
+  }
+  async _isAvailable() {
+    const { available } = await this._probeAvailability();
+    return available;
+  }
+  async _withPendingWrite(write) {
+    this.pendingWrites++;
+    try {
+      return await write();
+    } finally {
+      this.pendingWrites--;
+      if (this.pendingWrites === 0 && this.pollPendingAfterWrite) {
+        this.pollPendingAfterWrite = false;
+        if (!this.isClosing && Object.keys(this.listeners).length > 0) {
+          this.schedulePoll();
+        }
+      }
+    }
+  }
+  async _set(key, value) {
+    const outcome = await this._withPendingWrite(async () => {
+      const res = await this._withRetries((db) => mutateObjectAndDetectChange(db, key, (store, existing) => ({
+        changed: hasValueChanged(existing, value),
+        request: store.put({
+          [DB_DATA_KEYPATH]: key,
+          value
+        })
+      })));
+      this.localCache[key] = value;
+      return res;
+    });
+    if (outcome.changed) {
+      this.notifyBroadcastChannel(key);
+    }
+    return this.notifyServiceWorker(key);
+  }
+  async _setIf(key, value, condition) {
+    const outcome = await this._withPendingWrite(async () => {
+      const res = await this._withRetries((db) => mutateObjectAndDetectChange(db, key, (store, existing) => {
+        const existingValue = existing?.value ?? null;
+        if (!condition(existingValue)) {
+          return { request: null, changed: false };
+        }
+        return {
+          changed: hasValueChanged(existing, value),
+          request: store.put({
+            [DB_DATA_KEYPATH]: key,
+            value
+          })
+        };
+      }));
+      this.localCache[key] = res.skipped ? res.existingValue : value;
+      return res;
+    });
+    if (outcome.skipped) {
+      return { persisted: false, existingValue: outcome.existingValue };
+    }
+    if (outcome.changed) {
+      this.notifyBroadcastChannel(key);
+    }
+    await this.notifyServiceWorker(key);
+    return { persisted: true };
+  }
+  async _get(key) {
+    try {
+      const obj = await this._withRetries((db) => getObject(db, key));
+      this.localCache[key] = obj;
+      return obj;
+    } catch (e) {
+      if (e instanceof Error && e.message === DB_TIMEOUT_ERROR && Object.prototype.hasOwnProperty.call(this.localCache, key)) {
+        return this.localCache[key];
+      }
+      throw e;
+    }
+  }
+  async _remove(key) {
+    const outcome = await this._withPendingWrite(async () => {
+      const res = await this._withRetries((db) => mutateObjectAndDetectChange(db, key, (store, existing) => ({
+        changed: existing !== undefined,
+        request: store.delete(key)
+      })));
+      delete this.localCache[key];
+      return res;
+    });
+    if (outcome.changed) {
+      this.notifyBroadcastChannel(key);
+    }
+    return this.notifyServiceWorker(key);
+  }
+  async _poll() {
+    if (this.isClosing) {
+      return [];
+    }
+    if (this.pendingWrites !== 0) {
+      this.pollPendingAfterWrite = true;
+      return [];
+    }
+    const generation = this.pollGeneration;
+    try {
+      const result = await this._withRetries((db) => {
+        const getAllRequest = getObjectStore(db, false).getAll();
+        return new DBPromise(getAllRequest).toPromise();
+      }, () => !this.isClosing && generation === this.pollGeneration);
+      if (this.isClosing || generation !== this.pollGeneration) {
+        return [];
+      }
+      if (!result) {
+        return [];
+      }
+      if (this.pendingWrites !== 0) {
+        this.pollPendingAfterWrite = true;
+        return [];
+      }
+      const keys = [];
+      const keysInResult = new Set;
+      if (result.length !== 0) {
+        for (const { fbase_key: key, value } of result) {
+          keysInResult.add(key);
+          if (JSON.stringify(this.localCache[key]) !== JSON.stringify(value)) {
+            this.notifyListeners(key, value);
+            keys.push(key);
+          }
+        }
+      }
+      for (const localKey of Object.keys(this.localCache)) {
+        if (this.localCache[localKey] && !keysInResult.has(localKey)) {
+          this.notifyListeners(localKey, null);
+          keys.push(localKey);
+        }
+      }
+      return keys;
+    } catch (e) {
+      if (!this.isClosing && generation === this.pollGeneration) {
+        _logWarn(`Firebase Auth cross-tab polling failed with error: ${e}`);
+      }
+      return [];
+    }
+  }
+  notifyListeners(key, newValue) {
+    this.localCache[key] = newValue;
+    const listeners = this.listeners[key];
+    if (listeners) {
+      for (const listener of Array.from(listeners)) {
+        listener(newValue);
+      }
+    }
+  }
+  schedulePoll() {
+    if (this.isClosing || Object.keys(this.listeners).length === 0) {
+      return;
+    }
+    if (this.activePollPromise) {
+      this.pollQueued = true;
+      return;
+    }
+    this.activePollPromise = this._poll().then(() => {}).finally(() => {
+      this.activePollPromise = null;
+      if (this.pollQueued && !this.isClosing && Object.keys(this.listeners).length > 0) {
+        this.pollQueued = false;
+        this.schedulePoll();
+      }
+    });
+  }
+  startBroadcastChannel() {
+    if (typeof BroadcastChannel !== "function") {
+      return false;
+    }
+    try {
+      const channel = new BroadcastChannel(_BROADCAST_CHANNEL_NAME);
+      channel.onmessage = (event) => {
+        const changedKey = event.data?.key;
+        if (typeof changedKey === "string" && !Object.prototype.hasOwnProperty.call(this.listeners, changedKey)) {
+          return;
+        }
+        this.schedulePoll();
+      };
+      this.broadcastChannel = channel;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  stopBroadcastChannel() {
+    if (this.broadcastChannel) {
+      this.broadcastChannel.onmessage = null;
+      this.broadcastChannel.close();
+      this.broadcastChannel = null;
+    }
+  }
+  notifyBroadcastChannel(key) {
+    if (typeof BroadcastChannel !== "function") {
+      return;
+    }
+    try {
+      if (this.broadcastChannel) {
+        this.broadcastChannel.postMessage({ key });
+      } else {
+        const channel = new BroadcastChannel(_BROADCAST_CHANNEL_NAME);
+        try {
+          channel.postMessage({ key });
+        } finally {
+          channel.close();
+        }
+      }
+    } catch {}
+  }
+  startSync() {
+    this.stopSync();
+    if (this.startBroadcastChannel()) {
+      return;
+    }
+    this.startPolling();
+  }
+  stopSync() {
+    this.pollGeneration++;
+    this.stopBroadcastChannel();
+    this.stopPolling();
+    this.pollQueued = false;
+    this.pollPendingAfterWrite = false;
+  }
+  startPolling() {
+    this.stopPolling();
+    this.pollTimer = setInterval(() => {
+      if (!this.activePollPromise) {
+        this.schedulePoll();
+      }
+    }, _POLLING_INTERVAL_MS);
+  }
+  stopPolling() {
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+  }
+  _addListener(key, listener) {
+    if (Object.keys(this.listeners).length === 0) {
+      this.isClosing = false;
+      this.startSync();
+      this.registerLifecycleListeners();
+    }
+    if (!this.listeners[key]) {
+      this.listeners[key] = new Set;
+      if (!(key in this.localCache)) {
+        this._get(key).catch(() => {});
+      }
+    }
+    this.listeners[key].add(listener);
+  }
+  _removeListener(key, listener) {
+    if (this.listeners[key]) {
+      this.listeners[key].delete(listener);
+      if (this.listeners[key].size === 0) {
+        delete this.listeners[key];
+      }
+    }
+    if (Object.keys(this.listeners).length === 0) {
+      this.stopSync();
+      this.unregisterLifecycleListeners();
+    }
+  }
+}
+IndexedDBLocalPersistence.type = "LOCAL";
+var indexedDBLocalPersistence = IndexedDBLocalPersistence;
+function startSignInPhoneMfa(auth, request) {
+  return _performApiRequest(auth, "POST", "/v2/accounts/mfaSignIn:start", _addTidIfNecessary(auth, request));
+}
+function finalizeSignInPhoneMfa(auth, request) {
+  return _performApiRequest(auth, "POST", "/v2/accounts/mfaSignIn:finalize", _addTidIfNecessary(auth, request));
+}
+function finalizeSignInTotpMfa(auth, request) {
+  return _performApiRequest(auth, "POST", "/v2/accounts/mfaSignIn:finalize", _addTidIfNecessary(auth, request));
+}
+var _JSLOAD_CALLBACK = _generateCallbackName("rcb");
+var NETWORK_TIMEOUT_DELAY = new Delay(30000, 60000);
+var RECAPTCHA_VERIFIER_TYPE = "recaptcha";
+async function _verifyPhoneNumber(auth, options, verifier) {
+  if (!auth._getRecaptchaConfig()) {
+    try {
+      await _initializeRecaptchaConfig(auth);
+    } catch (error) {
+      console.log("Failed to initialize reCAPTCHA Enterprise config. Triggering the reCAPTCHA v2 verification.");
+    }
+  }
+  try {
+    let phoneInfoOptions;
+    if (typeof options === "string") {
+      phoneInfoOptions = {
+        phoneNumber: options
+      };
+    } else {
+      phoneInfoOptions = options;
+    }
+    if ("session" in phoneInfoOptions) {
+      const session = phoneInfoOptions.session;
+      if ("phoneNumber" in phoneInfoOptions) {
+        _assert(session.type === "enroll", auth, "internal-error");
+        const startPhoneMfaEnrollmentRequest = {
+          idToken: session.credential,
+          phoneEnrollmentInfo: {
+            phoneNumber: phoneInfoOptions.phoneNumber,
+            clientType: "CLIENT_TYPE_WEB"
+          }
+        };
+        const startEnrollPhoneMfaActionCallback = async (authInstance, request) => {
+          if (request.phoneEnrollmentInfo.captchaResponse === FAKE_TOKEN) {
+            _assert(verifier?.type === RECAPTCHA_VERIFIER_TYPE, authInstance, "argument-error");
+            const requestWithRecaptchaV2 = await injectRecaptchaV2Token(authInstance, request, verifier);
+            return startEnrollPhoneMfa(authInstance, requestWithRecaptchaV2);
+          }
+          return startEnrollPhoneMfa(authInstance, request);
+        };
+        const startPhoneMfaEnrollmentResponse = handleRecaptchaFlow(auth, startPhoneMfaEnrollmentRequest, "mfaSmsEnrollment", startEnrollPhoneMfaActionCallback, "PHONE_PROVIDER");
+        const response = await startPhoneMfaEnrollmentResponse.catch((error) => {
+          return Promise.reject(error);
+        });
+        return response.phoneSessionInfo.sessionInfo;
+      } else {
+        _assert(session.type === "signin", auth, "internal-error");
+        const mfaEnrollmentId = phoneInfoOptions.multiFactorHint?.uid || phoneInfoOptions.multiFactorUid;
+        _assert(mfaEnrollmentId, auth, "missing-multi-factor-info");
+        const startPhoneMfaSignInRequest = {
+          mfaPendingCredential: session.credential,
+          mfaEnrollmentId,
+          phoneSignInInfo: {
+            clientType: "CLIENT_TYPE_WEB"
+          }
+        };
+        const startSignInPhoneMfaActionCallback = async (authInstance, request) => {
+          if (request.phoneSignInInfo.captchaResponse === FAKE_TOKEN) {
+            _assert(verifier?.type === RECAPTCHA_VERIFIER_TYPE, authInstance, "argument-error");
+            const requestWithRecaptchaV2 = await injectRecaptchaV2Token(authInstance, request, verifier);
+            return startSignInPhoneMfa(authInstance, requestWithRecaptchaV2);
+          }
+          return startSignInPhoneMfa(authInstance, request);
+        };
+        const startPhoneMfaSignInResponse = handleRecaptchaFlow(auth, startPhoneMfaSignInRequest, "mfaSmsSignIn", startSignInPhoneMfaActionCallback, "PHONE_PROVIDER");
+        const response = await startPhoneMfaSignInResponse.catch((error) => {
+          return Promise.reject(error);
+        });
+        return response.phoneResponseInfo.sessionInfo;
+      }
+    } else {
+      const sendPhoneVerificationCodeRequest = {
+        phoneNumber: phoneInfoOptions.phoneNumber,
+        clientType: "CLIENT_TYPE_WEB"
+      };
+      const sendPhoneVerificationCodeActionCallback = async (authInstance, request) => {
+        if (request.captchaResponse === FAKE_TOKEN) {
+          _assert(verifier?.type === RECAPTCHA_VERIFIER_TYPE, authInstance, "argument-error");
+          const requestWithRecaptchaV2 = await injectRecaptchaV2Token(authInstance, request, verifier);
+          return sendPhoneVerificationCode(authInstance, requestWithRecaptchaV2);
+        }
+        return sendPhoneVerificationCode(authInstance, request);
+      };
+      const sendPhoneVerificationCodeResponse = handleRecaptchaFlow(auth, sendPhoneVerificationCodeRequest, "sendVerificationCode", sendPhoneVerificationCodeActionCallback, "PHONE_PROVIDER");
+      const response = await sendPhoneVerificationCodeResponse.catch((error) => {
+        return Promise.reject(error);
+      });
+      return response.sessionInfo;
+    }
+  } finally {
+    verifier?._reset();
+  }
+}
+async function injectRecaptchaV2Token(auth, request, recaptchaV2Verifier) {
+  _assert(recaptchaV2Verifier.type === RECAPTCHA_VERIFIER_TYPE, auth, "argument-error");
+  const recaptchaV2Token = await recaptchaV2Verifier.verify();
+  _assert(typeof recaptchaV2Token === "string", auth, "argument-error");
+  const newRequest = { ...request };
+  if ("phoneEnrollmentInfo" in newRequest) {
+    const phoneNumber = newRequest.phoneEnrollmentInfo.phoneNumber;
+    const captchaResponse = newRequest.phoneEnrollmentInfo.captchaResponse;
+    const clientType = newRequest.phoneEnrollmentInfo.clientType;
+    const recaptchaVersion = newRequest.phoneEnrollmentInfo.recaptchaVersion;
+    Object.assign(newRequest, {
+      phoneEnrollmentInfo: {
+        phoneNumber,
+        recaptchaToken: recaptchaV2Token,
+        captchaResponse,
+        clientType,
+        recaptchaVersion
+      }
+    });
+    return newRequest;
+  } else if ("phoneSignInInfo" in newRequest) {
+    const captchaResponse = newRequest.phoneSignInInfo.captchaResponse;
+    const clientType = newRequest.phoneSignInInfo.clientType;
+    const recaptchaVersion = newRequest.phoneSignInInfo.recaptchaVersion;
+    Object.assign(newRequest, {
+      phoneSignInInfo: {
+        recaptchaToken: recaptchaV2Token,
+        captchaResponse,
+        clientType,
+        recaptchaVersion
+      }
+    });
+    return newRequest;
+  } else {
+    Object.assign(newRequest, { recaptchaToken: recaptchaV2Token });
+    return newRequest;
+  }
+}
+
+class PhoneAuthProvider {
+  constructor(auth) {
+    this.providerId = PhoneAuthProvider.PROVIDER_ID;
+    this.auth = _castAuth(auth);
+  }
+  verifyPhoneNumber(phoneOptions, applicationVerifier) {
+    return _verifyPhoneNumber(this.auth, phoneOptions, getModularInstance(applicationVerifier));
+  }
+  static credential(verificationId, verificationCode) {
+    return PhoneAuthCredential._fromVerification(verificationId, verificationCode);
+  }
+  static credentialFromResult(userCredential) {
+    const credential = userCredential;
+    return PhoneAuthProvider.credentialFromTaggedObject(credential);
+  }
+  static credentialFromError(error) {
+    return PhoneAuthProvider.credentialFromTaggedObject(error.customData || {});
+  }
+  static credentialFromTaggedObject({ _tokenResponse: tokenResponse }) {
+    if (!tokenResponse) {
+      return null;
+    }
+    const { phoneNumber, temporaryProof } = tokenResponse;
+    if (phoneNumber && temporaryProof) {
+      return PhoneAuthCredential._fromTokenResponse(phoneNumber, temporaryProof);
+    }
+    return null;
+  }
+}
+PhoneAuthProvider.PROVIDER_ID = "phone";
+PhoneAuthProvider.PHONE_SIGN_IN_METHOD = "phone";
+function _withDefaultResolver(auth, resolverOverride) {
+  if (resolverOverride) {
+    return _getInstance(resolverOverride);
+  }
+  _assert(auth._popupRedirectResolver, auth, "argument-error");
+  return auth._popupRedirectResolver;
+}
+
+class IdpCredential extends AuthCredential {
+  constructor(params) {
+    super("custom", "custom");
+    this.params = params;
+  }
+  _getIdTokenResponse(auth) {
+    return signInWithIdp(auth, this._buildIdpRequest());
+  }
+  _linkToIdToken(auth, idToken) {
+    return signInWithIdp(auth, this._buildIdpRequest(idToken));
+  }
+  _getReauthenticationResolver(auth) {
+    return signInWithIdp(auth, this._buildIdpRequest());
+  }
+  _buildIdpRequest(idToken) {
+    const request = {
+      requestUri: this.params.requestUri,
+      sessionId: this.params.sessionId,
+      postBody: this.params.postBody,
+      tenantId: this.params.tenantId,
+      pendingToken: this.params.pendingToken,
+      returnSecureToken: true,
+      returnIdpCredential: true
+    };
+    if (idToken) {
+      request.idToken = idToken;
+    }
+    return request;
+  }
+}
+function _signIn(params) {
+  return _signInWithCredential(params.auth, new IdpCredential(params), params.bypassAuthState);
+}
+function _reauth(params) {
+  const { auth, user } = params;
+  _assert(user, auth, "internal-error");
+  return _reauthenticate(user, new IdpCredential(params), params.bypassAuthState);
+}
+async function _link(params) {
+  const { auth, user } = params;
+  _assert(user, auth, "internal-error");
+  return _link$1(user, new IdpCredential(params), params.bypassAuthState);
+}
+
+class AbstractPopupRedirectOperation {
+  constructor(auth, filter, resolver, user, bypassAuthState = false) {
+    this.auth = auth;
+    this.resolver = resolver;
+    this.user = user;
+    this.bypassAuthState = bypassAuthState;
+    this.pendingPromise = null;
+    this.eventManager = null;
+    this.isProcessingEvent = false;
+    this.filter = Array.isArray(filter) ? filter : [filter];
+  }
+  execute() {
+    return new Promise(async (resolve, reject) => {
+      this.pendingPromise = { resolve, reject };
+      try {
+        this.eventManager = await this.resolver._initialize(this.auth);
+        if (!this.pendingPromise) {
+          return;
+        }
+        await this.onExecution();
+        if (!this.pendingPromise) {
+          return;
+        }
+        this.eventManager.registerConsumer(this);
+      } catch (e) {
+        this.reject(e);
+      }
+    });
+  }
+  async onAuthEvent(event) {
+    if (!this.pendingPromise || this.isProcessingEvent) {
+      return;
+    }
+    this.isProcessingEvent = true;
+    this.unregisterConsumer();
+    const { urlResponse, sessionId, postBody, tenantId, error, type } = event;
+    if (error) {
+      this.reject(error);
+      return;
+    }
+    const params = {
+      auth: this.auth,
+      requestUri: urlResponse,
+      sessionId,
+      tenantId: tenantId || undefined,
+      postBody: postBody || undefined,
+      user: this.user,
+      bypassAuthState: this.bypassAuthState
+    };
+    let cred;
+    try {
+      cred = await this.getIdpTask(type)(params);
+    } catch (e) {
+      this.reject(e);
+      return;
+    }
+    this.resolve(cred);
+  }
+  onError(error) {
+    if (this.isProcessingEvent) {
+      return;
+    }
+    this.reject(error);
+  }
+  getIdpTask(type) {
+    switch (type) {
+      case "signInViaPopup":
+      case "signInViaRedirect":
+        return _signIn;
+      case "linkViaPopup":
+      case "linkViaRedirect":
+        return _link;
+      case "reauthViaPopup":
+      case "reauthViaRedirect":
+        return _reauth;
+      default:
+        _fail(this.auth, "internal-error");
+    }
+  }
+  resolve(cred) {
+    if (!this.pendingPromise) {
+      return;
+    }
+    const { resolve } = this.pendingPromise;
+    this.pendingPromise = null;
+    resolve(cred);
+    this.unregisterAndCleanUp();
+  }
+  reject(error) {
+    if (!this.pendingPromise) {
+      return;
+    }
+    const { reject } = this.pendingPromise;
+    this.pendingPromise = null;
+    reject(error);
+    this.unregisterAndCleanUp();
+  }
+  unregisterConsumer() {
+    if (this.eventManager) {
+      this.eventManager.unregisterConsumer(this);
+      this.eventManager = null;
+    }
+  }
+  unregisterAndCleanUp() {
+    this.unregisterConsumer();
+    this.pendingPromise = null;
+    this.cleanUp();
+  }
+}
+var _POLL_WINDOW_CLOSE_TIMEOUT = new Delay(2000, 1e4);
+async function signInWithPopup(auth, provider, resolver) {
+  if (_isFirebaseServerApp(auth.app)) {
+    return Promise.reject(_createError(auth, "operation-not-supported-in-this-environment"));
+  }
+  const authInternal = _castAuth(auth);
+  _assertInstanceOf(auth, provider, FederatedAuthProvider);
+  const resolverInternal = _withDefaultResolver(authInternal, resolver);
+  const action = new PopupOperation(authInternal, "signInViaPopup", provider, resolverInternal);
+  return action.executeNotNull();
+}
+class PopupOperation extends AbstractPopupRedirectOperation {
+  constructor(auth, filter, provider, resolver, user) {
+    super(auth, filter, resolver, user);
+    this.provider = provider;
+    this.authWindow = null;
+    this.pollId = null;
+    this.pollStopped = false;
+    if (PopupOperation.currentPopupAction) {
+      PopupOperation.currentPopupAction.cancel();
+    }
+    PopupOperation.currentPopupAction = this;
+  }
+  async executeNotNull() {
+    const result = await this.execute();
+    _assert(result, this.auth, "internal-error");
+    return result;
+  }
+  async onExecution() {
+    debugAssert(this.filter.length === 1, "Popup operations only handle one event");
+    const eventId = _generateEventId();
+    this.authWindow = await this.resolver._openPopup(this.auth, this.provider, this.filter[0], eventId);
+    if (this.pollStopped) {
+      this.authWindow.close();
+      this.authWindow = null;
+      return;
+    }
+    this.authWindow.associatedEvent = eventId;
+    this.resolver._originValidation(this.auth).catch((e) => {
+      this.reject(e);
+    });
+    this.resolver._isIframeWebStorageSupported(this.auth, (isSupported) => {
+      if (!isSupported) {
+        this.reject(_createError(this.auth, "web-storage-unsupported"));
+      }
+    });
+    this.pollUserCancellation();
+  }
+  onAuthEvent(event) {
+    this.stopPolling();
+    return super.onAuthEvent(event);
+  }
+  get eventId() {
+    return this.authWindow?.associatedEvent || null;
+  }
+  cancel() {
+    this.reject(_createError(this.auth, "cancelled-popup-request"));
+  }
+  cleanUp() {
+    if (this.authWindow) {
+      this.authWindow.close();
+    }
+    this.stopPolling();
+    this.authWindow = null;
+    if (PopupOperation.currentPopupAction === this) {
+      PopupOperation.currentPopupAction = null;
+    }
+  }
+  stopPolling() {
+    this.pollStopped = true;
+    if (this.pollId !== null) {
+      window.clearTimeout(this.pollId);
+      this.pollId = null;
+    }
+  }
+  pollUserCancellation() {
+    const poll = () => {
+      if (this.pollStopped) {
+        return;
+      }
+      if (this.authWindow?.window?.closed) {
+        this.pollId = window.setTimeout(() => {
+          this.pollId = null;
+          if (this.pollStopped) {
+            return;
+          }
+          this.reject(_createError(this.auth, "popup-closed-by-user"));
+        }, 2000);
+        return;
+      }
+      this.pollId = window.setTimeout(poll, _POLL_WINDOW_CLOSE_TIMEOUT.get());
+    };
+    poll();
+  }
+}
+PopupOperation.currentPopupAction = null;
+var PENDING_REDIRECT_KEY = "pendingRedirect";
+var redirectOutcomeMap = new Map;
+
+class RedirectAction extends AbstractPopupRedirectOperation {
+  constructor(auth, resolver, bypassAuthState = false) {
+    super(auth, [
+      "signInViaRedirect",
+      "linkViaRedirect",
+      "reauthViaRedirect",
+      "unknown"
+    ], resolver, undefined, bypassAuthState);
+    this.eventId = null;
+  }
+  async execute() {
+    let readyOutcome = redirectOutcomeMap.get(this.auth._key());
+    if (!readyOutcome) {
+      try {
+        const hasPendingRedirect = await _getAndClearPendingRedirectStatus(this.resolver, this.auth);
+        const result = hasPendingRedirect ? await super.execute() : null;
+        readyOutcome = () => Promise.resolve(result);
+      } catch (e) {
+        readyOutcome = () => Promise.reject(e);
+      }
+      redirectOutcomeMap.set(this.auth._key(), readyOutcome);
+    }
+    if (!this.bypassAuthState) {
+      redirectOutcomeMap.set(this.auth._key(), () => Promise.resolve(null));
+    }
+    return readyOutcome();
+  }
+  async onAuthEvent(event) {
+    if (event.type === "signInViaRedirect") {
+      return super.onAuthEvent(event);
+    } else if (event.type === "unknown") {
+      this.resolve(null);
+      return;
+    }
+    if (event.eventId) {
+      const user = await this.auth._redirectUserForId(event.eventId);
+      if (user) {
+        this.user = user;
+        return super.onAuthEvent(event);
+      } else {
+        this.resolve(null);
+      }
+    }
+  }
+  async onExecution() {}
+  cleanUp() {}
+}
+async function _getAndClearPendingRedirectStatus(resolver, auth) {
+  const key = pendingRedirectKey(auth);
+  const persistence = resolverPersistence(resolver);
+  if (!await persistence._isAvailable()) {
+    return false;
+  }
+  const hasPendingRedirect = await persistence._get(key) === "true";
+  await persistence._remove(key);
+  return hasPendingRedirect;
+}
+function _overrideRedirectResult(auth, result) {
+  redirectOutcomeMap.set(auth._key(), result);
+}
+function resolverPersistence(resolver) {
+  return _getInstance(resolver._redirectPersistence);
+}
+function pendingRedirectKey(auth) {
+  return _persistenceKeyName(PENDING_REDIRECT_KEY, auth.config.apiKey, auth.name);
+}
+async function _getRedirectResult(auth, resolverExtern, bypassAuthState = false) {
+  if (_isFirebaseServerApp(auth.app)) {
+    return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(auth));
+  }
+  const authInternal = _castAuth(auth);
+  const resolver = _withDefaultResolver(authInternal, resolverExtern);
+  const action = new RedirectAction(authInternal, resolver, bypassAuthState);
+  const result = await action.execute();
+  if (result && !bypassAuthState) {
+    delete result.user._redirectEventId;
+    await authInternal._persistUserIfCurrent(result.user);
+    await authInternal._setRedirectUser(null, resolverExtern);
+  }
+  return result;
+}
+var EVENT_DUPLICATION_CACHE_DURATION_MS = 10 * 60 * 1000;
+
+class AuthEventManager {
+  constructor(auth) {
+    this.auth = auth;
+    this.cachedEventUids = new Set;
+    this.consumers = new Set;
+    this.queuedRedirectEvent = null;
+    this.hasHandledPotentialRedirect = false;
+    this.lastProcessedEventTime = Date.now();
+  }
+  registerConsumer(authEventConsumer) {
+    this.consumers.add(authEventConsumer);
+    if (this.queuedRedirectEvent && this.isEventForConsumer(this.queuedRedirectEvent, authEventConsumer)) {
+      this.sendToConsumer(this.queuedRedirectEvent, authEventConsumer);
+      this.saveEventToCache(this.queuedRedirectEvent);
+      this.queuedRedirectEvent = null;
+    }
+  }
+  unregisterConsumer(authEventConsumer) {
+    this.consumers.delete(authEventConsumer);
+  }
+  onEvent(event) {
+    if (this.hasEventBeenHandled(event)) {
+      return false;
+    }
+    let handled = false;
+    this.consumers.forEach((consumer) => {
+      if (this.isEventForConsumer(event, consumer)) {
+        handled = true;
+        this.sendToConsumer(event, consumer);
+        this.saveEventToCache(event);
+      }
+    });
+    if (this.hasHandledPotentialRedirect || !isRedirectEvent(event)) {
+      return handled;
+    }
+    this.hasHandledPotentialRedirect = true;
+    if (!handled) {
+      this.queuedRedirectEvent = event;
+      handled = true;
+    }
+    return handled;
+  }
+  sendToConsumer(event, consumer) {
+    if (event.error && !isNullRedirectEvent(event)) {
+      const code = event.error.code?.split("auth/")[1] || "internal-error";
+      consumer.onError(_createError(this.auth, code));
+    } else {
+      consumer.onAuthEvent(event);
+    }
+  }
+  isEventForConsumer(event, consumer) {
+    const eventIdMatches = consumer.eventId === null || !!event.eventId && event.eventId === consumer.eventId;
+    return consumer.filter.includes(event.type) && eventIdMatches;
+  }
+  hasEventBeenHandled(event) {
+    if (Date.now() - this.lastProcessedEventTime >= EVENT_DUPLICATION_CACHE_DURATION_MS) {
+      this.cachedEventUids.clear();
+    }
+    return this.cachedEventUids.has(eventUid(event));
+  }
+  saveEventToCache(event) {
+    this.cachedEventUids.add(eventUid(event));
+    this.lastProcessedEventTime = Date.now();
+  }
+}
+function eventUid(e) {
+  return [e.type, e.eventId, e.sessionId, e.tenantId].filter((v) => v).join("-");
+}
+function isNullRedirectEvent({ type, error }) {
+  return type === "unknown" && error?.code === `auth/${"no-auth-event"}`;
+}
+function isRedirectEvent(event) {
+  switch (event.type) {
+    case "signInViaRedirect":
+    case "linkViaRedirect":
+    case "reauthViaRedirect":
+      return true;
+    case "unknown":
+      return isNullRedirectEvent(event);
+    default:
+      return false;
+  }
+}
+async function _getProjectConfig(auth, request = {}) {
+  return _performApiRequest(auth, "GET", "/v1/projects", request);
+}
+var IP_ADDRESS_REGEX = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+var HTTP_REGEX = /^https?/;
+async function _validateOrigin(auth) {
+  if (auth.config.emulator) {
+    return;
+  }
+  const { authorizedDomains } = await _getProjectConfig(auth);
+  for (const domain of authorizedDomains) {
+    try {
+      if (matchDomain(domain)) {
+        return;
+      }
+    } catch {}
+  }
+  _fail(auth, "unauthorized-domain");
+}
+function matchDomain(expected) {
+  const currentUrl = _getCurrentUrl();
+  const { protocol, hostname } = new URL(currentUrl);
+  if (expected.startsWith("chrome-extension://")) {
+    const ceUrl = new URL(expected);
+    if (ceUrl.hostname === "" && hostname === "") {
+      return protocol === "chrome-extension:" && expected.replace("chrome-extension://", "") === currentUrl.replace("chrome-extension://", "");
+    }
+    return protocol === "chrome-extension:" && ceUrl.hostname === hostname;
+  }
+  if (!HTTP_REGEX.test(protocol)) {
+    return false;
+  }
+  if (IP_ADDRESS_REGEX.test(expected)) {
+    return hostname === expected;
+  }
+  const escapedDomainPattern = expected.replace(/\./g, "\\.");
+  const re = new RegExp("^(.+\\." + escapedDomainPattern + "|" + escapedDomainPattern + ")$", "i");
+  return re.test(hostname);
+}
+var NETWORK_TIMEOUT = new Delay(30000, 60000);
+function resetUnloadedGapiModules() {
+  const beacon = _window().___jsl;
+  if (beacon?.H) {
+    for (const hint of Object.keys(beacon.H)) {
+      beacon.H[hint].r = beacon.H[hint].r || [];
+      beacon.H[hint].L = beacon.H[hint].L || [];
+      beacon.H[hint].r = [...beacon.H[hint].L];
+      if (beacon.CP) {
+        for (let i = 0;i < beacon.CP.length; i++) {
+          beacon.CP[i] = null;
+        }
+      }
+    }
+  }
+}
+function loadGapi(auth) {
+  return new Promise((resolve, reject) => {
+    function loadGapiIframe() {
+      resetUnloadedGapiModules();
+      gapi.load("gapi.iframes", {
+        callback: () => {
+          resolve(gapi.iframes.getContext());
+        },
+        ontimeout: () => {
+          resetUnloadedGapiModules();
+          reject(_createError(auth, "network-request-failed"));
+        },
+        timeout: NETWORK_TIMEOUT.get()
+      });
+    }
+    if (_window().gapi?.iframes?.Iframe) {
+      resolve(gapi.iframes.getContext());
+    } else if (!!_window().gapi?.load) {
+      loadGapiIframe();
+    } else {
+      const cbName = _generateCallbackName("iframefcb");
+      _window()[cbName] = () => {
+        if (!!gapi.load) {
+          loadGapiIframe();
+        } else {
+          reject(_createError(auth, "network-request-failed"));
+        }
+      };
+      return _loadJS(`${_gapiScriptUrl()}?onload=${cbName}`).catch((e) => reject(e));
+    }
+  }).catch((error) => {
+    cachedGApiLoader = null;
+    throw error;
+  });
+}
+var cachedGApiLoader = null;
+function _loadGapi(auth) {
+  cachedGApiLoader = cachedGApiLoader || loadGapi(auth);
+  return cachedGApiLoader;
+}
+var PING_TIMEOUT = new Delay(5000, 15000);
+var IFRAME_PATH = "__/auth/iframe";
+var EMULATED_IFRAME_PATH = "emulator/auth/iframe";
+var IFRAME_ATTRIBUTES = {
+  style: {
+    position: "absolute",
+    top: "-100px",
+    width: "1px",
+    height: "1px"
+  },
+  "aria-hidden": "true",
+  tabindex: "-1"
+};
+var EID_FROM_APIHOST = new Map([
+  ["identitytoolkit.googleapis.com", "p"],
+  ["staging-identitytoolkit.sandbox.googleapis.com", "s"],
+  ["test-identitytoolkit.sandbox.googleapis.com", "t"]
+]);
+function getIframeUrl(auth) {
+  const config = auth.config;
+  _assert(config.authDomain, auth, "auth-domain-config-required");
+  const url = config.emulator ? _emulatorUrl(config, EMULATED_IFRAME_PATH) : `https://${auth.config.authDomain}/${IFRAME_PATH}`;
+  const params = {
+    apiKey: config.apiKey,
+    appName: auth.name,
+    v: SDK_VERSION
+  };
+  const eid = EID_FROM_APIHOST.get(auth.config.apiHost);
+  if (eid) {
+    params.eid = eid;
+  }
+  const frameworks = auth._getFrameworks();
+  if (frameworks.length) {
+    params.fw = frameworks.join(",");
+  }
+  return `${url}?${querystring(params).slice(1)}`;
+}
+async function _openIframe(auth) {
+  const context = await _loadGapi(auth);
+  const gapi2 = _window().gapi;
+  _assert(gapi2, auth, "internal-error");
+  return context.open({
+    where: document.body,
+    url: getIframeUrl(auth),
+    messageHandlersFilter: gapi2.iframes.CROSS_ORIGIN_IFRAMES_FILTER,
+    attributes: IFRAME_ATTRIBUTES,
+    dontclear: true
+  }, (iframe) => new Promise(async (resolve, reject) => {
+    await iframe.restyle({
+      setHideOnLeave: false
+    });
+    const networkError = _createError(auth, "network-request-failed");
+    const networkErrorTimer = _window().setTimeout(() => {
+      reject(networkError);
+    }, PING_TIMEOUT.get());
+    function clearTimerAndResolve() {
+      _window().clearTimeout(networkErrorTimer);
+      resolve(iframe);
+    }
+    iframe.ping(clearTimerAndResolve).then(clearTimerAndResolve, () => {
+      reject(networkError);
+    });
+  }));
+}
+var BASE_POPUP_OPTIONS = {
+  location: "yes",
+  resizable: "yes",
+  statusbar: "yes",
+  toolbar: "no"
+};
+var DEFAULT_WIDTH = 500;
+var DEFAULT_HEIGHT = 600;
+var TARGET_BLANK = "_blank";
+var FIREFOX_EMPTY_URL = "http://localhost";
+
+class AuthPopup {
+  constructor(window2) {
+    this.window = window2;
+    this.associatedEvent = null;
+  }
+  close() {
+    if (this.window) {
+      try {
+        this.window.close();
+      } catch (e) {}
+    }
+  }
+}
+function _open(auth, url, name3, width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT) {
+  const top = Math.max((window.screen.availHeight - height) / 2, 0).toString();
+  const left = Math.max((window.screen.availWidth - width) / 2, 0).toString();
+  let target = "";
+  const options = {
+    ...BASE_POPUP_OPTIONS,
+    width: width.toString(),
+    height: height.toString(),
+    top,
+    left
+  };
+  const ua = getUA().toLowerCase();
+  if (name3) {
+    target = _isChromeIOS(ua) ? TARGET_BLANK : name3;
+  }
+  if (_isFirefox(ua)) {
+    url = url || FIREFOX_EMPTY_URL;
+    options.scrollbars = "yes";
+  }
+  const optionsString = Object.entries(options).reduce((accum, [key, value]) => `${accum}${key}=${value},`, "");
+  if (_isIOSStandalone(ua) && target !== "_self") {
+    openAsNewWindowIOS(url || "", target);
+    return new AuthPopup(null);
+  }
+  const newWin = window.open(url || "", target, optionsString);
+  _assert(newWin, auth, "popup-blocked");
+  try {
+    newWin.focus();
+  } catch (e) {}
+  return new AuthPopup(newWin);
+}
+function openAsNewWindowIOS(url, target) {
+  const el = document.createElement("a");
+  el.href = url;
+  el.target = target;
+  const click = document.createEvent("MouseEvent");
+  click.initMouseEvent("click", true, true, window, 1, 0, 0, 0, 0, false, false, false, false, 1, null);
+  el.dispatchEvent(click);
+}
+var WIDGET_PATH = "__/auth/handler";
+var EMULATOR_WIDGET_PATH = "emulator/auth/handler";
+var FIREBASE_APP_CHECK_FRAGMENT_ID = encodeURIComponent("fac");
+async function _getRedirectUrl(auth, provider, authType, redirectUrl, eventId, additionalParams) {
+  _assert(auth.config.authDomain, auth, "auth-domain-config-required");
+  _assert(auth.config.apiKey, auth, "invalid-api-key");
+  const params = {
+    apiKey: auth.config.apiKey,
+    appName: auth.name,
+    authType,
+    redirectUrl,
+    v: SDK_VERSION,
+    eventId
+  };
+  if (provider instanceof FederatedAuthProvider) {
+    provider.setDefaultLanguage(auth.languageCode);
+    params.providerId = provider.providerId || "";
+    if (!isEmpty(provider.getCustomParameters())) {
+      params.customParameters = JSON.stringify(provider.getCustomParameters());
+    }
+    for (const [key, value] of Object.entries(additionalParams || {})) {
+      params[key] = value;
+    }
+  }
+  if (provider instanceof BaseOAuthProvider) {
+    const scopes = provider.getScopes().filter((scope) => scope !== "");
+    if (scopes.length > 0) {
+      params.scopes = scopes.join(",");
+    }
+  }
+  if (auth.tenantId) {
+    params.tid = auth.tenantId;
+  }
+  const paramsDict = params;
+  for (const key of Object.keys(paramsDict)) {
+    if (paramsDict[key] === undefined) {
+      delete paramsDict[key];
+    }
+  }
+  const appCheckToken = await auth._getAppCheckToken();
+  const appCheckTokenFragment = appCheckToken ? `#${FIREBASE_APP_CHECK_FRAGMENT_ID}=${encodeURIComponent(appCheckToken)}` : "";
+  return `${getHandlerBase(auth)}?${querystring(paramsDict).slice(1)}${appCheckTokenFragment}`;
+}
+function getHandlerBase({ config }) {
+  if (!config.emulator) {
+    return `https://${config.authDomain}/${WIDGET_PATH}`;
+  }
+  return _emulatorUrl(config, EMULATOR_WIDGET_PATH);
+}
+var WEB_STORAGE_SUPPORT_KEY = "webStorageSupport";
+
+class BrowserPopupRedirectResolver {
+  constructor() {
+    this.eventManagers = {};
+    this.iframes = {};
+    this.originValidationPromises = {};
+    this._redirectPersistence = browserSessionPersistence;
+    this._completeRedirectFn = _getRedirectResult;
+    this._overrideRedirectResult = _overrideRedirectResult;
+  }
+  async _openPopup(auth, provider, authType, eventId) {
+    debugAssert(this.eventManagers[auth._key()]?.manager, "_initialize() not called before _openPopup()");
+    const url = await _getRedirectUrl(auth, provider, authType, _getCurrentUrl(), eventId);
+    return _open(auth, url, _generateEventId());
+  }
+  async _openRedirect(auth, provider, authType, eventId) {
+    await this._originValidation(auth);
+    const url = await _getRedirectUrl(auth, provider, authType, _getCurrentUrl(), eventId);
+    _setWindowLocation(url);
+    return new Promise(() => {});
+  }
+  _initialize(auth) {
+    const key = auth._key();
+    if (this.eventManagers[key]) {
+      const { manager, promise: promise2 } = this.eventManagers[key];
+      if (manager) {
+        return Promise.resolve(manager);
+      } else {
+        debugAssert(promise2, "If manager is not set, promise should be");
+        return promise2;
+      }
+    }
+    const promise = this.initAndGetManager(auth);
+    this.eventManagers[key] = { promise };
+    promise.catch(() => {
+      delete this.eventManagers[key];
+    });
+    return promise;
+  }
+  async initAndGetManager(auth) {
+    const iframe = await _openIframe(auth);
+    const manager = new AuthEventManager(auth);
+    iframe.register("authEvent", (iframeEvent) => {
+      _assert(iframeEvent?.authEvent, auth, "invalid-auth-event");
+      const handled = manager.onEvent(iframeEvent.authEvent);
+      return { status: handled ? "ACK" : "ERROR" };
+    }, gapi.iframes.CROSS_ORIGIN_IFRAMES_FILTER);
+    this.eventManagers[auth._key()] = { manager };
+    this.iframes[auth._key()] = iframe;
+    return manager;
+  }
+  _isIframeWebStorageSupported(auth, cb) {
+    const iframe = this.iframes[auth._key()];
+    iframe.send(WEB_STORAGE_SUPPORT_KEY, { type: WEB_STORAGE_SUPPORT_KEY }, (result) => {
+      const isSupported = result?.[0]?.[WEB_STORAGE_SUPPORT_KEY];
+      if (isSupported !== undefined) {
+        cb(!!isSupported);
+      }
+      _fail(auth, "internal-error");
+    }, gapi.iframes.CROSS_ORIGIN_IFRAMES_FILTER);
+  }
+  _originValidation(auth) {
+    const key = auth._key();
+    if (!this.originValidationPromises[key]) {
+      this.originValidationPromises[key] = _validateOrigin(auth);
+    }
+    return this.originValidationPromises[key];
+  }
+  get _shouldInitProactively() {
+    return _isMobileBrowser() || _isSafari() || _isIOS();
+  }
+}
+var browserPopupRedirectResolver = BrowserPopupRedirectResolver;
+
+class MultiFactorAssertionImpl {
+  constructor(factorId) {
+    this.factorId = factorId;
+  }
+  _process(auth, session, displayName) {
+    switch (session.type) {
+      case "enroll":
+        return this._finalizeEnroll(auth, session.credential, displayName);
+      case "signin":
+        return this._finalizeSignIn(auth, session.credential);
+      default:
+        return debugFail("unexpected MultiFactorSessionType");
+    }
+  }
+}
+
+class PhoneMultiFactorAssertionImpl extends MultiFactorAssertionImpl {
+  constructor(credential) {
+    super("phone");
+    this.credential = credential;
+  }
+  static _fromCredential(credential) {
+    return new PhoneMultiFactorAssertionImpl(credential);
+  }
+  _finalizeEnroll(auth, idToken, displayName) {
+    return finalizeEnrollPhoneMfa(auth, {
+      idToken,
+      displayName,
+      phoneVerificationInfo: this.credential._makeVerificationRequest()
+    });
+  }
+  _finalizeSignIn(auth, mfaPendingCredential) {
+    return finalizeSignInPhoneMfa(auth, {
+      mfaPendingCredential,
+      phoneVerificationInfo: this.credential._makeVerificationRequest()
+    });
+  }
+}
+
+class PhoneMultiFactorGenerator {
+  constructor() {}
+  static assertion(credential) {
+    return PhoneMultiFactorAssertionImpl._fromCredential(credential);
+  }
+}
+PhoneMultiFactorGenerator.FACTOR_ID = "phone";
+
+class TotpMultiFactorGenerator {
+  static assertionForEnrollment(secret, oneTimePassword) {
+    return TotpMultiFactorAssertionImpl._fromSecret(secret, oneTimePassword);
+  }
+  static assertionForSignIn(enrollmentId, oneTimePassword) {
+    return TotpMultiFactorAssertionImpl._fromEnrollmentId(enrollmentId, oneTimePassword);
+  }
+  static async generateSecret(session) {
+    const mfaSession = session;
+    _assert(typeof mfaSession.user?.auth !== "undefined", "internal-error");
+    const response = await startEnrollTotpMfa(mfaSession.user.auth, {
+      idToken: mfaSession.credential,
+      totpEnrollmentInfo: {}
+    });
+    return TotpSecret._fromStartTotpMfaEnrollmentResponse(response, mfaSession.user.auth);
+  }
+}
+TotpMultiFactorGenerator.FACTOR_ID = "totp";
+
+class TotpMultiFactorAssertionImpl extends MultiFactorAssertionImpl {
+  constructor(otp, enrollmentId, secret) {
+    super("totp");
+    this.otp = otp;
+    this.enrollmentId = enrollmentId;
+    this.secret = secret;
+  }
+  static _fromSecret(secret, otp) {
+    return new TotpMultiFactorAssertionImpl(otp, undefined, secret);
+  }
+  static _fromEnrollmentId(enrollmentId, otp) {
+    return new TotpMultiFactorAssertionImpl(otp, enrollmentId);
+  }
+  async _finalizeEnroll(auth, idToken, displayName) {
+    _assert(typeof this.secret !== "undefined", auth, "argument-error");
+    return finalizeEnrollTotpMfa(auth, {
+      idToken,
+      displayName,
+      totpVerificationInfo: this.secret._makeTotpVerificationInfo(this.otp)
+    });
+  }
+  async _finalizeSignIn(auth, mfaPendingCredential) {
+    _assert(this.enrollmentId !== undefined && this.otp !== undefined, auth, "argument-error");
+    const totpVerificationInfo = { verificationCode: this.otp };
+    return finalizeSignInTotpMfa(auth, {
+      mfaPendingCredential,
+      mfaEnrollmentId: this.enrollmentId,
+      totpVerificationInfo
+    });
+  }
+}
+
+class TotpSecret {
+  constructor(secretKey, hashingAlgorithm, codeLength, codeIntervalSeconds, enrollmentCompletionDeadline, sessionInfo, auth) {
+    this.sessionInfo = sessionInfo;
+    this.auth = auth;
+    this.secretKey = secretKey;
+    this.hashingAlgorithm = hashingAlgorithm;
+    this.codeLength = codeLength;
+    this.codeIntervalSeconds = codeIntervalSeconds;
+    this.enrollmentCompletionDeadline = enrollmentCompletionDeadline;
+  }
+  static _fromStartTotpMfaEnrollmentResponse(response, auth) {
+    return new TotpSecret(response.totpSessionInfo.sharedSecretKey, response.totpSessionInfo.hashingAlgorithm, response.totpSessionInfo.verificationCodeLength, response.totpSessionInfo.periodSec, new Date(response.totpSessionInfo.finalizeEnrollmentTime).toUTCString(), response.totpSessionInfo.sessionInfo, auth);
+  }
+  _makeTotpVerificationInfo(otp) {
+    return { sessionInfo: this.sessionInfo, verificationCode: otp };
+  }
+  generateQrCodeUrl(accountName, issuer) {
+    let useDefaults = false;
+    if (_isEmptyString(accountName) || _isEmptyString(issuer)) {
+      useDefaults = true;
+    }
+    if (useDefaults) {
+      if (_isEmptyString(accountName)) {
+        accountName = this.auth.currentUser?.email || "unknownuser";
+      }
+      if (_isEmptyString(issuer)) {
+        issuer = this.auth.name;
+      }
+    }
+    return `otpauth://totp/${issuer}:${accountName}?secret=${this.secretKey}&issuer=${issuer}&algorithm=${this.hashingAlgorithm}&digits=${this.codeLength}`;
+  }
+}
+function _isEmptyString(input) {
+  return typeof input === "undefined" || input?.length === 0;
+}
+var name3 = "@firebase/auth";
+var version3 = "1.13.13";
+
+class AuthInterop {
+  constructor(auth) {
+    this.auth = auth;
+    this.internalListeners = new Map;
+  }
+  getUid() {
+    this.assertAuthConfigured();
+    return this.auth.currentUser?.uid || null;
+  }
+  async getToken(forceRefresh) {
+    this.assertAuthConfigured();
+    await this.auth._initializationPromise;
+    if (!this.auth.currentUser) {
+      return null;
+    }
+    const accessToken = await this.auth.currentUser.getIdToken(forceRefresh);
+    return { accessToken };
+  }
+  addAuthTokenListener(listener) {
+    this.assertAuthConfigured();
+    if (this.internalListeners.has(listener)) {
+      return;
+    }
+    const unsubscribe = this.auth.onIdTokenChanged((user) => {
+      listener(user?.stsTokenManager.accessToken || null);
+    });
+    this.internalListeners.set(listener, unsubscribe);
+    this.updateProactiveRefresh();
+  }
+  removeAuthTokenListener(listener) {
+    this.assertAuthConfigured();
+    const unsubscribe = this.internalListeners.get(listener);
+    if (!unsubscribe) {
+      return;
+    }
+    this.internalListeners.delete(listener);
+    unsubscribe();
+    this.updateProactiveRefresh();
+  }
+  assertAuthConfigured() {
+    _assert(this.auth._initializationPromise, "dependent-sdk-initialized-before-auth");
+  }
+  updateProactiveRefresh() {
+    if (this.internalListeners.size > 0) {
+      this.auth._startProactiveRefresh();
+    } else {
+      this.auth._stopProactiveRefresh();
+    }
+  }
+}
+function getVersionForPlatform(clientPlatform) {
+  switch (clientPlatform) {
+    case "Node":
+      return "node";
+    case "ReactNative":
+      return "rn";
+    case "Worker":
+      return "webworker";
+    case "Cordova":
+      return "cordova";
+    case "WebExtension":
+      return "web-extension";
+    default:
+      return;
+  }
+}
+function registerAuth(clientPlatform) {
+  _registerComponent(new Component("auth", (container, { options: deps }) => {
+    const app2 = container.getProvider("app").getImmediate();
+    const heartbeatServiceProvider = container.getProvider("heartbeat");
+    const appCheckServiceProvider = container.getProvider("app-check-internal");
+    const { apiKey, authDomain } = app2.options;
+    _assert(apiKey && !apiKey.includes(":"), "invalid-api-key", { appName: app2.name });
+    const config = {
+      apiKey,
+      authDomain,
+      clientPlatform,
+      apiHost: "identitytoolkit.googleapis.com",
+      tokenApiHost: "securetoken.googleapis.com",
+      apiScheme: "https",
+      sdkClientVersion: _getClientVersion(clientPlatform)
+    };
+    const authInstance = new AuthImpl(app2, heartbeatServiceProvider, appCheckServiceProvider, config);
+    _initializeAuthInstance(authInstance, deps);
+    return authInstance;
+  }, "PUBLIC").setInstantiationMode("EXPLICIT").setInstanceCreatedCallback((container, _instanceIdentifier, _instance) => {
+    const authInternalProvider = container.getProvider("auth-internal");
+    authInternalProvider.initialize();
+  }));
+  _registerComponent(new Component("auth-internal", (container) => {
+    const auth = _castAuth(container.getProvider("auth").getImmediate());
+    return ((auth2) => new AuthInterop(auth2))(auth);
+  }, "PRIVATE").setInstantiationMode("EXPLICIT"));
+  registerVersion(name3, version3, getVersionForPlatform(clientPlatform));
+  registerVersion(name3, version3, "esm2020");
+}
+function getScriptParentElement() {
+  return document.getElementsByTagName("head")?.[0] ?? document;
+}
+function _loadJSInBrowser(url) {
+  return new Promise((resolve, reject) => {
+    const el = document.createElement("script");
+    try {
+      _setTrustedScriptSrc(el, url);
+    } catch (e) {
+      reject(e);
+      return;
+    }
+    el.onload = resolve;
+    el.onerror = (e) => {
+      const error = _createError("internal-error");
+      error.customData = e;
+      reject(error);
+    };
+    el.type = "text/javascript";
+    el.charset = "UTF-8";
+    getScriptParentElement().appendChild(el);
+  });
+}
+var DEFAULT_ID_TOKEN_MAX_AGE = 5 * 60;
+var authIdTokenMaxAge = getExperimentalSetting("authIdTokenMaxAge") || DEFAULT_ID_TOKEN_MAX_AGE;
+var lastPostedIdToken = null;
+var mintCookieFactory = (url) => async (user) => {
+  const idTokenResult = user && await user.getIdTokenResult();
+  const idTokenAge = idTokenResult && (new Date().getTime() - Date.parse(idTokenResult.issuedAtTime)) / 1000;
+  if (idTokenAge && idTokenAge > authIdTokenMaxAge) {
+    return;
+  }
+  const idToken = idTokenResult?.token;
+  if (lastPostedIdToken === idToken) {
+    return;
+  }
+  lastPostedIdToken = idToken;
+  await fetch(url, {
+    method: idToken ? "POST" : "DELETE",
+    headers: idToken ? {
+      Authorization: `Bearer ${idToken}`
+    } : {}
+  });
+};
+function getAuth(app2 = getApp()) {
+  const provider = _getProvider(app2, "auth");
+  if (provider.isInitialized()) {
+    return provider.getImmediate();
+  }
+  const auth = initializeAuth(app2, {
+    popupRedirectResolver: browserPopupRedirectResolver,
+    persistence: [
+      indexedDBLocalPersistence,
+      browserLocalPersistence,
+      browserSessionPersistence
+    ]
+  });
+  const authTokenSyncPath = getExperimentalSetting("authTokenSyncURL");
+  if (authTokenSyncPath && typeof isSecureContext === "boolean" && isSecureContext) {
+    const authTokenSyncUrl = new URL(authTokenSyncPath, location.origin);
+    if (location.origin === authTokenSyncUrl.origin) {
+      const mintCookie = mintCookieFactory(authTokenSyncUrl.toString());
+      beforeAuthStateChanged(auth, mintCookie, () => mintCookie(auth.currentUser));
+      onIdTokenChanged(auth, (user) => mintCookie(user));
+    }
+  }
+  const authEmulatorHost = getDefaultEmulatorHost("auth");
+  if (authEmulatorHost) {
+    connectAuthEmulator(auth, `http://${authEmulatorHost}`);
+  }
+  return auth;
+}
+_setExternalJSProvider({
+  loadJS: _loadJSInBrowser,
+  gapiScript: "https://apis.google.com/js/api.js",
+  recaptchaV2Script: "https://www.google.com/recaptcha/api.js",
+  recaptchaEnterpriseScript: "https://www.google.com/recaptcha/enterprise.js?render="
+});
+registerAuth("Browser");
 // node_modules/@firebase/webchannel-wrapper/dist/bloom-blob/esm/bloom_blob_es2018.js
 var commonjsGlobal = typeof globalThis !== "undefined" ? globalThis : typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : typeof self !== "undefined" ? self : {};
 var bloom_blob_es2018 = {};
@@ -32079,8 +37443,8 @@ var Matcher = class Matcher2 {
     if (!this.hasMatch)
       throw new RE2JSGroupException("perhaps no match attempted");
     const result = Object.create(null);
-    for (const name2 of Object.keys(this.namedGroups))
-      result[name2] = this.group(name2);
+    for (const name4 of Object.keys(this.namedGroups))
+      result[name4] = this.group(name4);
     return result;
   }
   groupCount() {
@@ -32269,9 +37633,9 @@ var Matcher = class Matcher2 {
           res += "$<";
           i += 2;
         } else {
-          const name2 = replacement.substring(i + 2, gt);
-          if (Object.hasOwn(this.namedGroups, name2)) {
-            const group = this.group(name2);
+          const name4 = replacement.substring(i + 2, gt);
+          if (Object.hasOwn(this.namedGroups, name4)) {
+            const group = this.group(name4);
             if (group !== null)
               res += group;
           }
@@ -32339,9 +37703,9 @@ var Matcher = class Matcher2 {
     if (!this.hasNamedGroups)
       return;
     const result = this.getNamedGroups();
-    for (const name2 in result)
-      if (result[name2] === null)
-        result[name2] = undefined;
+    for (const name4 in result)
+      if (result[name4] === null)
+        result[name4] = undefined;
     return result;
   }
 };
@@ -35300,41 +40664,41 @@ var Parser = class Parser2 {
     8490,
     1
   ]));
-  static unicodeTable(name2) {
-    if (name2 === "Any")
+  static unicodeTable(name4) {
+    if (name4 === "Any")
       return {
         tab: Parser2.ANY_TABLE,
         fold: Parser2.ANY_TABLE,
         sign: 1
       };
-    if (name2 === "Ascii")
+    if (name4 === "Ascii")
       return {
         tab: Parser2.ASCII_TABLE,
         fold: Parser2.ASCII_FOLD_TABLE,
         sign: 1
       };
-    if (name2 === "Assigned")
+    if (name4 === "Assigned")
       return {
         tab: UnicodeTables.CATEGORIES.get("Cn"),
         fold: UnicodeTables.CATEGORIES.get("Cn"),
         sign: -1
       };
-    if (name2 === "Lc")
+    if (name4 === "Lc")
       return {
         tab: UnicodeTables.CATEGORIES.get("LC"),
         fold: UnicodeTables.FOLD_CATEGORIES.get("LC"),
         sign: 1
       };
-    if (UnicodeTables.CATEGORIES.has(name2))
+    if (UnicodeTables.CATEGORIES.has(name4))
       return {
-        tab: UnicodeTables.CATEGORIES.get(name2),
-        fold: UnicodeTables.FOLD_CATEGORIES.get(name2),
+        tab: UnicodeTables.CATEGORIES.get(name4),
+        fold: UnicodeTables.FOLD_CATEGORIES.get(name4),
         sign: 1
       };
-    if (UnicodeTables.SCRIPTS.has(name2))
+    if (UnicodeTables.SCRIPTS.has(name4))
       return {
-        tab: UnicodeTables.SCRIPTS.get(name2),
-        fold: UnicodeTables.FOLD_SCRIPT.get(name2),
+        tab: UnicodeTables.SCRIPTS.get(name4),
+        fold: UnicodeTables.FOLD_SCRIPT.get(name4),
         sign: 1
       };
     return null;
@@ -35398,11 +40762,11 @@ var Parser = class Parser2 {
       throw new RE2JSSyntaxException(Parser2.ERR_INVALID_REPEAT_SIZE, t.from(start));
     return min << 16 | max & Unicode.MAX_BMP;
   }
-  static isValidCaptureName(name2) {
-    if (name2.length === 0)
+  static isValidCaptureName(name4) {
+    if (name4.length === 0)
       return false;
-    for (let i = 0;i < name2.length; i++) {
-      const c = name2.codePointAt(i);
+    for (let i = 0;i < name4.length; i++) {
+      const c = name4.codePointAt(i);
       if (c !== Codepoint.CODES["_"] && !Utils.isalnum(c))
         return false;
     }
@@ -36372,17 +41736,17 @@ var Parser = class Parser2 {
       const end = s.indexOf(">");
       if (end < 0)
         throw new RE2JSSyntaxException(Parser2.ERR_INVALID_NAMED_CAPTURE, s);
-      const name2 = s.substring(begin, end);
-      t.skipString(name2);
+      const name4 = s.substring(begin, end);
+      t.skipString(name4);
       t.skip(begin + 1);
-      if (!Parser2.isValidCaptureName(name2))
+      if (!Parser2.isValidCaptureName(name4))
         throw new RE2JSSyntaxException(Parser2.ERR_INVALID_NAMED_CAPTURE, s.substring(0, end + 1));
       const re = this.leftParen();
       re.cap = ++this.numCap;
-      if (this.namedGroups[name2])
-        throw new RE2JSSyntaxException(Parser2.ERR_DUPLICATE_NAMED_CAPTURE, name2);
-      this.namedGroups[name2] = this.numCap;
-      re.name = name2;
+      if (this.namedGroups[name4])
+        throw new RE2JSSyntaxException(Parser2.ERR_DUPLICATE_NAMED_CAPTURE, name4);
+      this.namedGroups[name4] = this.numCap;
+      re.name = name4;
       return;
     }
     t.skip(2);
@@ -36541,11 +41905,11 @@ var Parser = class Parser2 {
     const end = this.posixClassEnd(start + 2);
     if (end < 0)
       return false;
-    const name2 = this.wholeRegexp.substring(start, end + 2);
-    t.skipString(name2);
-    const g = POSIX_GROUPS.has(name2) ? POSIX_GROUPS.get(name2) : null;
+    const name4 = this.wholeRegexp.substring(start, end + 2);
+    t.skipString(name4);
+    const g = POSIX_GROUPS.has(name4) ? POSIX_GROUPS.get(name4) : null;
     if (g === null)
-      throw new RE2JSSyntaxException(Parser2.ERR_INVALID_CHAR_RANGE, name2);
+      throw new RE2JSSyntaxException(Parser2.ERR_INVALID_CHAR_RANGE, name4);
     cc.appendGroup(g, (this.flags & RE2Flags.FOLD_CASE) !== 0);
     return true;
   }
@@ -36563,9 +41927,9 @@ var Parser = class Parser2 {
       throw new RE2JSSyntaxException(Parser2.ERR_INVALID_CHAR_RANGE, t.rest());
     }
     c = t.pop();
-    let name2;
+    let name4;
     if (c !== Codepoint.CODES["{"])
-      name2 = Utils.runeToString(c);
+      name4 = Utils.runeToString(c);
     else {
       const rest = t.rest();
       const end = rest.indexOf("}");
@@ -36573,15 +41937,15 @@ var Parser = class Parser2 {
         t.rewindTo(startPos);
         throw new RE2JSSyntaxException(Parser2.ERR_INVALID_CHAR_RANGE, t.rest());
       }
-      name2 = rest.substring(0, end);
-      t.skipString(name2);
+      name4 = rest.substring(0, end);
+      t.skipString(name4);
       t.skip(1);
     }
-    if (!(name2.length === 0) && name2.codePointAt(0) === Codepoint.CODES["^"]) {
+    if (!(name4.length === 0) && name4.codePointAt(0) === Codepoint.CODES["^"]) {
       sign = 0 - sign;
-      name2 = name2.substring(1);
+      name4 = name4.substring(1);
     }
-    const pair = Parser2.unicodeTable(name2);
+    const pair = Parser2.unicodeTable(name4);
     if (pair === null)
       throw new RE2JSSyntaxException(Parser2.ERR_INVALID_CHAR_RANGE, t.from(startPos));
     if (pair.sign < 0)
@@ -50461,5386 +55825,6 @@ var vt = "4.21.0";
     }, a._setSettings(r), a;
   }, "PUBLIC").setMultipleInstances(true)), registerVersion(Ct, vt, e2), registerVersion(Ct, vt, "esm2020");
 })();
-// node_modules/@firebase/auth/dist/esm/index-C5ZymWcx.js
-function _prodErrorMap() {
-  return {
-    ["dependent-sdk-initialized-before-auth"]: "Another Firebase SDK was initialized and is trying to use Auth before Auth is " + "initialized. Please be sure to call `initializeAuth` or `getAuth` before " + "starting any other Firebase SDK."
-  };
-}
-var prodErrorMap = _prodErrorMap;
-var _DEFAULT_AUTH_ERROR_FACTORY = new ErrorFactory("auth", "Firebase", _prodErrorMap());
-var logClient = new Logger("@firebase/auth");
-function _logWarn(msg, ...args) {
-  if (logClient.logLevel <= LogLevel.WARN) {
-    logClient.warn(`Auth (${SDK_VERSION}): ${msg}`, ...args);
-  }
-}
-function _logError(msg, ...args) {
-  if (logClient.logLevel <= LogLevel.ERROR) {
-    logClient.error(`Auth (${SDK_VERSION}): ${msg}`, ...args);
-  }
-}
-function _fail(authOrCode, ...rest) {
-  throw createErrorInternal(authOrCode, ...rest);
-}
-function _createError(authOrCode, ...rest) {
-  return createErrorInternal(authOrCode, ...rest);
-}
-function _errorWithCustomMessage(auth, code, message) {
-  const errorMap = {
-    ...prodErrorMap(),
-    [code]: message
-  };
-  const factory = new ErrorFactory("auth", "Firebase", errorMap);
-  return factory.create(code, {
-    appName: auth.name
-  });
-}
-function _serverAppCurrentUserOperationNotSupportedError(auth) {
-  return _errorWithCustomMessage(auth, "operation-not-supported-in-this-environment", "Operations that alter the current user are not supported in conjunction with FirebaseServerApp");
-}
-function _assertInstanceOf(auth, object, instance) {
-  const constructorInstance = instance;
-  if (!(object instanceof constructorInstance)) {
-    if (constructorInstance.name !== object.constructor.name) {
-      _fail(auth, "argument-error");
-    }
-    throw _errorWithCustomMessage(auth, "argument-error", `Type of ${object.constructor.name} does not match expected instance.` + `Did you pass a reference from a different Auth SDK?`);
-  }
-}
-function createErrorInternal(authOrCode, ...rest) {
-  if (typeof authOrCode !== "string") {
-    const code = rest[0];
-    const fullParams = [...rest.slice(1)];
-    if (fullParams[0]) {
-      fullParams[0].appName = authOrCode.name;
-    }
-    return authOrCode._errorFactory.create(code, ...fullParams);
-  }
-  return _DEFAULT_AUTH_ERROR_FACTORY.create(authOrCode, ...rest);
-}
-function _assert(assertion, authOrCode, ...rest) {
-  if (!assertion) {
-    throw createErrorInternal(authOrCode, ...rest);
-  }
-}
-function debugFail(failure) {
-  const message = `INTERNAL ASSERTION FAILED: ` + failure;
-  _logError(message);
-  throw new Error(message);
-}
-function debugAssert(assertion, message) {
-  if (!assertion) {
-    debugFail(message);
-  }
-}
-function _getCurrentUrl() {
-  return typeof self !== "undefined" && self.location?.href || "";
-}
-function _isHttpOrHttps() {
-  return _getCurrentScheme() === "http:" || _getCurrentScheme() === "https:";
-}
-function _getCurrentScheme() {
-  return typeof self !== "undefined" && self.location?.protocol || null;
-}
-function _isOnline() {
-  if (typeof navigator !== "undefined" && navigator && "onLine" in navigator && typeof navigator.onLine === "boolean" && (_isHttpOrHttps() || isBrowserExtension() || ("connection" in navigator))) {
-    return navigator.onLine;
-  }
-  return true;
-}
-function _getUserLanguage() {
-  if (typeof navigator === "undefined") {
-    return null;
-  }
-  const navigatorLanguage = navigator;
-  return navigatorLanguage.languages && navigatorLanguage.languages[0] || navigatorLanguage.language || null;
-}
-
-class Delay {
-  constructor(shortDelay, longDelay) {
-    this.shortDelay = shortDelay;
-    this.longDelay = longDelay;
-    debugAssert(longDelay > shortDelay, "Short delay should be less than long delay!");
-    this.isMobile = isMobileCordova() || isReactNative();
-  }
-  get() {
-    if (!_isOnline()) {
-      return Math.min(5000, this.shortDelay);
-    }
-    return this.isMobile ? this.longDelay : this.shortDelay;
-  }
-}
-function _emulatorUrl(config, path) {
-  debugAssert(config.emulator, "Emulator should always be set here");
-  const { url } = config.emulator;
-  if (!path) {
-    return url;
-  }
-  return `${url}${path.startsWith("/") ? path.slice(1) : path}`;
-}
-
-class FetchProvider {
-  static initialize(fetchImpl, headersImpl, responseImpl) {
-    this.fetchImpl = fetchImpl;
-    if (headersImpl) {
-      this.headersImpl = headersImpl;
-    }
-    if (responseImpl) {
-      this.responseImpl = responseImpl;
-    }
-  }
-  static fetch() {
-    if (this.fetchImpl) {
-      return this.fetchImpl;
-    }
-    if (typeof self !== "undefined" && "fetch" in self) {
-      return self.fetch;
-    }
-    if (typeof globalThis !== "undefined" && globalThis.fetch) {
-      return globalThis.fetch;
-    }
-    if (typeof fetch !== "undefined") {
-      return fetch;
-    }
-    debugFail("Could not find fetch implementation, make sure you call FetchProvider.initialize() with an appropriate polyfill");
-  }
-  static headers() {
-    if (this.headersImpl) {
-      return this.headersImpl;
-    }
-    if (typeof self !== "undefined" && "Headers" in self) {
-      return self.Headers;
-    }
-    if (typeof globalThis !== "undefined" && globalThis.Headers) {
-      return globalThis.Headers;
-    }
-    if (typeof Headers !== "undefined") {
-      return Headers;
-    }
-    debugFail("Could not find Headers implementation, make sure you call FetchProvider.initialize() with an appropriate polyfill");
-  }
-  static response() {
-    if (this.responseImpl) {
-      return this.responseImpl;
-    }
-    if (typeof self !== "undefined" && "Response" in self) {
-      return self.Response;
-    }
-    if (typeof globalThis !== "undefined" && globalThis.Response) {
-      return globalThis.Response;
-    }
-    if (typeof Response !== "undefined") {
-      return Response;
-    }
-    debugFail("Could not find Response implementation, make sure you call FetchProvider.initialize() with an appropriate polyfill");
-  }
-}
-var SERVER_ERROR_MAP = {
-  ["CREDENTIAL_MISMATCH"]: "custom-token-mismatch",
-  ["MISSING_CUSTOM_TOKEN"]: "internal-error",
-  ["INVALID_IDENTIFIER"]: "invalid-email",
-  ["MISSING_CONTINUE_URI"]: "internal-error",
-  ["INVALID_PASSWORD"]: "wrong-password",
-  ["MISSING_PASSWORD"]: "missing-password",
-  ["INVALID_LOGIN_CREDENTIALS"]: "invalid-credential",
-  ["EMAIL_EXISTS"]: "email-already-in-use",
-  ["PASSWORD_LOGIN_DISABLED"]: "operation-not-allowed",
-  ["INVALID_IDP_RESPONSE"]: "invalid-credential",
-  ["INVALID_PENDING_TOKEN"]: "invalid-credential",
-  ["FEDERATED_USER_ID_ALREADY_LINKED"]: "credential-already-in-use",
-  ["MISSING_REQ_TYPE"]: "internal-error",
-  ["EMAIL_NOT_FOUND"]: "user-not-found",
-  ["RESET_PASSWORD_EXCEED_LIMIT"]: "too-many-requests",
-  ["EXPIRED_OOB_CODE"]: "expired-action-code",
-  ["INVALID_OOB_CODE"]: "invalid-action-code",
-  ["MISSING_OOB_CODE"]: "internal-error",
-  ["CREDENTIAL_TOO_OLD_LOGIN_AGAIN"]: "requires-recent-login",
-  ["INVALID_ID_TOKEN"]: "invalid-user-token",
-  ["TOKEN_EXPIRED"]: "user-token-expired",
-  ["USER_NOT_FOUND"]: "user-token-expired",
-  ["TOO_MANY_ATTEMPTS_TRY_LATER"]: "too-many-requests",
-  ["PASSWORD_DOES_NOT_MEET_REQUIREMENTS"]: "password-does-not-meet-requirements",
-  ["INVALID_CODE"]: "invalid-verification-code",
-  ["INVALID_SESSION_INFO"]: "invalid-verification-id",
-  ["INVALID_TEMPORARY_PROOF"]: "invalid-credential",
-  ["MISSING_SESSION_INFO"]: "missing-verification-id",
-  ["SESSION_EXPIRED"]: "code-expired",
-  ["MISSING_ANDROID_PACKAGE_NAME"]: "missing-android-pkg-name",
-  ["UNAUTHORIZED_DOMAIN"]: "unauthorized-continue-uri",
-  ["INVALID_OAUTH_CLIENT_ID"]: "invalid-oauth-client-id",
-  ["ADMIN_ONLY_OPERATION"]: "admin-restricted-operation",
-  ["INVALID_MFA_PENDING_CREDENTIAL"]: "invalid-multi-factor-session",
-  ["MFA_ENROLLMENT_NOT_FOUND"]: "multi-factor-info-not-found",
-  ["MISSING_MFA_ENROLLMENT_ID"]: "missing-multi-factor-info",
-  ["MISSING_MFA_PENDING_CREDENTIAL"]: "missing-multi-factor-session",
-  ["SECOND_FACTOR_EXISTS"]: "second-factor-already-in-use",
-  ["SECOND_FACTOR_LIMIT_EXCEEDED"]: "maximum-second-factor-count-exceeded",
-  ["BLOCKING_FUNCTION_ERROR_RESPONSE"]: "internal-error",
-  ["RECAPTCHA_NOT_ENABLED"]: "recaptcha-not-enabled",
-  ["MISSING_RECAPTCHA_TOKEN"]: "missing-recaptcha-token",
-  ["INVALID_RECAPTCHA_TOKEN"]: "invalid-recaptcha-token",
-  ["INVALID_RECAPTCHA_ACTION"]: "invalid-recaptcha-action",
-  ["MISSING_CLIENT_TYPE"]: "missing-client-type",
-  ["MISSING_RECAPTCHA_VERSION"]: "missing-recaptcha-version",
-  ["INVALID_RECAPTCHA_VERSION"]: "invalid-recaptcha-version",
-  ["INVALID_REQ_TYPE"]: "invalid-req-type"
-};
-var CookieAuthProxiedEndpoints = [
-  "/v1/accounts:signInWithCustomToken",
-  "/v1/accounts:signInWithEmailLink",
-  "/v1/accounts:signInWithIdp",
-  "/v1/accounts:signInWithPassword",
-  "/v1/accounts:signInWithPhoneNumber",
-  "/v1/token"
-];
-var DEFAULT_API_TIMEOUT_MS = new Delay(30000, 60000);
-var errorHttpStatusMap = new WeakMap;
-function _getHttpStatus(error) {
-  return error instanceof FirebaseError ? errorHttpStatusMap.get(error) : undefined;
-}
-function _addTidIfNecessary(auth, request) {
-  if (auth.tenantId && !request.tenantId) {
-    return {
-      ...request,
-      tenantId: auth.tenantId
-    };
-  }
-  return request;
-}
-async function _performApiRequest(auth, method, path, request, customErrorMap = {}) {
-  return _performFetchWithErrorHandling(auth, customErrorMap, async () => {
-    let body = {};
-    let params = {};
-    if (request) {
-      if (method === "GET") {
-        params = request;
-      } else {
-        body = {
-          body: JSON.stringify(request)
-        };
-      }
-    }
-    const query2 = querystring({
-      ...params,
-      key: auth.config.apiKey
-    }).slice(1);
-    const headers = await auth._getAdditionalHeaders();
-    headers["Content-Type"] = "application/json";
-    if (auth.languageCode) {
-      headers["X-Firebase-Locale"] = auth.languageCode;
-    }
-    const fetchArgs = {
-      method,
-      headers,
-      ...body
-    };
-    if (!isCloudflareWorker()) {
-      fetchArgs.referrerPolicy = "strict-origin-when-cross-origin";
-    }
-    if (auth.emulatorConfig && isCloudWorkstation(auth.emulatorConfig.host)) {
-      fetchArgs.credentials = "include";
-    }
-    return FetchProvider.fetch()(await _getFinalTarget(auth, auth.config.apiHost, path, query2), fetchArgs);
-  });
-}
-async function _performFetchWithErrorHandling(auth, customErrorMap, fetchFn) {
-  auth._canInitEmulator = false;
-  const errorMap = { ...SERVER_ERROR_MAP, ...customErrorMap };
-  try {
-    const networkTimeout = new NetworkTimeout(auth);
-    const response = await Promise.race([
-      fetchFn(),
-      networkTimeout.promise
-    ]);
-    networkTimeout.clearNetworkTimeout();
-    const json = await response.json();
-    if ("needConfirmation" in json) {
-      throw _makeTaggedError(auth, "account-exists-with-different-credential", json);
-    }
-    if (response.ok && !("errorMessage" in json)) {
-      return json;
-    } else {
-      const errorMessage = response.ok ? json.errorMessage : json.error.message;
-      const [serverErrorCode, serverErrorMessage] = errorMessage.split(" : ");
-      let error;
-      if (serverErrorCode === "FEDERATED_USER_ID_ALREADY_LINKED") {
-        error = _makeTaggedError(auth, "credential-already-in-use", json);
-      } else if (serverErrorCode === "EMAIL_EXISTS") {
-        error = _makeTaggedError(auth, "email-already-in-use", json);
-      } else if (serverErrorCode === "USER_DISABLED") {
-        error = _makeTaggedError(auth, "user-disabled", json);
-      } else {
-        const authError = errorMap[serverErrorCode] || serverErrorCode.toLowerCase().replace(/[_\s]+/g, "-");
-        error = serverErrorMessage ? _errorWithCustomMessage(auth, authError, serverErrorMessage) : _createError(auth, authError);
-      }
-      if (!response.ok) {
-        errorHttpStatusMap.set(error, response.status);
-      }
-      throw error;
-    }
-  } catch (e2) {
-    if (e2 instanceof FirebaseError) {
-      throw e2;
-    }
-    _fail(auth, "network-request-failed", { message: String(e2) });
-  }
-}
-async function _performSignInRequest(auth, method, path, request, customErrorMap = {}) {
-  const serverResponse = await _performApiRequest(auth, method, path, request, customErrorMap);
-  if ("mfaPendingCredential" in serverResponse) {
-    _fail(auth, "multi-factor-auth-required", {
-      _serverResponse: serverResponse
-    });
-  }
-  return serverResponse;
-}
-async function _getFinalTarget(auth, host, path, query2) {
-  const base = `${host}${path}?${query2}`;
-  const authInternal = auth;
-  const finalTarget = authInternal.config.emulator ? _emulatorUrl(auth.config, base) : `${auth.config.apiScheme}://${base}`;
-  if (CookieAuthProxiedEndpoints.includes(path)) {
-    await authInternal._persistenceManagerAvailable;
-    if (authInternal._getPersistenceType() === "COOKIE") {
-      const cookiePersistence = authInternal._getPersistence();
-      return cookiePersistence._getFinalTarget(finalTarget).toString();
-    }
-  }
-  return finalTarget;
-}
-function _parseEnforcementState(enforcementStateStr) {
-  switch (enforcementStateStr) {
-    case "ENFORCE":
-      return "ENFORCE";
-    case "AUDIT":
-      return "AUDIT";
-    case "OFF":
-      return "OFF";
-    default:
-      return "ENFORCEMENT_STATE_UNSPECIFIED";
-  }
-}
-
-class NetworkTimeout {
-  clearNetworkTimeout() {
-    clearTimeout(this.timer);
-  }
-  constructor(auth) {
-    this.auth = auth;
-    this.timer = null;
-    this.promise = new Promise((_2, reject) => {
-      this.timer = setTimeout(() => {
-        return reject(_createError(this.auth, "network-request-failed"));
-      }, DEFAULT_API_TIMEOUT_MS.get());
-    });
-  }
-}
-function _makeTaggedError(auth, code, response) {
-  const errorParams = {
-    appName: auth.name
-  };
-  if (response.email) {
-    errorParams.email = response.email;
-  }
-  if (response.phoneNumber) {
-    errorParams.phoneNumber = response.phoneNumber;
-  }
-  const error = _createError(auth, code, errorParams);
-  error.customData._tokenResponse = response;
-  return error;
-}
-function isEnterprise(grecaptcha) {
-  return grecaptcha !== undefined && grecaptcha.enterprise !== undefined;
-}
-
-class RecaptchaConfig {
-  constructor(response) {
-    this.siteKey = "";
-    this.recaptchaEnforcementState = [];
-    if (response.recaptchaKey === undefined) {
-      throw new Error("recaptchaKey undefined");
-    }
-    this.siteKey = response.recaptchaKey.split("/")[3];
-    this.recaptchaEnforcementState = response.recaptchaEnforcementState;
-  }
-  getProviderEnforcementState(providerStr) {
-    if (!this.recaptchaEnforcementState || this.recaptchaEnforcementState.length === 0) {
-      return null;
-    }
-    for (const recaptchaEnforcementState of this.recaptchaEnforcementState) {
-      if (recaptchaEnforcementState.provider && recaptchaEnforcementState.provider === providerStr) {
-        return _parseEnforcementState(recaptchaEnforcementState.enforcementState);
-      }
-    }
-    return null;
-  }
-  isProviderEnabled(providerStr) {
-    return this.getProviderEnforcementState(providerStr) === "ENFORCE" || this.getProviderEnforcementState(providerStr) === "AUDIT";
-  }
-  isAnyProviderEnabled() {
-    return this.isProviderEnabled("EMAIL_PASSWORD_PROVIDER") || this.isProviderEnabled("PHONE_PROVIDER");
-  }
-}
-async function getRecaptchaConfig(auth, request) {
-  return _performApiRequest(auth, "GET", "/v2/recaptchaConfig", _addTidIfNecessary(auth, request));
-}
-async function deleteAccount(auth, request) {
-  return _performApiRequest(auth, "POST", "/v1/accounts:delete", request);
-}
-async function getAccountInfo(auth, request) {
-  return _performApiRequest(auth, "POST", "/v1/accounts:lookup", request);
-}
-function utcTimestampToDateString(utcTimestamp) {
-  if (!utcTimestamp) {
-    return;
-  }
-  try {
-    const date = new Date(Number(utcTimestamp));
-    if (!isNaN(date.getTime())) {
-      return date.toUTCString();
-    }
-  } catch (e2) {}
-  return;
-}
-async function getIdTokenResult(user, forceRefresh = false) {
-  const userInternal = getModularInstance(user);
-  const token = await userInternal.getIdToken(forceRefresh);
-  const claims = _parseToken(token);
-  _assert(claims && claims.exp && claims.auth_time && claims.iat, userInternal.auth, "internal-error");
-  const firebase = typeof claims.firebase === "object" ? claims.firebase : undefined;
-  const signInProvider = firebase?.["sign_in_provider"];
-  return {
-    claims,
-    token,
-    authTime: utcTimestampToDateString(secondsStringToMilliseconds(claims.auth_time)),
-    issuedAtTime: utcTimestampToDateString(secondsStringToMilliseconds(claims.iat)),
-    expirationTime: utcTimestampToDateString(secondsStringToMilliseconds(claims.exp)),
-    signInProvider: signInProvider || null,
-    signInSecondFactor: firebase?.["sign_in_second_factor"] || null
-  };
-}
-function secondsStringToMilliseconds(seconds) {
-  return Number(seconds) * 1000;
-}
-function _parseToken(token) {
-  const [algorithm, payload, signature] = token.split(".");
-  if (algorithm === undefined || payload === undefined || signature === undefined) {
-    _logError("JWT malformed, contained fewer than 3 sections");
-    return null;
-  }
-  try {
-    const decoded = base64Decode(payload);
-    if (!decoded) {
-      _logError("Failed to decode base64 JWT payload");
-      return null;
-    }
-    return JSON.parse(decoded);
-  } catch (e2) {
-    _logError("Caught error parsing JWT payload as JSON", e2?.toString());
-    return null;
-  }
-}
-function _tokenExpiresIn(token) {
-  const parsedToken = _parseToken(token);
-  _assert(parsedToken, "internal-error");
-  _assert(typeof parsedToken.exp !== "undefined", "internal-error");
-  _assert(typeof parsedToken.iat !== "undefined", "internal-error");
-  return Number(parsedToken.exp) - Number(parsedToken.iat);
-}
-async function _logoutIfInvalidated(user, promise, bypassAuthState = false) {
-  if (bypassAuthState) {
-    return promise;
-  }
-  try {
-    return await promise;
-  } catch (e2) {
-    if (_isUserInvalidated(e2)) {
-      if (user.auth.currentUser === user) {
-        await user.auth.signOut();
-      }
-    }
-    throw e2;
-  }
-}
-function _isUserInvalidated(error) {
-  if (error instanceof FirebaseError) {
-    return error.code === `auth/${"user-disabled"}` || error.code === `auth/${"user-token-expired"}`;
-  }
-  return false;
-}
-
-class ProactiveRefresh {
-  constructor(user) {
-    this.user = user;
-    this.isRunning = false;
-    this.timerId = null;
-    this.errorBackoff = 30000;
-    this.runId = 0;
-  }
-  _start() {
-    if (this.isRunning) {
-      return;
-    }
-    this.isRunning = true;
-    this.runId++;
-    this.schedule(this.runId);
-  }
-  _stop() {
-    if (!this.isRunning) {
-      return;
-    }
-    this.isRunning = false;
-    this.runId++;
-    if (this.timerId !== null) {
-      clearTimeout(this.timerId);
-      this.timerId = null;
-    }
-  }
-  getInterval(wasError) {
-    if (wasError) {
-      const interval = this.errorBackoff;
-      this.errorBackoff = Math.min(this.errorBackoff * 2, 960000);
-      return interval;
-    } else {
-      this.errorBackoff = 30000;
-      const expTime = this.user.stsTokenManager.expirationTime ?? 0;
-      const interval = expTime - Date.now() - 300000;
-      return Math.max(0, interval);
-    }
-  }
-  schedule(runId, wasError = false) {
-    if (!this.isRunning || runId !== this.runId) {
-      return;
-    }
-    if (this.timerId !== null) {
-      clearTimeout(this.timerId);
-      this.timerId = null;
-    }
-    const interval = this.getInterval(wasError);
-    this.timerId = setTimeout(async () => {
-      this.timerId = null;
-      await this.iteration(runId);
-    }, interval);
-  }
-  isRetryableError(error) {
-    if (_isUserInvalidated(error)) {
-      return false;
-    }
-    const code = error?.code;
-    if (code === `auth/${"network-request-failed"}` || code === `auth/${"too-many-requests"}` || code === `auth/${"quota-exceeded"}` || code === "auth/try-again-later") {
-      return true;
-    }
-    const httpStatus = _getHttpStatus(error);
-    return httpStatus !== undefined && (httpStatus === 429 || httpStatus >= 500 && httpStatus < 600);
-  }
-  async iteration(runId) {
-    if (!this.isRunning || runId !== this.runId) {
-      return;
-    }
-    try {
-      await this.user.getIdToken(true);
-    } catch (e2) {
-      if (!this.isRunning || runId !== this.runId) {
-        return;
-      }
-      if (this.isRetryableError(e2)) {
-        this.schedule(runId, true);
-      } else {
-        this._stop();
-      }
-      return;
-    }
-    this.schedule(runId);
-  }
-}
-
-class UserMetadata {
-  constructor(createdAt, lastLoginAt) {
-    this.createdAt = createdAt;
-    this.lastLoginAt = lastLoginAt;
-    this._initializeTime();
-  }
-  _initializeTime() {
-    this.lastSignInTime = utcTimestampToDateString(this.lastLoginAt);
-    this.creationTime = utcTimestampToDateString(this.createdAt);
-  }
-  _copy(metadata) {
-    this.createdAt = metadata.createdAt;
-    this.lastLoginAt = metadata.lastLoginAt;
-    this._initializeTime();
-  }
-  toJSON() {
-    return {
-      createdAt: this.createdAt,
-      lastLoginAt: this.lastLoginAt
-    };
-  }
-}
-async function _reloadWithoutSaving(user) {
-  const auth = user.auth;
-  const idToken = await user.getIdToken();
-  const response = await _logoutIfInvalidated(user, getAccountInfo(auth, { idToken }));
-  _assert(response?.users.length, auth, "internal-error");
-  const coreAccount = response.users[0];
-  user._notifyReloadListener(coreAccount);
-  const newProviderData = coreAccount.providerUserInfo?.length ? extractProviderData(coreAccount.providerUserInfo) : [];
-  const providerData = mergeProviderData(user.providerData, newProviderData);
-  const oldIsAnonymous = user.isAnonymous;
-  const newIsAnonymous = !(user.email && coreAccount.passwordHash) && !providerData?.length;
-  const isAnonymous = !oldIsAnonymous ? false : newIsAnonymous;
-  const updates = {
-    uid: coreAccount.localId,
-    displayName: coreAccount.displayName || null,
-    photoURL: coreAccount.photoUrl || null,
-    email: coreAccount.email || null,
-    emailVerified: coreAccount.emailVerified || false,
-    phoneNumber: coreAccount.phoneNumber || null,
-    tenantId: coreAccount.tenantId || null,
-    providerData,
-    metadata: new UserMetadata(coreAccount.createdAt, coreAccount.lastLoginAt),
-    isAnonymous
-  };
-  Object.assign(user, updates);
-}
-async function reload(user) {
-  const userInternal = getModularInstance(user);
-  await _reloadWithoutSaving(userInternal);
-  await userInternal.auth._persistUserIfCurrent(userInternal);
-  userInternal.auth._notifyListenersIfCurrent(userInternal);
-}
-function mergeProviderData(original, newData) {
-  const deduped = original.filter((o) => !newData.some((n) => n.providerId === o.providerId));
-  return [...deduped, ...newData];
-}
-function extractProviderData(providers) {
-  return providers.map(({ providerId, ...provider }) => {
-    return {
-      providerId,
-      uid: provider.rawId || "",
-      displayName: provider.displayName || null,
-      email: provider.email || null,
-      phoneNumber: provider.phoneNumber || null,
-      photoURL: provider.photoUrl || null
-    };
-  });
-}
-async function requestStsToken(auth, refreshToken) {
-  const response = await _performFetchWithErrorHandling(auth, {}, async () => {
-    const body = querystring({
-      grant_type: "refresh_token",
-      refresh_token: refreshToken
-    }).slice(1);
-    const { tokenApiHost, apiKey } = auth.config;
-    const url = await _getFinalTarget(auth, tokenApiHost, "/v1/token", `key=${apiKey}`);
-    const headers = await auth._getAdditionalHeaders();
-    headers["Content-Type"] = "application/x-www-form-urlencoded";
-    const options = {
-      method: "POST",
-      headers,
-      body
-    };
-    if (auth.emulatorConfig && isCloudWorkstation(auth.emulatorConfig.host)) {
-      options.credentials = "include";
-    }
-    return FetchProvider.fetch()(url, options);
-  });
-  return {
-    accessToken: response.access_token,
-    expiresIn: response.expires_in,
-    refreshToken: response.refresh_token
-  };
-}
-async function revokeToken(auth, request) {
-  return _performApiRequest(auth, "POST", "/v2/accounts:revokeToken", _addTidIfNecessary(auth, request));
-}
-
-class StsTokenManager {
-  constructor() {
-    this.refreshToken = null;
-    this.accessToken = null;
-    this.expirationTime = null;
-  }
-  get isExpired() {
-    return !this.expirationTime || Date.now() > this.expirationTime - 300000;
-  }
-  updateFromServerResponse(response) {
-    _assert(response.idToken, "internal-error");
-    _assert(typeof response.idToken !== "undefined", "internal-error");
-    _assert(typeof response.refreshToken !== "undefined", "internal-error");
-    const expiresIn = "expiresIn" in response && typeof response.expiresIn !== "undefined" ? Number(response.expiresIn) : _tokenExpiresIn(response.idToken);
-    this.updateTokensAndExpiration(response.idToken, response.refreshToken, expiresIn);
-  }
-  updateFromIdToken(idToken) {
-    _assert(idToken.length !== 0, "internal-error");
-    const expiresIn = _tokenExpiresIn(idToken);
-    this.updateTokensAndExpiration(idToken, null, expiresIn);
-  }
-  async getToken(auth, forceRefresh = false) {
-    if (!forceRefresh && this.accessToken && !this.isExpired) {
-      return this.accessToken;
-    }
-    _assert(this.refreshToken, auth, "user-token-expired");
-    if (this.refreshToken) {
-      await this.refresh(auth, this.refreshToken);
-      return this.accessToken;
-    }
-    return null;
-  }
-  clearRefreshToken() {
-    this.refreshToken = null;
-  }
-  async refresh(auth, oldToken) {
-    const { accessToken, refreshToken, expiresIn } = await requestStsToken(auth, oldToken);
-    this.updateTokensAndExpiration(accessToken, refreshToken, Number(expiresIn));
-  }
-  updateTokensAndExpiration(accessToken, refreshToken, expiresInSec) {
-    this.refreshToken = refreshToken || null;
-    this.accessToken = accessToken || null;
-    this.expirationTime = Date.now() + expiresInSec * 1000;
-  }
-  static fromJSON(appName, object) {
-    const { refreshToken, accessToken, expirationTime } = object;
-    const manager = new StsTokenManager;
-    if (refreshToken) {
-      _assert(typeof refreshToken === "string", "internal-error", {
-        appName
-      });
-      manager.refreshToken = refreshToken;
-    }
-    if (accessToken) {
-      _assert(typeof accessToken === "string", "internal-error", {
-        appName
-      });
-      manager.accessToken = accessToken;
-    }
-    if (expirationTime) {
-      _assert(typeof expirationTime === "number", "internal-error", {
-        appName
-      });
-      manager.expirationTime = expirationTime;
-    }
-    return manager;
-  }
-  toJSON() {
-    return {
-      refreshToken: this.refreshToken,
-      accessToken: this.accessToken,
-      expirationTime: this.expirationTime
-    };
-  }
-  _assign(stsTokenManager) {
-    this.accessToken = stsTokenManager.accessToken;
-    this.refreshToken = stsTokenManager.refreshToken;
-    this.expirationTime = stsTokenManager.expirationTime;
-  }
-  _clone() {
-    return Object.assign(new StsTokenManager, this.toJSON());
-  }
-  _performRefresh() {
-    return debugFail("not implemented");
-  }
-}
-function assertStringOrUndefined(assertion, appName) {
-  _assert(typeof assertion === "string" || typeof assertion === "undefined", "internal-error", { appName });
-}
-
-class UserImpl {
-  constructor({ uid, auth, stsTokenManager, ...opt }) {
-    this.providerId = "firebase";
-    this.proactiveRefresh = new ProactiveRefresh(this);
-    this.reloadUserInfo = null;
-    this.reloadListener = null;
-    this.uid = uid;
-    this.auth = auth;
-    this.stsTokenManager = stsTokenManager;
-    this.accessToken = stsTokenManager.accessToken;
-    this.displayName = opt.displayName || null;
-    this.email = opt.email || null;
-    this.emailVerified = opt.emailVerified || false;
-    this.phoneNumber = opt.phoneNumber || null;
-    this.photoURL = opt.photoURL || null;
-    this.isAnonymous = opt.isAnonymous || false;
-    this.tenantId = opt.tenantId || null;
-    this.providerData = opt.providerData ? [...opt.providerData] : [];
-    this.metadata = new UserMetadata(opt.createdAt || undefined, opt.lastLoginAt || undefined);
-  }
-  async getIdToken(forceRefresh) {
-    const accessToken = await _logoutIfInvalidated(this, this.stsTokenManager.getToken(this.auth, forceRefresh));
-    _assert(accessToken, this.auth, "internal-error");
-    if (this.accessToken !== accessToken) {
-      this.accessToken = accessToken;
-      try {
-        await this.auth._persistUserIfCurrent(this);
-      } catch (e2) {
-        _logWarn(`Failed to persist refreshed token: ${e2}`);
-      }
-      this.auth._notifyListenersIfCurrent(this);
-    }
-    return accessToken;
-  }
-  getIdTokenResult(forceRefresh) {
-    return getIdTokenResult(this, forceRefresh);
-  }
-  reload() {
-    return reload(this);
-  }
-  _assign(user) {
-    if (this === user) {
-      return;
-    }
-    _assert(this.uid === user.uid, this.auth, "internal-error");
-    this.displayName = user.displayName;
-    this.photoURL = user.photoURL;
-    this.email = user.email;
-    this.emailVerified = user.emailVerified;
-    this.phoneNumber = user.phoneNumber;
-    this.isAnonymous = user.isAnonymous;
-    this.tenantId = user.tenantId;
-    this.providerData = user.providerData.map((userInfo) => ({ ...userInfo }));
-    this.metadata._copy(user.metadata);
-    this.stsTokenManager._assign(user.stsTokenManager);
-    this.accessToken = this.stsTokenManager.accessToken;
-  }
-  _clone(auth) {
-    const newUser = new UserImpl({
-      ...this,
-      auth,
-      stsTokenManager: this.stsTokenManager._clone()
-    });
-    newUser.metadata._copy(this.metadata);
-    return newUser;
-  }
-  _onReload(callback) {
-    _assert(!this.reloadListener, this.auth, "internal-error");
-    this.reloadListener = callback;
-    if (this.reloadUserInfo) {
-      this._notifyReloadListener(this.reloadUserInfo);
-      this.reloadUserInfo = null;
-    }
-  }
-  _notifyReloadListener(userInfo) {
-    if (this.reloadListener) {
-      this.reloadListener(userInfo);
-    } else {
-      this.reloadUserInfo = userInfo;
-    }
-  }
-  _startProactiveRefresh() {
-    this.proactiveRefresh._start();
-  }
-  _stopProactiveRefresh() {
-    this.proactiveRefresh._stop();
-  }
-  async _updateTokensIfNecessary(response, reload2 = false) {
-    let tokensRefreshed = false;
-    if (response.idToken && response.idToken !== this.stsTokenManager.accessToken) {
-      this.stsTokenManager.updateFromServerResponse(response);
-      tokensRefreshed = true;
-    }
-    if (reload2) {
-      await _reloadWithoutSaving(this);
-    }
-    await this.auth._persistUserIfCurrent(this);
-    if (tokensRefreshed) {
-      this.auth._notifyListenersIfCurrent(this);
-    }
-  }
-  async delete() {
-    if (_isFirebaseServerApp(this.auth.app)) {
-      return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(this.auth));
-    }
-    const idToken = await this.getIdToken();
-    await _logoutIfInvalidated(this, deleteAccount(this.auth, { idToken }));
-    this.stsTokenManager.clearRefreshToken();
-    return this.auth.signOut();
-  }
-  toJSON() {
-    return {
-      uid: this.uid,
-      email: this.email || undefined,
-      emailVerified: this.emailVerified,
-      displayName: this.displayName || undefined,
-      isAnonymous: this.isAnonymous,
-      photoURL: this.photoURL || undefined,
-      phoneNumber: this.phoneNumber || undefined,
-      tenantId: this.tenantId || undefined,
-      providerData: this.providerData.map((userInfo) => ({ ...userInfo })),
-      stsTokenManager: this.stsTokenManager.toJSON(),
-      _redirectEventId: this._redirectEventId,
-      ...this.metadata.toJSON(),
-      apiKey: this.auth.config.apiKey,
-      appName: this.auth.name
-    };
-  }
-  get refreshToken() {
-    return this.stsTokenManager.refreshToken || "";
-  }
-  static _fromJSON(auth, object) {
-    const displayName = object.displayName ?? undefined;
-    const email = object.email ?? undefined;
-    const phoneNumber = object.phoneNumber ?? undefined;
-    const photoURL = object.photoURL ?? undefined;
-    const tenantId = object.tenantId ?? undefined;
-    const _redirectEventId = object._redirectEventId ?? undefined;
-    const createdAt = object.createdAt ?? undefined;
-    const lastLoginAt = object.lastLoginAt ?? undefined;
-    const { uid, emailVerified, isAnonymous, providerData, stsTokenManager: plainObjectTokenManager } = object;
-    _assert(uid && plainObjectTokenManager, auth, "internal-error");
-    const stsTokenManager = StsTokenManager.fromJSON(this.name, plainObjectTokenManager);
-    _assert(typeof uid === "string", auth, "internal-error");
-    assertStringOrUndefined(displayName, auth.name);
-    assertStringOrUndefined(email, auth.name);
-    _assert(typeof emailVerified === "boolean", auth, "internal-error");
-    _assert(typeof isAnonymous === "boolean", auth, "internal-error");
-    assertStringOrUndefined(phoneNumber, auth.name);
-    assertStringOrUndefined(photoURL, auth.name);
-    assertStringOrUndefined(tenantId, auth.name);
-    assertStringOrUndefined(_redirectEventId, auth.name);
-    assertStringOrUndefined(createdAt, auth.name);
-    assertStringOrUndefined(lastLoginAt, auth.name);
-    const user = new UserImpl({
-      uid,
-      auth,
-      email,
-      emailVerified,
-      displayName,
-      isAnonymous,
-      photoURL,
-      phoneNumber,
-      tenantId,
-      stsTokenManager,
-      createdAt,
-      lastLoginAt
-    });
-    if (providerData && Array.isArray(providerData)) {
-      user.providerData = providerData.map((userInfo) => ({ ...userInfo }));
-    }
-    if (_redirectEventId) {
-      user._redirectEventId = _redirectEventId;
-    }
-    return user;
-  }
-  static async _fromIdTokenResponse(auth, idTokenResponse, isAnonymous = false) {
-    const stsTokenManager = new StsTokenManager;
-    stsTokenManager.updateFromServerResponse(idTokenResponse);
-    const user = new UserImpl({
-      uid: idTokenResponse.localId,
-      auth,
-      stsTokenManager,
-      isAnonymous
-    });
-    await _reloadWithoutSaving(user);
-    return user;
-  }
-  static async _fromGetAccountInfoResponse(auth, response, idToken) {
-    const coreAccount = response.users[0];
-    _assert(coreAccount.localId !== undefined, "internal-error");
-    const providerData = coreAccount.providerUserInfo !== undefined ? extractProviderData(coreAccount.providerUserInfo) : [];
-    const isAnonymous = !(coreAccount.email && coreAccount.passwordHash) && !providerData?.length;
-    const stsTokenManager = new StsTokenManager;
-    stsTokenManager.updateFromIdToken(idToken);
-    const user = new UserImpl({
-      uid: coreAccount.localId,
-      auth,
-      stsTokenManager,
-      isAnonymous
-    });
-    const updates = {
-      uid: coreAccount.localId,
-      displayName: coreAccount.displayName || null,
-      photoURL: coreAccount.photoUrl || null,
-      email: coreAccount.email || null,
-      emailVerified: coreAccount.emailVerified || false,
-      phoneNumber: coreAccount.phoneNumber || null,
-      tenantId: coreAccount.tenantId || null,
-      providerData,
-      metadata: new UserMetadata(coreAccount.createdAt, coreAccount.lastLoginAt),
-      isAnonymous: !(coreAccount.email && coreAccount.passwordHash) && !providerData?.length
-    };
-    Object.assign(user, updates);
-    return user;
-  }
-}
-var instanceCache = new Map;
-function _getInstance(cls) {
-  debugAssert(cls instanceof Function, "Expected a class definition");
-  let instance = instanceCache.get(cls);
-  if (instance) {
-    debugAssert(instance instanceof cls, "Instance stored in cache mismatched with class");
-    return instance;
-  }
-  instance = new cls;
-  instanceCache.set(cls, instance);
-  return instance;
-}
-
-class InMemoryPersistence {
-  constructor() {
-    this.type = "NONE";
-    this.storage = {};
-  }
-  async _isAvailable() {
-    return true;
-  }
-  async _set(key, value) {
-    this.storage[key] = value;
-  }
-  async _get(key) {
-    const value = this.storage[key];
-    return value === undefined ? null : value;
-  }
-  async _remove(key) {
-    delete this.storage[key];
-  }
-  _addListener(_key, _listener) {
-    return;
-  }
-  _removeListener(_key, _listener) {
-    return;
-  }
-}
-InMemoryPersistence.type = "NONE";
-var inMemoryPersistence = InMemoryPersistence;
-function _persistenceKeyName(key, apiKey, appName) {
-  return `${"firebase"}:${key}:${apiKey}:${appName}`;
-}
-
-class PersistenceUserManager {
-  constructor(persistence, auth, userKey, initialUser = null) {
-    this.persistence = persistence;
-    this.auth = auth;
-    this.userKey = userKey;
-    const { config, name: name2 } = this.auth;
-    this.fullUserKey = _persistenceKeyName(this.userKey, config.apiKey, name2);
-    this.fullPersistenceKey = _persistenceKeyName("persistence", config.apiKey, name2);
-    this.initialUser = initialUser;
-    this.boundEventHandler = () => {
-      Promise.resolve(auth._onStorageEvent()).catch(() => {});
-    };
-    try {
-      this.persistence._addListener(this.fullUserKey, this.boundEventHandler);
-    } catch {}
-  }
-  clearInitialUser() {
-    this.initialUser = null;
-  }
-  _consumeInitialUser() {
-    const user = this.initialUser;
-    this.clearInitialUser();
-    return user;
-  }
-  setCurrentUser(user) {
-    this.clearInitialUser();
-    return this.persistence._set(this.fullUserKey, user.toJSON());
-  }
-  async setCurrentUserIfSameUid(user) {
-    this.clearInitialUser();
-    if (!this.persistence._setIf) {
-      await this.persistence._set(this.fullUserKey, user.toJSON());
-      return { persisted: true };
-    }
-    const result = await this.persistence._setIf(this.fullUserKey, user.toJSON(), (existing) => typeof existing === "object" && existing !== null && existing.uid === user.uid);
-    if (result.persisted) {
-      return { persisted: true };
-    }
-    const existingValue = result.existingValue ?? null;
-    if (!existingValue || typeof existingValue !== "object") {
-      return { persisted: false, storedUser: null };
-    }
-    try {
-      return {
-        persisted: false,
-        storedUser: UserImpl._fromJSON(this.auth, existingValue)
-      };
-    } catch {
-      return { persisted: false, storedUser: null };
-    }
-  }
-  async getCurrentUser() {
-    this.clearInitialUser();
-    const blob = await this.persistence._get(this.fullUserKey);
-    if (!blob) {
-      return null;
-    }
-    if (typeof blob === "string") {
-      const response = await getAccountInfo(this.auth, { idToken: blob }).catch(() => {
-        return;
-      });
-      if (!response) {
-        return null;
-      }
-      return UserImpl._fromGetAccountInfoResponse(this.auth, response, blob);
-    }
-    return UserImpl._fromJSON(this.auth, blob);
-  }
-  removeCurrentUser() {
-    this.clearInitialUser();
-    return this.persistence._remove(this.fullUserKey);
-  }
-  savePersistenceForRedirect() {
-    return this.persistence._set(this.fullPersistenceKey, this.persistence.type);
-  }
-  async setPersistence(newPersistence) {
-    if (this.persistence === newPersistence) {
-      return;
-    }
-    this.clearInitialUser();
-    const currentUser = await this.getCurrentUser();
-    await this.removeCurrentUser();
-    this.persistence = newPersistence;
-    if (currentUser) {
-      return this.setCurrentUser(currentUser);
-    }
-  }
-  delete() {
-    this.clearInitialUser();
-    try {
-      this.persistence._removeListener(this.fullUserKey, this.boundEventHandler);
-    } catch {}
-  }
-  static async create(auth, persistenceHierarchy, userKey = "authUser") {
-    if (!persistenceHierarchy.length) {
-      return new PersistenceUserManager(_getInstance(inMemoryPersistence), auth, userKey);
-    }
-    const key = _persistenceKeyName(userKey, auth.config.apiKey, auth.name);
-    let foundUser = null;
-    let foundPersistence = null;
-    const unreadablePersistences = new Set;
-    for (const persistence of persistenceHierarchy) {
-      let blob = null;
-      try {
-        blob = await persistence._get(key);
-      } catch {
-        unreadablePersistences.add(persistence);
-        continue;
-      }
-      if (!blob) {
-        continue;
-      }
-      try {
-        let user;
-        if (typeof blob === "string") {
-          const response = await getAccountInfo(auth, {
-            idToken: blob
-          }).catch(() => {
-            return;
-          });
-          if (!response) {
-            break;
-          }
-          user = await UserImpl._fromGetAccountInfoResponse(auth, response, blob);
-        } else {
-          user = UserImpl._fromJSON(auth, blob);
-        }
-        foundUser = user;
-        foundPersistence = persistence;
-        break;
-      } catch {}
-    }
-    const timedOutPersistences = new Set;
-    const availablePersistences = (await Promise.all(persistenceHierarchy.map(async (persistence) => {
-      try {
-        if (persistence._probeAvailability) {
-          const { available, timedOut } = await persistence._probeAvailability();
-          if (available) {
-            return persistence;
-          }
-          if (timedOut) {
-            unreadablePersistences.add(persistence);
-            timedOutPersistences.add(persistence);
-          }
-          return;
-        }
-        if (await persistence._isAvailable()) {
-          return persistence;
-        }
-      } catch {
-        return;
-      }
-      return;
-    }))).filter((persistence) => persistence);
-    let selectedPersistence = availablePersistences[0] || _getInstance(inMemoryPersistence);
-    let userToMigrate = null;
-    if (foundPersistence && foundUser) {
-      if (foundPersistence !== selectedPersistence) {
-        userToMigrate = foundUser;
-      }
-      selectedPersistence = foundPersistence;
-    }
-    const initialUser = timedOutPersistences.has(selectedPersistence) ? foundUser : null;
-    const migrationHierarchy = availablePersistences.filter((p2) => p2._shouldAllowMigration);
-    if (!selectedPersistence._shouldAllowMigration || !migrationHierarchy.length && !timedOutPersistences.has(selectedPersistence)) {
-      return new PersistenceUserManager(selectedPersistence, auth, userKey, initialUser);
-    }
-    if (!timedOutPersistences.has(selectedPersistence)) {
-      selectedPersistence = migrationHierarchy[0];
-      if (userToMigrate) {
-        await selectedPersistence._set(key, userToMigrate.toJSON());
-      }
-    }
-    await Promise.all(persistenceHierarchy.map(async (persistence) => {
-      if (persistence !== selectedPersistence && !unreadablePersistences.has(persistence)) {
-        try {
-          await persistence._remove(key);
-        } catch {}
-      }
-    }));
-    return new PersistenceUserManager(selectedPersistence, auth, userKey, initialUser);
-  }
-}
-function _getBrowserName(userAgent) {
-  const ua2 = userAgent.toLowerCase();
-  if (ua2.includes("opera/") || ua2.includes("opr/") || ua2.includes("opios/")) {
-    return "Opera";
-  } else if (_isIEMobile(ua2)) {
-    return "IEMobile";
-  } else if (ua2.includes("msie") || ua2.includes("trident/")) {
-    return "IE";
-  } else if (ua2.includes("edge/")) {
-    return "Edge";
-  } else if (_isFirefox(ua2)) {
-    return "Firefox";
-  } else if (ua2.includes("silk/")) {
-    return "Silk";
-  } else if (_isBlackBerry(ua2)) {
-    return "Blackberry";
-  } else if (_isWebOS(ua2)) {
-    return "Webos";
-  } else if (_isSafari(ua2)) {
-    return "Safari";
-  } else if ((ua2.includes("chrome/") || _isChromeIOS(ua2)) && !ua2.includes("edge/")) {
-    return "Chrome";
-  } else if (_isAndroid(ua2)) {
-    return "Android";
-  } else {
-    const re2 = /([a-zA-Z\d\.]+)\/[a-zA-Z\d\.]*$/;
-    const matches = userAgent.match(re2);
-    if (matches?.length === 2) {
-      return matches[1];
-    }
-  }
-  return "Other";
-}
-function _isFirefox(ua2 = getUA()) {
-  return /firefox\//i.test(ua2);
-}
-function _isSafari(userAgent = getUA()) {
-  const ua2 = userAgent.toLowerCase();
-  return ua2.includes("safari/") && !ua2.includes("chrome/") && !ua2.includes("crios/") && !ua2.includes("android");
-}
-function _isChromeIOS(ua2 = getUA()) {
-  return /crios\//i.test(ua2);
-}
-function _isIEMobile(ua2 = getUA()) {
-  return /iemobile/i.test(ua2);
-}
-function _isAndroid(ua2 = getUA()) {
-  return /android/i.test(ua2);
-}
-function _isBlackBerry(ua2 = getUA()) {
-  return /blackberry/i.test(ua2);
-}
-function _isWebOS(ua2 = getUA()) {
-  return /webos/i.test(ua2);
-}
-function _isIOS(ua2 = getUA()) {
-  return /iphone|ipad|ipod/i.test(ua2) || /macintosh/i.test(ua2) && /mobile/i.test(ua2);
-}
-function _isIOSStandalone(ua2 = getUA()) {
-  return _isIOS(ua2) && !!window.navigator?.standalone;
-}
-function _isIE10() {
-  return isIE() && document.documentMode === 10;
-}
-function _isMobileBrowser(ua2 = getUA()) {
-  return _isIOS(ua2) || _isAndroid(ua2) || _isWebOS(ua2) || _isBlackBerry(ua2) || /windows phone/i.test(ua2) || _isIEMobile(ua2);
-}
-function _getClientVersion(clientPlatform, frameworks = []) {
-  let reportedPlatform;
-  switch (clientPlatform) {
-    case "Browser":
-      reportedPlatform = _getBrowserName(getUA());
-      break;
-    case "Worker":
-      reportedPlatform = `${_getBrowserName(getUA())}-${clientPlatform}`;
-      break;
-    default:
-      reportedPlatform = clientPlatform;
-  }
-  const reportedFrameworks = frameworks.length ? frameworks.join(",") : "FirebaseCore-web";
-  return `${reportedPlatform}/${"JsCore"}/${SDK_VERSION}/${reportedFrameworks}`;
-}
-
-class AuthMiddlewareQueue {
-  constructor(auth) {
-    this.auth = auth;
-    this.queue = [];
-  }
-  pushCallback(callback, onAbort) {
-    const wrappedCallback = (user) => new Promise((resolve, reject) => {
-      try {
-        const result = callback(user);
-        resolve(result);
-      } catch (e2) {
-        reject(e2);
-      }
-    });
-    wrappedCallback.onAbort = onAbort;
-    this.queue.push(wrappedCallback);
-    const index = this.queue.length - 1;
-    return () => {
-      this.queue[index] = () => Promise.resolve();
-    };
-  }
-  async runMiddleware(nextUser) {
-    if (this.auth.currentUser === nextUser) {
-      return;
-    }
-    const onAbortStack = [];
-    try {
-      for (const beforeStateCallback of this.queue) {
-        await beforeStateCallback(nextUser);
-        if (beforeStateCallback.onAbort) {
-          onAbortStack.push(beforeStateCallback.onAbort);
-        }
-      }
-    } catch (e2) {
-      onAbortStack.reverse();
-      for (const onAbort of onAbortStack) {
-        try {
-          onAbort();
-        } catch (_2) {}
-      }
-      throw this.auth._errorFactory.create("login-blocked", {
-        originalMessage: e2?.message
-      });
-    }
-  }
-}
-async function _getPasswordPolicy(auth, request = {}) {
-  return _performApiRequest(auth, "GET", "/v2/passwordPolicy", _addTidIfNecessary(auth, request));
-}
-var MINIMUM_MIN_PASSWORD_LENGTH = 6;
-
-class PasswordPolicyImpl {
-  constructor(response) {
-    const responseOptions = response.customStrengthOptions;
-    this.customStrengthOptions = {};
-    this.customStrengthOptions.minPasswordLength = responseOptions.minPasswordLength ?? MINIMUM_MIN_PASSWORD_LENGTH;
-    if (responseOptions.maxPasswordLength) {
-      this.customStrengthOptions.maxPasswordLength = responseOptions.maxPasswordLength;
-    }
-    if (responseOptions.containsLowercaseCharacter !== undefined) {
-      this.customStrengthOptions.containsLowercaseLetter = responseOptions.containsLowercaseCharacter;
-    }
-    if (responseOptions.containsUppercaseCharacter !== undefined) {
-      this.customStrengthOptions.containsUppercaseLetter = responseOptions.containsUppercaseCharacter;
-    }
-    if (responseOptions.containsNumericCharacter !== undefined) {
-      this.customStrengthOptions.containsNumericCharacter = responseOptions.containsNumericCharacter;
-    }
-    if (responseOptions.containsNonAlphanumericCharacter !== undefined) {
-      this.customStrengthOptions.containsNonAlphanumericCharacter = responseOptions.containsNonAlphanumericCharacter;
-    }
-    this.enforcementState = response.enforcementState;
-    if (this.enforcementState === "ENFORCEMENT_STATE_UNSPECIFIED") {
-      this.enforcementState = "OFF";
-    }
-    this.allowedNonAlphanumericCharacters = response.allowedNonAlphanumericCharacters?.join("") ?? "";
-    this.forceUpgradeOnSignin = response.forceUpgradeOnSignin ?? false;
-    this.schemaVersion = response.schemaVersion;
-  }
-  validatePassword(password) {
-    const status = {
-      isValid: true,
-      passwordPolicy: this
-    };
-    this.validatePasswordLengthOptions(password, status);
-    this.validatePasswordCharacterOptions(password, status);
-    status.isValid && (status.isValid = status.meetsMinPasswordLength ?? true);
-    status.isValid && (status.isValid = status.meetsMaxPasswordLength ?? true);
-    status.isValid && (status.isValid = status.containsLowercaseLetter ?? true);
-    status.isValid && (status.isValid = status.containsUppercaseLetter ?? true);
-    status.isValid && (status.isValid = status.containsNumericCharacter ?? true);
-    status.isValid && (status.isValid = status.containsNonAlphanumericCharacter ?? true);
-    return status;
-  }
-  validatePasswordLengthOptions(password, status) {
-    const minPasswordLength = this.customStrengthOptions.minPasswordLength;
-    const maxPasswordLength = this.customStrengthOptions.maxPasswordLength;
-    if (minPasswordLength) {
-      status.meetsMinPasswordLength = password.length >= minPasswordLength;
-    }
-    if (maxPasswordLength) {
-      status.meetsMaxPasswordLength = password.length <= maxPasswordLength;
-    }
-  }
-  validatePasswordCharacterOptions(password, status) {
-    this.updatePasswordCharacterOptionsStatuses(status, false, false, false, false);
-    let passwordChar;
-    for (let i2 = 0;i2 < password.length; i2++) {
-      passwordChar = password.charAt(i2);
-      this.updatePasswordCharacterOptionsStatuses(status, passwordChar >= "a" && passwordChar <= "z", passwordChar >= "A" && passwordChar <= "Z", passwordChar >= "0" && passwordChar <= "9", this.allowedNonAlphanumericCharacters.includes(passwordChar));
-    }
-  }
-  updatePasswordCharacterOptionsStatuses(status, containsLowercaseCharacter, containsUppercaseCharacter, containsNumericCharacter, containsNonAlphanumericCharacter) {
-    if (this.customStrengthOptions.containsLowercaseLetter) {
-      status.containsLowercaseLetter || (status.containsLowercaseLetter = containsLowercaseCharacter);
-    }
-    if (this.customStrengthOptions.containsUppercaseLetter) {
-      status.containsUppercaseLetter || (status.containsUppercaseLetter = containsUppercaseCharacter);
-    }
-    if (this.customStrengthOptions.containsNumericCharacter) {
-      status.containsNumericCharacter || (status.containsNumericCharacter = containsNumericCharacter);
-    }
-    if (this.customStrengthOptions.containsNonAlphanumericCharacter) {
-      status.containsNonAlphanumericCharacter || (status.containsNonAlphanumericCharacter = containsNonAlphanumericCharacter);
-    }
-  }
-}
-
-class AuthImpl {
-  constructor(app, heartbeatServiceProvider, appCheckServiceProvider, config) {
-    this.app = app;
-    this.heartbeatServiceProvider = heartbeatServiceProvider;
-    this.appCheckServiceProvider = appCheckServiceProvider;
-    this.config = config;
-    this.currentUser = null;
-    this.emulatorConfig = null;
-    this.operations = Promise.resolve();
-    this.authStateSubscription = new Subscription(this);
-    this.idTokenSubscription = new Subscription(this);
-    this.beforeStateQueue = new AuthMiddlewareQueue(this);
-    this.redirectUser = null;
-    this.isProactiveRefreshEnabled = false;
-    this.EXPECTED_PASSWORD_POLICY_SCHEMA_VERSION = 1;
-    this._canInitEmulator = true;
-    this._isInitialized = false;
-    this._deleted = false;
-    this._initializationPromise = null;
-    this._popupRedirectResolver = null;
-    this._errorFactory = _DEFAULT_AUTH_ERROR_FACTORY;
-    this._agentRecaptchaConfig = null;
-    this._tenantRecaptchaConfigs = {};
-    this._projectPasswordPolicy = null;
-    this._tenantPasswordPolicies = {};
-    this._resolvePersistenceManagerAvailable = undefined;
-    this.lastNotifiedUid = undefined;
-    this.languageCode = null;
-    this.tenantId = null;
-    this.settings = { appVerificationDisabledForTesting: false };
-    this.frameworks = [];
-    this.name = app.name;
-    this.clientVersion = config.sdkClientVersion;
-    this._persistenceManagerAvailable = new Promise((resolve) => this._resolvePersistenceManagerAvailable = resolve);
-  }
-  _initializeWithPersistence(persistenceHierarchy, popupRedirectResolver) {
-    if (popupRedirectResolver) {
-      this._popupRedirectResolver = _getInstance(popupRedirectResolver);
-    }
-    this._initializationPromise = this.queue(async () => {
-      if (this._deleted) {
-        return;
-      }
-      try {
-        this.persistenceManager = await PersistenceUserManager.create(this, persistenceHierarchy);
-      } catch (e2) {
-        _logWarn(`Failed to initialize persistence: ${e2}`);
-        this.persistenceManager = await PersistenceUserManager.create(this, []);
-      } finally {
-        this._resolvePersistenceManagerAvailable?.();
-      }
-      if (this._deleted) {
-        return;
-      }
-      if (this._popupRedirectResolver?._shouldInitProactively) {
-        try {
-          await this._popupRedirectResolver._initialize(this);
-        } catch (e2) {}
-      }
-      try {
-        await this.initializeCurrentUser(popupRedirectResolver);
-      } catch (e2) {
-        _logWarn(`Failed to initialize current user: ${e2}`);
-      }
-      this.lastNotifiedUid = this.currentUser?.uid || null;
-      if (this._deleted) {
-        return;
-      }
-      this._isInitialized = true;
-    });
-    return this._initializationPromise;
-  }
-  async _onStorageEvent() {
-    if (this._deleted) {
-      return;
-    }
-    let sameUserToSync = null;
-    await this.queue(async () => {
-      if (this._deleted) {
-        return;
-      }
-      const user = await this.assertedPersistence.getCurrentUser();
-      if (this._deleted) {
-        return;
-      }
-      if (!this.currentUser && !user) {
-        return;
-      }
-      if (this.currentUser && user && this.currentUser.uid === user.uid) {
-        const previousAccessToken = this._currentUser.stsTokenManager.accessToken;
-        this._currentUser._assign(user);
-        if (this._currentUser.stsTokenManager.accessToken && !this._currentUser.stsTokenManager.isExpired) {
-          if (previousAccessToken !== this._currentUser.stsTokenManager.accessToken) {
-            this.notifyAuthListeners();
-          }
-          return;
-        }
-        sameUserToSync = this._currentUser;
-        return;
-      }
-      if (user) {
-        _assert(this.tenantId === user.tenantId, this, "tenant-id-mismatch");
-      }
-      await this.directlySetCurrentUser(user, false, true);
-      this.notifyAuthListeners();
-    });
-    if (sameUserToSync && !this._deleted) {
-      await sameUserToSync.getIdToken();
-    }
-  }
-  async initializeCurrentUserFromIdToken(idToken) {
-    try {
-      const response = await getAccountInfo(this, { idToken });
-      const user = await UserImpl._fromGetAccountInfoResponse(this, response, idToken);
-      await this.directlySetCurrentUser(user);
-    } catch (err) {
-      console.warn("FirebaseServerApp could not login user with provided authIdToken: ", err);
-      await this.directlySetCurrentUser(null);
-    }
-  }
-  async initializeCurrentUser(popupRedirectResolver) {
-    if (_isFirebaseServerApp(this.app)) {
-      const idToken = this.app.settings.authIdToken;
-      if (idToken) {
-        return new Promise((resolve) => {
-          setTimeout(() => this.initializeCurrentUserFromIdToken(idToken).then(resolve, resolve));
-        });
-      } else {
-        return this.directlySetCurrentUser(null);
-      }
-    }
-    const previouslyStoredUser = this.assertedPersistence._consumeInitialUser() ?? await this.assertedPersistence.getCurrentUser();
-    const initialUserJson = previouslyStoredUser ? JSON.stringify(previouslyStoredUser.toJSON()) : null;
-    let futureCurrentUser = previouslyStoredUser;
-    let needsTocheckMiddleware = false;
-    if (popupRedirectResolver && this.config.authDomain) {
-      await this.getOrInitRedirectPersistenceManager();
-      const redirectUserEventId = this.redirectUser?._redirectEventId;
-      const storedUserEventId = futureCurrentUser?._redirectEventId;
-      const result = await this.tryRedirectSignIn(popupRedirectResolver);
-      if ((!redirectUserEventId || redirectUserEventId === storedUserEventId) && result?.user) {
-        futureCurrentUser = result.user;
-        needsTocheckMiddleware = true;
-      }
-    }
-    if (!futureCurrentUser) {
-      return this.directlySetCurrentUser(null);
-    }
-    if (!futureCurrentUser._redirectEventId) {
-      if (needsTocheckMiddleware) {
-        try {
-          await this.beforeStateQueue.runMiddleware(futureCurrentUser);
-        } catch (e2) {
-          futureCurrentUser = previouslyStoredUser;
-          this._popupRedirectResolver._overrideRedirectResult(this, () => Promise.reject(e2));
-        }
-      }
-      if (futureCurrentUser) {
-        return this.reloadAndSetCurrentUserOrClear(futureCurrentUser, futureCurrentUser === previouslyStoredUser ? initialUserJson : null);
-      } else {
-        return this.directlySetCurrentUser(null);
-      }
-    }
-    _assert(this._popupRedirectResolver, this, "argument-error");
-    await this.getOrInitRedirectPersistenceManager();
-    if (this.redirectUser && this.redirectUser._redirectEventId === futureCurrentUser._redirectEventId) {
-      return this.directlySetCurrentUser(futureCurrentUser, false, futureCurrentUser === previouslyStoredUser);
-    }
-    return this.reloadAndSetCurrentUserOrClear(futureCurrentUser, futureCurrentUser === previouslyStoredUser ? initialUserJson : null);
-  }
-  async tryRedirectSignIn(redirectResolver) {
-    let result = null;
-    try {
-      result = await this._popupRedirectResolver._completeRedirectFn(this, redirectResolver, true);
-    } catch (e2) {
-      await this._setRedirectUser(null);
-    }
-    return result;
-  }
-  async reloadAndSetCurrentUserOrClear(user, persistedUserJson = null) {
-    try {
-      await _reloadWithoutSaving(user);
-    } catch (e2) {
-      if (_isUserInvalidated(e2)) {
-        return this.directlySetCurrentUser(null);
-      }
-    }
-    const fromStorage = persistedUserJson !== null;
-    const unchanged = fromStorage && JSON.stringify(user.toJSON()) === persistedUserJson;
-    if (!fromStorage || unchanged) {
-      return this.directlySetCurrentUser(user, false, unchanged);
-    }
-    await this.directlySetCurrentUser(user, false, true);
-    return this.directlyPersistUserIfSameUid(user);
-  }
-  useDeviceLanguage() {
-    this.languageCode = _getUserLanguage();
-  }
-  async _delete() {
-    this._deleted = true;
-  }
-  async updateCurrentUser(userExtern) {
-    if (_isFirebaseServerApp(this.app)) {
-      return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(this));
-    }
-    const user = userExtern ? getModularInstance(userExtern) : null;
-    if (user) {
-      _assert(user.auth.config.apiKey === this.config.apiKey, this, "invalid-user-token");
-    }
-    return this._updateCurrentUser(user && user._clone(this));
-  }
-  async _updateCurrentUser(user, skipBeforeStateCallbacks = false) {
-    if (this._deleted) {
-      return;
-    }
-    if (user) {
-      _assert(this.tenantId === user.tenantId, this, "tenant-id-mismatch");
-    }
-    if (!skipBeforeStateCallbacks) {
-      await this.beforeStateQueue.runMiddleware(user);
-    }
-    return this.queue(async () => {
-      if (this._deleted) {
-        return;
-      }
-      await this.directlySetCurrentUser(user, true);
-      this.notifyAuthListeners();
-    });
-  }
-  async signOut() {
-    if (_isFirebaseServerApp(this.app)) {
-      return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(this));
-    }
-    await this.beforeStateQueue.runMiddleware(null);
-    if (this.redirectPersistenceManager || this._popupRedirectResolver) {
-      await this._setRedirectUser(null);
-    }
-    return this._updateCurrentUser(null, true);
-  }
-  setPersistence(persistence) {
-    if (_isFirebaseServerApp(this.app)) {
-      return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(this));
-    }
-    return this.queue(async () => {
-      await this.assertedPersistence.setPersistence(_getInstance(persistence));
-    });
-  }
-  _getRecaptchaConfig() {
-    if (this.tenantId == null) {
-      return this._agentRecaptchaConfig;
-    } else {
-      return this._tenantRecaptchaConfigs[this.tenantId];
-    }
-  }
-  async validatePassword(password) {
-    if (!this._getPasswordPolicyInternal()) {
-      await this._updatePasswordPolicy();
-    }
-    const passwordPolicy = this._getPasswordPolicyInternal();
-    if (passwordPolicy.schemaVersion !== this.EXPECTED_PASSWORD_POLICY_SCHEMA_VERSION) {
-      return Promise.reject(this._errorFactory.create("unsupported-password-policy-schema-version", {}));
-    }
-    return passwordPolicy.validatePassword(password);
-  }
-  _getPasswordPolicyInternal() {
-    if (this.tenantId === null) {
-      return this._projectPasswordPolicy;
-    } else {
-      return this._tenantPasswordPolicies[this.tenantId];
-    }
-  }
-  async _updatePasswordPolicy() {
-    const response = await _getPasswordPolicy(this);
-    const passwordPolicy = new PasswordPolicyImpl(response);
-    if (this.tenantId === null) {
-      this._projectPasswordPolicy = passwordPolicy;
-    } else {
-      this._tenantPasswordPolicies[this.tenantId] = passwordPolicy;
-    }
-  }
-  _getPersistenceType() {
-    return this.assertedPersistence.persistence.type;
-  }
-  _getPersistence() {
-    return this.assertedPersistence.persistence;
-  }
-  _updateErrorMap(errorMap) {
-    this._errorFactory = new ErrorFactory("auth", "Firebase", errorMap());
-  }
-  onAuthStateChanged(nextOrObserver, error, completed) {
-    return this.registerStateListener(this.authStateSubscription, nextOrObserver, error, completed);
-  }
-  beforeAuthStateChanged(callback, onAbort) {
-    return this.beforeStateQueue.pushCallback(callback, onAbort);
-  }
-  onIdTokenChanged(nextOrObserver, error, completed) {
-    return this.registerStateListener(this.idTokenSubscription, nextOrObserver, error, completed);
-  }
-  authStateReady() {
-    return new Promise((resolve, reject) => {
-      if (this.currentUser) {
-        resolve();
-      } else {
-        const unsubscribe = this.onAuthStateChanged(() => {
-          unsubscribe();
-          resolve();
-        }, reject);
-      }
-    });
-  }
-  async revokeAccessToken(token) {
-    if (this.currentUser) {
-      const idToken = await this.currentUser.getIdToken();
-      const request = {
-        providerId: "apple.com",
-        tokenType: "ACCESS_TOKEN",
-        token,
-        idToken
-      };
-      if (this.tenantId != null) {
-        request.tenantId = this.tenantId;
-      }
-      await revokeToken(this, request);
-    }
-  }
-  toJSON() {
-    return {
-      apiKey: this.config.apiKey,
-      authDomain: this.config.authDomain,
-      appName: this.name,
-      currentUser: this._currentUser?.toJSON()
-    };
-  }
-  async _setRedirectUser(user, popupRedirectResolver) {
-    const redirectManager = await this.getOrInitRedirectPersistenceManager(popupRedirectResolver);
-    return user === null ? redirectManager.removeCurrentUser() : redirectManager.setCurrentUser(user);
-  }
-  async getOrInitRedirectPersistenceManager(popupRedirectResolver) {
-    if (!this.redirectPersistenceManager) {
-      const resolver = popupRedirectResolver && _getInstance(popupRedirectResolver) || this._popupRedirectResolver;
-      _assert(resolver, this, "argument-error");
-      this.redirectPersistenceManager = await PersistenceUserManager.create(this, [_getInstance(resolver._redirectPersistence)], "redirectUser");
-      this.redirectUser = await this.redirectPersistenceManager.getCurrentUser();
-    }
-    return this.redirectPersistenceManager;
-  }
-  async _redirectUserForId(id) {
-    if (this._isInitialized) {
-      await this.queue(async () => {});
-    }
-    if (this._currentUser?._redirectEventId === id) {
-      return this._currentUser;
-    }
-    if (this.redirectUser?._redirectEventId === id) {
-      return this.redirectUser;
-    }
-    return null;
-  }
-  async directlyPersistUserIfSameUid(user) {
-    if (user !== this.currentUser || this._deleted) {
-      return;
-    }
-    if (!this.persistenceManager) {
-      return;
-    }
-    let result;
-    try {
-      result = await this.persistenceManager.setCurrentUserIfSameUid(user);
-    } catch (e2) {
-      const originalMessage = e2?.message || String(e2);
-      const error = _errorWithCustomMessage(this, "internal-error", `An internal AuthError has occurred: ${originalMessage}`);
-      error.customData = { originalError: e2 };
-      throw error;
-    }
-    if (this._deleted || user !== this.currentUser) {
-      return;
-    }
-    if (!result.persisted) {
-      const stored = result.storedUser ?? null;
-      if (stored) {
-        _assert(this.tenantId === stored.tenantId, this, "tenant-id-mismatch");
-      }
-      await this.directlySetCurrentUser(stored, false, true);
-      this.notifyAuthListeners();
-    }
-  }
-  async _persistUserIfCurrent(user) {
-    if (user === this.currentUser) {
-      return this.queue(() => this.directlyPersistUserIfSameUid(user));
-    }
-  }
-  _notifyListenersIfCurrent(user) {
-    if (user === this.currentUser) {
-      this.notifyAuthListeners();
-    }
-  }
-  _key() {
-    return `${this.config.authDomain}:${this.config.apiKey}:${this.name}`;
-  }
-  _startProactiveRefresh() {
-    this.isProactiveRefreshEnabled = true;
-    if (this.currentUser) {
-      this._currentUser._startProactiveRefresh();
-    }
-  }
-  _stopProactiveRefresh() {
-    this.isProactiveRefreshEnabled = false;
-    if (this.currentUser) {
-      this._currentUser._stopProactiveRefresh();
-    }
-  }
-  get _currentUser() {
-    return this.currentUser;
-  }
-  notifyAuthListeners() {
-    if (!this._isInitialized || this._deleted) {
-      return;
-    }
-    this.idTokenSubscription.next(this.currentUser);
-    const currentUid = this.currentUser?.uid ?? null;
-    if (this.lastNotifiedUid !== currentUid) {
-      this.lastNotifiedUid = currentUid;
-      this.authStateSubscription.next(this.currentUser);
-    }
-  }
-  registerStateListener(subscription, nextOrObserver, error, completed) {
-    if (this._deleted) {
-      return () => {};
-    }
-    const cb = typeof nextOrObserver === "function" ? nextOrObserver : nextOrObserver.next.bind(nextOrObserver);
-    let isUnsubscribed = false;
-    const promise = this._isInitialized ? Promise.resolve() : this._initializationPromise;
-    _assert(promise, this, "internal-error");
-    promise.then(() => {
-      if (isUnsubscribed) {
-        return;
-      }
-      cb(this.currentUser);
-    }).catch((err) => {
-      if (isUnsubscribed) {
-        return;
-      }
-      if (typeof nextOrObserver !== "function" && nextOrObserver.error) {
-        nextOrObserver.error(err);
-      } else if (error) {
-        error(err);
-      } else {
-        throw err;
-      }
-    });
-    if (typeof nextOrObserver === "function") {
-      const unsubscribe = subscription.addObserver(nextOrObserver, error, completed);
-      return () => {
-        isUnsubscribed = true;
-        unsubscribe();
-      };
-    } else {
-      const unsubscribe = subscription.addObserver(nextOrObserver);
-      return () => {
-        isUnsubscribed = true;
-        unsubscribe();
-      };
-    }
-  }
-  async directlySetCurrentUser(user, persistBeforeUpdatingState = false, skipPersistence = false) {
-    const updateInMemoryState = () => {
-      if (this.currentUser && this.currentUser !== user) {
-        this._currentUser._stopProactiveRefresh();
-      }
-      if (user && this.isProactiveRefreshEnabled && !this._deleted) {
-        user._startProactiveRefresh();
-      }
-      this.currentUser = user;
-    };
-    if (!persistBeforeUpdatingState || skipPersistence) {
-      updateInMemoryState();
-    }
-    if (this.persistenceManager && !skipPersistence) {
-      try {
-        if (user) {
-          await this.persistenceManager.setCurrentUser(user);
-        } else {
-          await this.persistenceManager.removeCurrentUser();
-        }
-      } catch (e2) {
-        const originalMessage = e2?.message || String(e2);
-        const error = _errorWithCustomMessage(this, "internal-error", `An internal AuthError has occurred: ${originalMessage}`);
-        error.customData = { originalError: e2 };
-        throw error;
-      }
-    }
-    if (persistBeforeUpdatingState && !skipPersistence) {
-      if (this._deleted) {
-        if (this.currentUser) {
-          this._currentUser._stopProactiveRefresh();
-        }
-        return;
-      }
-      updateInMemoryState();
-    }
-  }
-  queue(action) {
-    this.operations = this.operations.then(action, action);
-    return this.operations;
-  }
-  get assertedPersistence() {
-    _assert(this.persistenceManager, this, "internal-error");
-    return this.persistenceManager;
-  }
-  _logFramework(framework) {
-    if (!framework || this.frameworks.includes(framework)) {
-      return;
-    }
-    this.frameworks.push(framework);
-    this.frameworks.sort();
-    this.clientVersion = _getClientVersion(this.config.clientPlatform, this._getFrameworks());
-  }
-  _getFrameworks() {
-    return this.frameworks;
-  }
-  async _getAdditionalHeaders() {
-    const headers = {
-      ["X-Client-Version"]: this.clientVersion
-    };
-    if (this.app.options.appId) {
-      headers["X-Firebase-gmpid"] = this.app.options.appId;
-    }
-    const heartbeatsHeader = await this.heartbeatServiceProvider.getImmediate({
-      optional: true
-    })?.getHeartbeatsHeader();
-    if (heartbeatsHeader) {
-      headers["X-Firebase-Client"] = heartbeatsHeader;
-    }
-    const appCheckToken = await this._getAppCheckToken();
-    if (appCheckToken) {
-      headers["X-Firebase-AppCheck"] = appCheckToken;
-    }
-    return headers;
-  }
-  async _getAppCheckToken() {
-    if (_isFirebaseServerApp(this.app) && this.app.settings.appCheckToken) {
-      return this.app.settings.appCheckToken;
-    }
-    const appCheckTokenResult = await this.appCheckServiceProvider.getImmediate({ optional: true })?.getToken();
-    if (appCheckTokenResult?.error) {
-      _logWarn(`Error while retrieving App Check token: ${appCheckTokenResult.error}`);
-    }
-    return appCheckTokenResult?.token;
-  }
-}
-function _castAuth(auth) {
-  return getModularInstance(auth);
-}
-
-class Subscription {
-  constructor(auth) {
-    this.auth = auth;
-    this.observer = null;
-    this.addObserver = createSubscribe((observer) => this.observer = observer);
-  }
-  get next() {
-    _assert(this.observer, this.auth, "internal-error");
-    return this.observer.next.bind(this.observer);
-  }
-}
-var externalJSProvider = {
-  async loadJS() {
-    throw new Error("Unable to load external scripts");
-  },
-  recaptchaV2Script: "",
-  recaptchaEnterpriseScript: "",
-  gapiScript: ""
-};
-function _setExternalJSProvider(p2) {
-  externalJSProvider = p2;
-}
-function _loadJS(url) {
-  return externalJSProvider.loadJS(url);
-}
-function _recaptchaEnterpriseScriptUrl() {
-  return externalJSProvider.recaptchaEnterpriseScript;
-}
-function _gapiScriptUrl() {
-  return externalJSProvider.gapiScript;
-}
-function _generateCallbackName(prefix) {
-  return `__${prefix}${Math.floor(Math.random() * 1e6)}`;
-}
-class MockGreCAPTCHATopLevel {
-  constructor() {
-    this.enterprise = new MockGreCAPTCHA;
-  }
-  ready(callback) {
-    callback();
-  }
-  execute(_siteKey, _options) {
-    return Promise.resolve("token");
-  }
-  render(_container, _parameters) {
-    return "";
-  }
-}
-
-class MockGreCAPTCHA {
-  ready(callback) {
-    callback();
-  }
-  execute(_siteKey, _options) {
-    return Promise.resolve("token");
-  }
-  render(_container, _parameters) {
-    return "";
-  }
-}
-var RECAPTCHA_ENTERPRISE_VERIFIER_TYPE = "recaptcha-enterprise";
-var FAKE_TOKEN = "NO_RECAPTCHA";
-var RECAPTCHA_ENTERPRISE_ONLOAD_CALLBACK_NAME = "onFirebaseAuthREInstanceReady";
-
-class RecaptchaEnterpriseVerifier {
-  constructor(authExtern) {
-    this.type = RECAPTCHA_ENTERPRISE_VERIFIER_TYPE;
-    this.auth = _castAuth(authExtern);
-  }
-  async verify(action = "verify", forceRefresh = false) {
-    async function retrieveSiteKey(auth) {
-      if (!forceRefresh) {
-        if (auth.tenantId == null && auth._agentRecaptchaConfig != null) {
-          return auth._agentRecaptchaConfig.siteKey;
-        }
-        if (auth.tenantId != null && auth._tenantRecaptchaConfigs[auth.tenantId] !== undefined) {
-          return auth._tenantRecaptchaConfigs[auth.tenantId].siteKey;
-        }
-      }
-      return new Promise(async (resolve, reject) => {
-        getRecaptchaConfig(auth, {
-          clientType: "CLIENT_TYPE_WEB",
-          version: "RECAPTCHA_ENTERPRISE"
-        }).then((response) => {
-          if (response.recaptchaKey === undefined) {
-            reject(new Error("recaptcha Enterprise site key undefined"));
-          } else {
-            const config = new RecaptchaConfig(response);
-            if (auth.tenantId == null) {
-              auth._agentRecaptchaConfig = config;
-            } else {
-              auth._tenantRecaptchaConfigs[auth.tenantId] = config;
-            }
-            return resolve(config.siteKey);
-          }
-        }).catch((error) => {
-          reject(error);
-        });
-      });
-    }
-    function retrieveRecaptchaToken(siteKey, resolve, reject) {
-      const grecaptcha = window.grecaptcha;
-      if (isEnterprise(grecaptcha)) {
-        grecaptcha.enterprise.ready(() => {
-          grecaptcha.enterprise.execute(siteKey, { action }).then((token) => {
-            resolve(token);
-          }).catch(() => {
-            resolve(FAKE_TOKEN);
-          });
-        });
-      } else {
-        reject(Error("No reCAPTCHA enterprise script loaded."));
-      }
-    }
-    if (this.auth.settings.appVerificationDisabledForTesting) {
-      const mockRecaptcha = new MockGreCAPTCHATopLevel;
-      return mockRecaptcha.execute("siteKey", { action: "verify" });
-    }
-    return new Promise((resolve, reject) => {
-      retrieveSiteKey(this.auth).then(async (siteKey) => {
-        if (!forceRefresh && isEnterprise(window.grecaptcha) && RecaptchaEnterpriseVerifier.scriptInjectionDeferred) {
-          await RecaptchaEnterpriseVerifier.scriptInjectionDeferred.promise;
-          retrieveRecaptchaToken(siteKey, resolve, reject);
-        } else {
-          if (typeof window === "undefined") {
-            reject(new Error("RecaptchaVerifier is only supported in browser"));
-            return;
-          }
-          let url = _recaptchaEnterpriseScriptUrl();
-          if (url.length !== 0) {
-            url += siteKey + `&onload=${RECAPTCHA_ENTERPRISE_ONLOAD_CALLBACK_NAME}`;
-          }
-          RecaptchaEnterpriseVerifier.scriptInjectionDeferred = new Deferred;
-          window[RECAPTCHA_ENTERPRISE_ONLOAD_CALLBACK_NAME] = () => {
-            RecaptchaEnterpriseVerifier.scriptInjectionDeferred?.resolve();
-          };
-          _loadJS(url).then(() => RecaptchaEnterpriseVerifier.scriptInjectionDeferred?.promise).then(() => {
-            retrieveRecaptchaToken(siteKey, resolve, reject);
-          }).catch((error) => {
-            reject(error);
-          });
-        }
-      }).catch((error) => {
-        reject(error);
-      });
-    });
-  }
-}
-RecaptchaEnterpriseVerifier.scriptInjectionDeferred = null;
-async function injectRecaptchaFields(auth, request, action, isCaptchaResp = false, isFakeToken = false) {
-  const verifier = new RecaptchaEnterpriseVerifier(auth);
-  let captchaResponse;
-  if (isFakeToken) {
-    captchaResponse = FAKE_TOKEN;
-  } else {
-    try {
-      captchaResponse = await verifier.verify(action);
-    } catch (error) {
-      captchaResponse = await verifier.verify(action, true);
-    }
-  }
-  const newRequest = { ...request };
-  if (action === "mfaSmsEnrollment" || action === "mfaSmsSignIn") {
-    if ("phoneEnrollmentInfo" in newRequest) {
-      const phoneNumber = newRequest.phoneEnrollmentInfo.phoneNumber;
-      const recaptchaToken = newRequest.phoneEnrollmentInfo.recaptchaToken;
-      Object.assign(newRequest, {
-        phoneEnrollmentInfo: {
-          phoneNumber,
-          recaptchaToken,
-          captchaResponse,
-          clientType: "CLIENT_TYPE_WEB",
-          recaptchaVersion: "RECAPTCHA_ENTERPRISE"
-        }
-      });
-    } else if ("phoneSignInInfo" in newRequest) {
-      const recaptchaToken = newRequest.phoneSignInInfo.recaptchaToken;
-      Object.assign(newRequest, {
-        phoneSignInInfo: {
-          recaptchaToken,
-          captchaResponse,
-          clientType: "CLIENT_TYPE_WEB",
-          recaptchaVersion: "RECAPTCHA_ENTERPRISE"
-        }
-      });
-    }
-    return newRequest;
-  }
-  if (!isCaptchaResp) {
-    Object.assign(newRequest, { captchaResponse });
-  } else {
-    Object.assign(newRequest, { captchaResp: captchaResponse });
-  }
-  Object.assign(newRequest, { clientType: "CLIENT_TYPE_WEB" });
-  Object.assign(newRequest, {
-    recaptchaVersion: "RECAPTCHA_ENTERPRISE"
-  });
-  return newRequest;
-}
-async function handleRecaptchaFlow(authInstance, request, actionName, actionMethod, recaptchaAuthProvider) {
-  if (recaptchaAuthProvider === "EMAIL_PASSWORD_PROVIDER") {
-    if (authInstance._getRecaptchaConfig()?.isProviderEnabled("EMAIL_PASSWORD_PROVIDER")) {
-      const requestWithRecaptcha = await injectRecaptchaFields(authInstance, request, actionName, actionName === "getOobCode");
-      return actionMethod(authInstance, requestWithRecaptcha);
-    } else {
-      return actionMethod(authInstance, request).catch(async (error) => {
-        if (error.code === `auth/${"missing-recaptcha-token"}`) {
-          console.log(`${actionName} is protected by reCAPTCHA Enterprise for this project. Automatically triggering the reCAPTCHA flow and restarting the flow.`);
-          const requestWithRecaptcha = await injectRecaptchaFields(authInstance, request, actionName, actionName === "getOobCode");
-          return actionMethod(authInstance, requestWithRecaptcha);
-        } else {
-          return Promise.reject(error);
-        }
-      });
-    }
-  } else if (recaptchaAuthProvider === "PHONE_PROVIDER") {
-    if (authInstance._getRecaptchaConfig()?.isProviderEnabled("PHONE_PROVIDER")) {
-      const requestWithRecaptcha = await injectRecaptchaFields(authInstance, request, actionName);
-      return actionMethod(authInstance, requestWithRecaptcha).catch(async (error) => {
-        if (authInstance._getRecaptchaConfig()?.getProviderEnforcementState("PHONE_PROVIDER") === "AUDIT") {
-          if (error.code === `auth/${"missing-recaptcha-token"}` || error.code === `auth/${"invalid-app-credential"}`) {
-            console.log(`Failed to verify with reCAPTCHA Enterprise. Automatically triggering the reCAPTCHA v2 flow to complete the ${actionName} flow.`);
-            const requestWithRecaptchaFields = await injectRecaptchaFields(authInstance, request, actionName, false, true);
-            return actionMethod(authInstance, requestWithRecaptchaFields);
-          }
-        }
-        return Promise.reject(error);
-      });
-    } else {
-      const requestWithRecaptchaFields = await injectRecaptchaFields(authInstance, request, actionName, false, true);
-      return actionMethod(authInstance, requestWithRecaptchaFields);
-    }
-  } else {
-    return Promise.reject(recaptchaAuthProvider + " provider is not supported.");
-  }
-}
-async function _initializeRecaptchaConfig(auth) {
-  const authInternal = _castAuth(auth);
-  const response = await getRecaptchaConfig(authInternal, {
-    clientType: "CLIENT_TYPE_WEB",
-    version: "RECAPTCHA_ENTERPRISE"
-  });
-  const config = new RecaptchaConfig(response);
-  if (authInternal.tenantId == null) {
-    authInternal._agentRecaptchaConfig = config;
-  } else {
-    authInternal._tenantRecaptchaConfigs[authInternal.tenantId] = config;
-  }
-  if (config.isAnyProviderEnabled()) {
-    const verifier = new RecaptchaEnterpriseVerifier(authInternal);
-    verifier.verify().catch(() => {});
-  }
-}
-function initializeAuth(app, deps) {
-  const provider = _getProvider(app, "auth");
-  if (provider.isInitialized()) {
-    const auth2 = provider.getImmediate();
-    const initialOptions = provider.getOptions();
-    if (deepEqual(initialOptions, deps ?? {})) {
-      return auth2;
-    } else {
-      _fail(auth2, "already-initialized");
-    }
-  }
-  const auth = provider.initialize({ options: deps });
-  return auth;
-}
-function _initializeAuthInstance(auth, deps) {
-  const persistence = deps?.persistence || [];
-  const hierarchy = (Array.isArray(persistence) ? persistence : [persistence]).map(_getInstance);
-  if (deps?.errorMap) {
-    auth._updateErrorMap(deps.errorMap);
-  }
-  auth._initializeWithPersistence(hierarchy, deps?.popupRedirectResolver);
-}
-function connectAuthEmulator(auth, url, options) {
-  const authInternal = _castAuth(auth);
-  _assert(/^https?:\/\//.test(url), authInternal, "invalid-emulator-scheme");
-  const disableWarnings = !!options?.disableWarnings;
-  const protocol = extractProtocol(url);
-  const { host, port } = extractHostAndPort(url);
-  const portStr = port === null ? "" : `:${port}`;
-  const emulator = { url: `${protocol}//${host}${portStr}/` };
-  const emulatorConfig = Object.freeze({
-    host,
-    port,
-    protocol: protocol.replace(":", ""),
-    options: Object.freeze({ disableWarnings })
-  });
-  if (!authInternal._canInitEmulator) {
-    _assert(authInternal.config.emulator && authInternal.emulatorConfig, authInternal, "emulator-config-failed");
-    _assert(deepEqual(emulator, authInternal.config.emulator) && deepEqual(emulatorConfig, authInternal.emulatorConfig), authInternal, "emulator-config-failed");
-    return;
-  }
-  authInternal.config.emulator = emulator;
-  authInternal.emulatorConfig = emulatorConfig;
-  authInternal.settings.appVerificationDisabledForTesting = true;
-  if (isCloudWorkstation(host)) {
-    pingServer(`${protocol}//${host}${portStr}`);
-  } else if (!disableWarnings) {
-    emitEmulatorWarning();
-  }
-}
-function extractProtocol(url) {
-  const protocolEnd = url.indexOf(":");
-  return protocolEnd < 0 ? "" : url.substr(0, protocolEnd + 1);
-}
-function extractHostAndPort(url) {
-  const protocol = extractProtocol(url);
-  const authority = /(\/\/)?([^?#/]+)/.exec(url.substr(protocol.length));
-  if (!authority) {
-    return { host: "", port: null };
-  }
-  const hostAndPort = authority[2].split("@").pop() || "";
-  const bracketedIPv6 = /^(\[[^\]]+\])(:|$)/.exec(hostAndPort);
-  if (bracketedIPv6) {
-    const host = bracketedIPv6[1];
-    return { host, port: parsePort(hostAndPort.substr(host.length + 1)) };
-  } else {
-    const [host, port] = hostAndPort.split(":");
-    return { host, port: parsePort(port) };
-  }
-}
-function parsePort(portStr) {
-  if (!portStr) {
-    return null;
-  }
-  const port = Number(portStr);
-  if (isNaN(port)) {
-    return null;
-  }
-  return port;
-}
-function emitEmulatorWarning() {
-  function attachBanner() {
-    const el = document.createElement("p");
-    const sty = el.style;
-    el.innerText = "Running in emulator mode. Do not use with production credentials.";
-    sty.position = "fixed";
-    sty.width = "100%";
-    sty.backgroundColor = "#ffffff";
-    sty.border = ".1em solid #000000";
-    sty.color = "#b50000";
-    sty.bottom = "0px";
-    sty.left = "0px";
-    sty.margin = "0px";
-    sty.zIndex = "10000";
-    sty.textAlign = "center";
-    el.classList.add("firebase-emulator-warning");
-    document.body.appendChild(el);
-  }
-  if (typeof console !== "undefined" && typeof console.info === "function") {
-    console.info("WARNING: You are using the Auth Emulator," + " which is intended for local testing only.  Do not use with" + " production credentials.");
-  }
-  if (typeof window !== "undefined" && typeof document !== "undefined") {
-    if (document.readyState === "loading") {
-      window.addEventListener("DOMContentLoaded", attachBanner);
-    } else {
-      attachBanner();
-    }
-  }
-}
-
-class AuthCredential {
-  constructor(providerId, signInMethod) {
-    this.providerId = providerId;
-    this.signInMethod = signInMethod;
-  }
-  toJSON() {
-    return debugFail("not implemented");
-  }
-  _getIdTokenResponse(_auth) {
-    return debugFail("not implemented");
-  }
-  _linkToIdToken(_auth, _idToken) {
-    return debugFail("not implemented");
-  }
-  _getReauthenticationResolver(_auth) {
-    return debugFail("not implemented");
-  }
-}
-async function linkEmailPassword(auth, request) {
-  return _performApiRequest(auth, "POST", "/v1/accounts:signUp", request);
-}
-async function signInWithPassword(auth, request) {
-  return _performSignInRequest(auth, "POST", "/v1/accounts:signInWithPassword", _addTidIfNecessary(auth, request));
-}
-async function signInWithEmailLink$1(auth, request) {
-  return _performSignInRequest(auth, "POST", "/v1/accounts:signInWithEmailLink", _addTidIfNecessary(auth, request));
-}
-async function signInWithEmailLinkForLinking(auth, request) {
-  return _performSignInRequest(auth, "POST", "/v1/accounts:signInWithEmailLink", _addTidIfNecessary(auth, request));
-}
-
-class EmailAuthCredential extends AuthCredential {
-  constructor(_email, _password, signInMethod, _tenantId = null) {
-    super("password", signInMethod);
-    this._email = _email;
-    this._password = _password;
-    this._tenantId = _tenantId;
-  }
-  static _fromEmailAndPassword(email, password) {
-    return new EmailAuthCredential(email, password, "password");
-  }
-  static _fromEmailAndCode(email, oobCode, tenantId = null) {
-    return new EmailAuthCredential(email, oobCode, "emailLink", tenantId);
-  }
-  toJSON() {
-    return {
-      email: this._email,
-      password: this._password,
-      signInMethod: this.signInMethod,
-      tenantId: this._tenantId
-    };
-  }
-  static fromJSON(json) {
-    const obj = typeof json === "string" ? JSON.parse(json) : json;
-    if (obj?.email && obj?.password) {
-      if (obj.signInMethod === "password") {
-        return this._fromEmailAndPassword(obj.email, obj.password);
-      } else if (obj.signInMethod === "emailLink") {
-        return this._fromEmailAndCode(obj.email, obj.password, obj.tenantId);
-      }
-    }
-    return null;
-  }
-  async _getIdTokenResponse(auth) {
-    switch (this.signInMethod) {
-      case "password":
-        const request = {
-          returnSecureToken: true,
-          email: this._email,
-          password: this._password,
-          clientType: "CLIENT_TYPE_WEB"
-        };
-        return handleRecaptchaFlow(auth, request, "signInWithPassword", signInWithPassword, "EMAIL_PASSWORD_PROVIDER");
-      case "emailLink":
-        return signInWithEmailLink$1(auth, {
-          email: this._email,
-          oobCode: this._password
-        });
-      default:
-        _fail(auth, "internal-error");
-    }
-  }
-  async _linkToIdToken(auth, idToken) {
-    switch (this.signInMethod) {
-      case "password":
-        const request = {
-          idToken,
-          returnSecureToken: true,
-          email: this._email,
-          password: this._password,
-          clientType: "CLIENT_TYPE_WEB"
-        };
-        return handleRecaptchaFlow(auth, request, "signUpPassword", linkEmailPassword, "EMAIL_PASSWORD_PROVIDER");
-      case "emailLink":
-        return signInWithEmailLinkForLinking(auth, {
-          idToken,
-          email: this._email,
-          oobCode: this._password
-        });
-      default:
-        _fail(auth, "internal-error");
-    }
-  }
-  _getReauthenticationResolver(auth) {
-    return this._getIdTokenResponse(auth);
-  }
-}
-async function signInWithIdp(auth, request) {
-  return _performSignInRequest(auth, "POST", "/v1/accounts:signInWithIdp", _addTidIfNecessary(auth, request));
-}
-var IDP_REQUEST_URI$1 = "http://localhost";
-
-class OAuthCredential extends AuthCredential {
-  constructor() {
-    super(...arguments);
-    this.pendingToken = null;
-  }
-  static _fromParams(params) {
-    const cred = new OAuthCredential(params.providerId, params.signInMethod);
-    if (params.idToken || params.accessToken) {
-      if (params.idToken) {
-        cred.idToken = params.idToken;
-      }
-      if (params.accessToken) {
-        cred.accessToken = params.accessToken;
-      }
-      if (params.nonce && !params.pendingToken) {
-        cred.nonce = params.nonce;
-      }
-      if (params.pendingToken) {
-        cred.pendingToken = params.pendingToken;
-      }
-    } else if (params.oauthToken && params.oauthTokenSecret) {
-      cred.accessToken = params.oauthToken;
-      cred.secret = params.oauthTokenSecret;
-    } else {
-      _fail("argument-error");
-    }
-    return cred;
-  }
-  toJSON() {
-    return {
-      idToken: this.idToken,
-      accessToken: this.accessToken,
-      secret: this.secret,
-      nonce: this.nonce,
-      pendingToken: this.pendingToken,
-      providerId: this.providerId,
-      signInMethod: this.signInMethod
-    };
-  }
-  static fromJSON(json) {
-    const obj = typeof json === "string" ? JSON.parse(json) : json;
-    const { providerId, signInMethod, ...rest } = obj;
-    if (!providerId || !signInMethod) {
-      return null;
-    }
-    const cred = new OAuthCredential(providerId, signInMethod);
-    cred.idToken = rest.idToken || undefined;
-    cred.accessToken = rest.accessToken || undefined;
-    cred.secret = rest.secret;
-    cred.nonce = rest.nonce;
-    cred.pendingToken = rest.pendingToken || null;
-    return cred;
-  }
-  _getIdTokenResponse(auth) {
-    const request = this.buildRequest();
-    return signInWithIdp(auth, request);
-  }
-  _linkToIdToken(auth, idToken) {
-    const request = this.buildRequest();
-    request.idToken = idToken;
-    return signInWithIdp(auth, request);
-  }
-  _getReauthenticationResolver(auth) {
-    const request = this.buildRequest();
-    request.autoCreate = false;
-    return signInWithIdp(auth, request);
-  }
-  buildRequest() {
-    const request = {
-      requestUri: IDP_REQUEST_URI$1,
-      returnSecureToken: true
-    };
-    if (this.pendingToken) {
-      request.pendingToken = this.pendingToken;
-    } else {
-      const postBody = {};
-      if (this.idToken) {
-        postBody["id_token"] = this.idToken;
-      }
-      if (this.accessToken) {
-        postBody["access_token"] = this.accessToken;
-      }
-      if (this.secret) {
-        postBody["oauth_token_secret"] = this.secret;
-      }
-      postBody["providerId"] = this.providerId;
-      if (this.nonce && !this.pendingToken) {
-        postBody["nonce"] = this.nonce;
-      }
-      request.postBody = querystring(postBody);
-    }
-    return request;
-  }
-}
-async function sendPhoneVerificationCode(auth, request) {
-  return _performApiRequest(auth, "POST", "/v1/accounts:sendVerificationCode", _addTidIfNecessary(auth, request));
-}
-async function signInWithPhoneNumber$1(auth, request) {
-  return _performSignInRequest(auth, "POST", "/v1/accounts:signInWithPhoneNumber", _addTidIfNecessary(auth, request));
-}
-async function linkWithPhoneNumber$1(auth, request) {
-  const response = await _performSignInRequest(auth, "POST", "/v1/accounts:signInWithPhoneNumber", _addTidIfNecessary(auth, request));
-  if (response.temporaryProof) {
-    throw _makeTaggedError(auth, "account-exists-with-different-credential", response);
-  }
-  return response;
-}
-var VERIFY_PHONE_NUMBER_FOR_EXISTING_ERROR_MAP_ = {
-  ["USER_NOT_FOUND"]: "user-not-found"
-};
-async function verifyPhoneNumberForExisting(auth, request) {
-  const apiRequest = {
-    ...request,
-    operation: "REAUTH"
-  };
-  return _performSignInRequest(auth, "POST", "/v1/accounts:signInWithPhoneNumber", _addTidIfNecessary(auth, apiRequest), VERIFY_PHONE_NUMBER_FOR_EXISTING_ERROR_MAP_);
-}
-
-class PhoneAuthCredential extends AuthCredential {
-  constructor(params) {
-    super("phone", "phone");
-    this.params = params;
-  }
-  static _fromVerification(verificationId, verificationCode) {
-    return new PhoneAuthCredential({ verificationId, verificationCode });
-  }
-  static _fromTokenResponse(phoneNumber, temporaryProof) {
-    return new PhoneAuthCredential({ phoneNumber, temporaryProof });
-  }
-  _getIdTokenResponse(auth) {
-    return signInWithPhoneNumber$1(auth, this._makeVerificationRequest());
-  }
-  _linkToIdToken(auth, idToken) {
-    return linkWithPhoneNumber$1(auth, {
-      idToken,
-      ...this._makeVerificationRequest()
-    });
-  }
-  _getReauthenticationResolver(auth) {
-    return verifyPhoneNumberForExisting(auth, this._makeVerificationRequest());
-  }
-  _makeVerificationRequest() {
-    const { temporaryProof, phoneNumber, verificationId, verificationCode } = this.params;
-    if (temporaryProof && phoneNumber) {
-      return { temporaryProof, phoneNumber };
-    }
-    return {
-      sessionInfo: verificationId,
-      code: verificationCode
-    };
-  }
-  toJSON() {
-    const obj = {
-      providerId: this.providerId
-    };
-    if (this.params.phoneNumber) {
-      obj.phoneNumber = this.params.phoneNumber;
-    }
-    if (this.params.temporaryProof) {
-      obj.temporaryProof = this.params.temporaryProof;
-    }
-    if (this.params.verificationCode) {
-      obj.verificationCode = this.params.verificationCode;
-    }
-    if (this.params.verificationId) {
-      obj.verificationId = this.params.verificationId;
-    }
-    return obj;
-  }
-  static fromJSON(json) {
-    if (typeof json === "string") {
-      json = JSON.parse(json);
-    }
-    const { verificationId, verificationCode, phoneNumber, temporaryProof } = json;
-    if (!verificationCode && !verificationId && !phoneNumber && !temporaryProof) {
-      return null;
-    }
-    return new PhoneAuthCredential({
-      verificationId,
-      verificationCode,
-      phoneNumber,
-      temporaryProof
-    });
-  }
-}
-function parseMode(mode) {
-  switch (mode) {
-    case "recoverEmail":
-      return "RECOVER_EMAIL";
-    case "resetPassword":
-      return "PASSWORD_RESET";
-    case "signIn":
-      return "EMAIL_SIGNIN";
-    case "verifyEmail":
-      return "VERIFY_EMAIL";
-    case "verifyAndChangeEmail":
-      return "VERIFY_AND_CHANGE_EMAIL";
-    case "revertSecondFactorAddition":
-      return "REVERT_SECOND_FACTOR_ADDITION";
-    default:
-      return null;
-  }
-}
-function parseDeepLink(url) {
-  const link = querystringDecode(extractQuerystring(url))["link"];
-  const doubleDeepLink = link ? querystringDecode(extractQuerystring(link))["deep_link_id"] : null;
-  const iOSDeepLink = querystringDecode(extractQuerystring(url))["deep_link_id"];
-  const iOSDoubleDeepLink = iOSDeepLink ? querystringDecode(extractQuerystring(iOSDeepLink))["link"] : null;
-  return iOSDoubleDeepLink || iOSDeepLink || doubleDeepLink || link || url;
-}
-
-class ActionCodeURL {
-  constructor(actionLink) {
-    const searchParams = querystringDecode(extractQuerystring(actionLink));
-    const apiKey = searchParams["apiKey"] ?? null;
-    const code = searchParams["oobCode"] ?? null;
-    const operation = parseMode(searchParams["mode"] ?? null);
-    _assert(apiKey && code && operation, "argument-error");
-    this.apiKey = apiKey;
-    this.operation = operation;
-    this.code = code;
-    this.continueUrl = searchParams["continueUrl"] ?? null;
-    this.languageCode = searchParams["lang"] ?? null;
-    this.tenantId = searchParams["tenantId"] ?? null;
-  }
-  static parseLink(link) {
-    const actionLink = parseDeepLink(link);
-    try {
-      return new ActionCodeURL(actionLink);
-    } catch {
-      return null;
-    }
-  }
-}
-class EmailAuthProvider {
-  constructor() {
-    this.providerId = EmailAuthProvider.PROVIDER_ID;
-  }
-  static credential(email, password) {
-    return EmailAuthCredential._fromEmailAndPassword(email, password);
-  }
-  static credentialWithLink(email, emailLink) {
-    const actionCodeUrl = ActionCodeURL.parseLink(emailLink);
-    _assert(actionCodeUrl, "argument-error");
-    return EmailAuthCredential._fromEmailAndCode(email, actionCodeUrl.code, actionCodeUrl.tenantId);
-  }
-}
-EmailAuthProvider.PROVIDER_ID = "password";
-EmailAuthProvider.EMAIL_PASSWORD_SIGN_IN_METHOD = "password";
-EmailAuthProvider.EMAIL_LINK_SIGN_IN_METHOD = "emailLink";
-
-class FederatedAuthProvider {
-  constructor(providerId) {
-    this.providerId = providerId;
-    this.defaultLanguageCode = null;
-    this.customParameters = {};
-  }
-  setDefaultLanguage(languageCode) {
-    this.defaultLanguageCode = languageCode;
-  }
-  setCustomParameters(customOAuthParameters) {
-    this.customParameters = customOAuthParameters;
-    return this;
-  }
-  getCustomParameters() {
-    return this.customParameters;
-  }
-}
-
-class BaseOAuthProvider extends FederatedAuthProvider {
-  constructor() {
-    super(...arguments);
-    this.scopes = [];
-  }
-  addScope(scope) {
-    if (!this.scopes.includes(scope)) {
-      this.scopes.push(scope);
-    }
-    return this;
-  }
-  getScopes() {
-    return [...this.scopes];
-  }
-}
-class FacebookAuthProvider extends BaseOAuthProvider {
-  constructor() {
-    super("facebook.com");
-  }
-  static credential(accessToken) {
-    return OAuthCredential._fromParams({
-      providerId: FacebookAuthProvider.PROVIDER_ID,
-      signInMethod: FacebookAuthProvider.FACEBOOK_SIGN_IN_METHOD,
-      accessToken
-    });
-  }
-  static credentialFromResult(userCredential) {
-    return FacebookAuthProvider.credentialFromTaggedObject(userCredential);
-  }
-  static credentialFromError(error) {
-    return FacebookAuthProvider.credentialFromTaggedObject(error.customData || {});
-  }
-  static credentialFromTaggedObject({ _tokenResponse: tokenResponse }) {
-    if (!tokenResponse || !("oauthAccessToken" in tokenResponse)) {
-      return null;
-    }
-    if (!tokenResponse.oauthAccessToken) {
-      return null;
-    }
-    try {
-      return FacebookAuthProvider.credential(tokenResponse.oauthAccessToken);
-    } catch {
-      return null;
-    }
-  }
-}
-FacebookAuthProvider.FACEBOOK_SIGN_IN_METHOD = "facebook.com";
-FacebookAuthProvider.PROVIDER_ID = "facebook.com";
-
-class GoogleAuthProvider extends BaseOAuthProvider {
-  constructor() {
-    super("google.com");
-    this.addScope("profile");
-  }
-  static credential(idToken, accessToken) {
-    return OAuthCredential._fromParams({
-      providerId: GoogleAuthProvider.PROVIDER_ID,
-      signInMethod: GoogleAuthProvider.GOOGLE_SIGN_IN_METHOD,
-      idToken,
-      accessToken
-    });
-  }
-  static credentialFromResult(userCredential) {
-    return GoogleAuthProvider.credentialFromTaggedObject(userCredential);
-  }
-  static credentialFromError(error) {
-    return GoogleAuthProvider.credentialFromTaggedObject(error.customData || {});
-  }
-  static credentialFromTaggedObject({ _tokenResponse: tokenResponse }) {
-    if (!tokenResponse) {
-      return null;
-    }
-    const { oauthIdToken, oauthAccessToken } = tokenResponse;
-    if (!oauthIdToken && !oauthAccessToken) {
-      return null;
-    }
-    try {
-      return GoogleAuthProvider.credential(oauthIdToken, oauthAccessToken);
-    } catch {
-      return null;
-    }
-  }
-}
-GoogleAuthProvider.GOOGLE_SIGN_IN_METHOD = "google.com";
-GoogleAuthProvider.PROVIDER_ID = "google.com";
-
-class GithubAuthProvider extends BaseOAuthProvider {
-  constructor() {
-    super("github.com");
-  }
-  static credential(accessToken) {
-    return OAuthCredential._fromParams({
-      providerId: GithubAuthProvider.PROVIDER_ID,
-      signInMethod: GithubAuthProvider.GITHUB_SIGN_IN_METHOD,
-      accessToken
-    });
-  }
-  static credentialFromResult(userCredential) {
-    return GithubAuthProvider.credentialFromTaggedObject(userCredential);
-  }
-  static credentialFromError(error) {
-    return GithubAuthProvider.credentialFromTaggedObject(error.customData || {});
-  }
-  static credentialFromTaggedObject({ _tokenResponse: tokenResponse }) {
-    if (!tokenResponse || !("oauthAccessToken" in tokenResponse)) {
-      return null;
-    }
-    if (!tokenResponse.oauthAccessToken) {
-      return null;
-    }
-    try {
-      return GithubAuthProvider.credential(tokenResponse.oauthAccessToken);
-    } catch {
-      return null;
-    }
-  }
-}
-GithubAuthProvider.GITHUB_SIGN_IN_METHOD = "github.com";
-GithubAuthProvider.PROVIDER_ID = "github.com";
-class TwitterAuthProvider extends BaseOAuthProvider {
-  constructor() {
-    super("twitter.com");
-  }
-  static credential(token, secret) {
-    return OAuthCredential._fromParams({
-      providerId: TwitterAuthProvider.PROVIDER_ID,
-      signInMethod: TwitterAuthProvider.TWITTER_SIGN_IN_METHOD,
-      oauthToken: token,
-      oauthTokenSecret: secret
-    });
-  }
-  static credentialFromResult(userCredential) {
-    return TwitterAuthProvider.credentialFromTaggedObject(userCredential);
-  }
-  static credentialFromError(error) {
-    return TwitterAuthProvider.credentialFromTaggedObject(error.customData || {});
-  }
-  static credentialFromTaggedObject({ _tokenResponse: tokenResponse }) {
-    if (!tokenResponse) {
-      return null;
-    }
-    const { oauthAccessToken, oauthTokenSecret } = tokenResponse;
-    if (!oauthAccessToken || !oauthTokenSecret) {
-      return null;
-    }
-    try {
-      return TwitterAuthProvider.credential(oauthAccessToken, oauthTokenSecret);
-    } catch {
-      return null;
-    }
-  }
-}
-TwitterAuthProvider.TWITTER_SIGN_IN_METHOD = "twitter.com";
-TwitterAuthProvider.PROVIDER_ID = "twitter.com";
-class UserCredentialImpl {
-  constructor(params) {
-    this.user = params.user;
-    this.providerId = params.providerId;
-    this._tokenResponse = params._tokenResponse;
-    this.operationType = params.operationType;
-  }
-  static async _fromIdTokenResponse(auth, operationType, idTokenResponse, isAnonymous = false) {
-    const user = await UserImpl._fromIdTokenResponse(auth, idTokenResponse, isAnonymous);
-    const providerId = providerIdForResponse(idTokenResponse);
-    const userCred = new UserCredentialImpl({
-      user,
-      providerId,
-      _tokenResponse: idTokenResponse,
-      operationType
-    });
-    return userCred;
-  }
-  static async _forOperation(user, operationType, response) {
-    await user._updateTokensIfNecessary(response, true);
-    const providerId = providerIdForResponse(response);
-    return new UserCredentialImpl({
-      user,
-      providerId,
-      _tokenResponse: response,
-      operationType
-    });
-  }
-}
-function providerIdForResponse(response) {
-  if (response.providerId) {
-    return response.providerId;
-  }
-  if ("phoneNumber" in response) {
-    return "phone";
-  }
-  return null;
-}
-class MultiFactorError extends FirebaseError {
-  constructor(auth, error, operationType, user) {
-    super(error.code, error.message);
-    this.operationType = operationType;
-    this.user = user;
-    Object.setPrototypeOf(this, MultiFactorError.prototype);
-    this.customData = {
-      appName: auth.name,
-      tenantId: auth.tenantId ?? undefined,
-      _serverResponse: error.customData._serverResponse,
-      operationType
-    };
-  }
-  static _fromErrorAndOperation(auth, error, operationType, user) {
-    return new MultiFactorError(auth, error, operationType, user);
-  }
-}
-function _processCredentialSavingMfaContextIfNecessary(auth, operationType, credential, user) {
-  const idTokenProvider = operationType === "reauthenticate" ? credential._getReauthenticationResolver(auth) : credential._getIdTokenResponse(auth);
-  return idTokenProvider.catch((error) => {
-    if (error.code === `auth/${"multi-factor-auth-required"}`) {
-      throw MultiFactorError._fromErrorAndOperation(auth, error, operationType, user);
-    }
-    throw error;
-  });
-}
-async function _link$1(user, credential, bypassAuthState = false) {
-  const response = await _logoutIfInvalidated(user, credential._linkToIdToken(user.auth, await user.getIdToken()), bypassAuthState);
-  return UserCredentialImpl._forOperation(user, "link", response);
-}
-async function _reauthenticate(user, credential, bypassAuthState = false) {
-  const { auth } = user;
-  if (_isFirebaseServerApp(auth.app)) {
-    return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(auth));
-  }
-  const operationType = "reauthenticate";
-  try {
-    const response = await _logoutIfInvalidated(user, _processCredentialSavingMfaContextIfNecessary(auth, operationType, credential, user), bypassAuthState);
-    _assert(response.idToken, auth, "internal-error");
-    const parsed = _parseToken(response.idToken);
-    _assert(parsed, auth, "internal-error");
-    const { sub: localId } = parsed;
-    _assert(user.uid === localId, auth, "user-mismatch");
-    return UserCredentialImpl._forOperation(user, operationType, response);
-  } catch (e2) {
-    if (e2?.code === `auth/${"user-not-found"}`) {
-      _fail(auth, "user-mismatch");
-    }
-    throw e2;
-  }
-}
-async function _signInWithCredential(auth, credential, bypassAuthState = false) {
-  if (_isFirebaseServerApp(auth.app)) {
-    return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(auth));
-  }
-  const operationType = "signIn";
-  const response = await _processCredentialSavingMfaContextIfNecessary(auth, operationType, credential);
-  const userCredential = await UserCredentialImpl._fromIdTokenResponse(auth, operationType, response);
-  if (!bypassAuthState) {
-    await auth._updateCurrentUser(userCredential.user);
-  }
-  return userCredential;
-}
-function onIdTokenChanged(auth, nextOrObserver, error, completed) {
-  return getModularInstance(auth).onIdTokenChanged(nextOrObserver, error, completed);
-}
-function beforeAuthStateChanged(auth, callback, onAbort) {
-  return getModularInstance(auth).beforeAuthStateChanged(callback, onAbort);
-}
-function onAuthStateChanged(auth, nextOrObserver, error, completed) {
-  return getModularInstance(auth).onAuthStateChanged(nextOrObserver, error, completed);
-}
-function signOut(auth) {
-  return getModularInstance(auth).signOut();
-}
-function startEnrollPhoneMfa(auth, request) {
-  return _performApiRequest(auth, "POST", "/v2/accounts/mfaEnrollment:start", _addTidIfNecessary(auth, request));
-}
-function finalizeEnrollPhoneMfa(auth, request) {
-  return _performApiRequest(auth, "POST", "/v2/accounts/mfaEnrollment:finalize", _addTidIfNecessary(auth, request));
-}
-function startEnrollTotpMfa(auth, request) {
-  return _performApiRequest(auth, "POST", "/v2/accounts/mfaEnrollment:start", _addTidIfNecessary(auth, request));
-}
-function finalizeEnrollTotpMfa(auth, request) {
-  return _performApiRequest(auth, "POST", "/v2/accounts/mfaEnrollment:finalize", _addTidIfNecessary(auth, request));
-}
-var multiFactorUserCache = new WeakMap;
-var STORAGE_AVAILABLE_KEY = "__sak";
-
-class BrowserPersistenceClass {
-  constructor(storageRetriever, type) {
-    this.storageRetriever = storageRetriever;
-    this.type = type;
-  }
-  _isAvailable() {
-    try {
-      if (!this.storage) {
-        return Promise.resolve(false);
-      }
-      this.storage.setItem(STORAGE_AVAILABLE_KEY, "1");
-      this.storage.removeItem(STORAGE_AVAILABLE_KEY);
-      return Promise.resolve(true);
-    } catch {
-      return Promise.resolve(false);
-    }
-  }
-  _set(key, value) {
-    this.storage.setItem(key, JSON.stringify(value));
-    return Promise.resolve();
-  }
-  _get(key) {
-    const json = this.storage.getItem(key);
-    return Promise.resolve(json ? JSON.parse(json) : null);
-  }
-  _remove(key) {
-    this.storage.removeItem(key);
-    return Promise.resolve();
-  }
-  get storage() {
-    return this.storageRetriever();
-  }
-}
-var _POLLING_INTERVAL_MS$1 = 1000;
-var IE10_LOCAL_STORAGE_SYNC_DELAY = 10;
-
-class BrowserLocalPersistence extends BrowserPersistenceClass {
-  constructor() {
-    super(() => window.localStorage, "LOCAL");
-    this.boundEventHandler = (event, poll) => this.onStorageEvent(event, poll);
-    this.listeners = {};
-    this.localCache = {};
-    this.pollTimer = null;
-    this.fallbackToPolling = _isMobileBrowser();
-    this._shouldAllowMigration = true;
-  }
-  forAllChangedKeys(cb) {
-    for (const key of Object.keys(this.listeners)) {
-      const newValue = this.storage.getItem(key);
-      const oldValue = this.localCache[key];
-      if (newValue !== oldValue) {
-        cb(key, oldValue, newValue);
-      }
-    }
-  }
-  onStorageEvent(event, poll = false) {
-    if (!event.key) {
-      this.forAllChangedKeys((key2, _oldValue, newValue) => {
-        this.notifyListeners(key2, newValue);
-      });
-      return;
-    }
-    const key = event.key;
-    if (poll) {
-      this.detachListener();
-    } else {
-      this.stopPolling();
-    }
-    const triggerListeners = () => {
-      const storedValue2 = this.storage.getItem(key);
-      if (!poll && this.localCache[key] === storedValue2) {
-        return;
-      }
-      this.notifyListeners(key, storedValue2);
-    };
-    const storedValue = this.storage.getItem(key);
-    if (_isIE10() && storedValue !== event.newValue && event.newValue !== event.oldValue) {
-      setTimeout(triggerListeners, IE10_LOCAL_STORAGE_SYNC_DELAY);
-    } else {
-      triggerListeners();
-    }
-  }
-  notifyListeners(key, value) {
-    this.localCache[key] = value;
-    const listeners = this.listeners[key];
-    if (listeners) {
-      for (const listener of Array.from(listeners)) {
-        listener(value ? JSON.parse(value) : value);
-      }
-    }
-  }
-  startPolling() {
-    this.stopPolling();
-    this.pollTimer = setInterval(() => {
-      this.forAllChangedKeys((key, oldValue, newValue) => {
-        this.onStorageEvent(new StorageEvent("storage", {
-          key,
-          oldValue,
-          newValue
-        }), true);
-      });
-    }, _POLLING_INTERVAL_MS$1);
-  }
-  stopPolling() {
-    if (this.pollTimer) {
-      clearInterval(this.pollTimer);
-      this.pollTimer = null;
-    }
-  }
-  attachListener() {
-    window.addEventListener("storage", this.boundEventHandler);
-  }
-  detachListener() {
-    window.removeEventListener("storage", this.boundEventHandler);
-  }
-  _addListener(key, listener) {
-    if (Object.keys(this.listeners).length === 0) {
-      if (this.fallbackToPolling) {
-        this.startPolling();
-      } else {
-        this.attachListener();
-      }
-    }
-    if (!this.listeners[key]) {
-      this.listeners[key] = new Set;
-      this.localCache[key] = this.storage.getItem(key);
-    }
-    this.listeners[key].add(listener);
-  }
-  _removeListener(key, listener) {
-    if (this.listeners[key]) {
-      this.listeners[key].delete(listener);
-      if (this.listeners[key].size === 0) {
-        delete this.listeners[key];
-      }
-    }
-    if (Object.keys(this.listeners).length === 0) {
-      this.detachListener();
-      this.stopPolling();
-    }
-  }
-  async _set(key, value) {
-    await super._set(key, value);
-    this.localCache[key] = JSON.stringify(value);
-  }
-  async _get(key) {
-    const value = await super._get(key);
-    this.localCache[key] = JSON.stringify(value);
-    return value;
-  }
-  async _remove(key) {
-    await super._remove(key);
-    delete this.localCache[key];
-  }
-}
-BrowserLocalPersistence.type = "LOCAL";
-var browserLocalPersistence = BrowserLocalPersistence;
-var POLLING_INTERVAL_MS = 1000;
-function getDocumentCookie(name2) {
-  const escapedName = name2.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
-  const matcher = RegExp(`${escapedName}=([^;]+)`);
-  return document.cookie.match(matcher)?.[1] ?? null;
-}
-function getCookieName(key) {
-  const isDevMode = window.location.protocol === "http:";
-  return `${isDevMode ? "__dev_" : "__HOST-"}FIREBASE_${key.split(":")[3]}`;
-}
-
-class CookiePersistence {
-  constructor() {
-    this.type = "COOKIE";
-    this.listenerUnsubscribes = new Map;
-  }
-  _getFinalTarget(originalUrl) {
-    if (typeof window === undefined) {
-      return originalUrl;
-    }
-    const url = new URL(`${window.location.origin}/__cookies__`);
-    url.searchParams.set("finalTarget", originalUrl);
-    return url;
-  }
-  async _isAvailable() {
-    if (typeof isSecureContext === "boolean" && !isSecureContext) {
-      return false;
-    }
-    if (typeof navigator === "undefined" || typeof document === "undefined") {
-      return false;
-    }
-    return navigator.cookieEnabled ?? true;
-  }
-  async _set(_key, _value) {
-    return;
-  }
-  async _get(key) {
-    if (!this._isAvailable()) {
-      return null;
-    }
-    const name2 = getCookieName(key);
-    if (window.cookieStore) {
-      const cookie = await window.cookieStore.get(name2);
-      return cookie?.value;
-    }
-    return getDocumentCookie(name2);
-  }
-  async _remove(key) {
-    if (!this._isAvailable()) {
-      return;
-    }
-    const existingValue = await this._get(key);
-    if (!existingValue) {
-      return;
-    }
-    const name2 = getCookieName(key);
-    document.cookie = `${name2}=;Max-Age=34560000;Partitioned;Secure;SameSite=Strict;Path=/;Priority=High`;
-    await fetch(`/__cookies__`, { method: "DELETE" }).catch(() => {
-      return;
-    });
-  }
-  _addListener(key, listener) {
-    if (!this._isAvailable()) {
-      return;
-    }
-    const name2 = getCookieName(key);
-    if (window.cookieStore) {
-      const cb = (event) => {
-        const changedCookie = event.changed.find((change) => change.name === name2);
-        if (changedCookie) {
-          listener(changedCookie.value);
-        }
-        const deletedCookie = event.deleted.find((change) => change.name === name2);
-        if (deletedCookie) {
-          listener(null);
-        }
-      };
-      const unsubscribe2 = () => window.cookieStore.removeEventListener("change", cb);
-      this.listenerUnsubscribes.set(listener, unsubscribe2);
-      return window.cookieStore.addEventListener("change", cb);
-    }
-    let lastValue = getDocumentCookie(name2);
-    const interval = setInterval(() => {
-      const currentValue = getDocumentCookie(name2);
-      if (currentValue !== lastValue) {
-        listener(currentValue);
-        lastValue = currentValue;
-      }
-    }, POLLING_INTERVAL_MS);
-    const unsubscribe = () => clearInterval(interval);
-    this.listenerUnsubscribes.set(listener, unsubscribe);
-  }
-  _removeListener(_key, listener) {
-    const unsubscribe = this.listenerUnsubscribes.get(listener);
-    if (!unsubscribe) {
-      return;
-    }
-    unsubscribe();
-    this.listenerUnsubscribes.delete(listener);
-  }
-}
-CookiePersistence.type = "COOKIE";
-class BrowserSessionPersistence extends BrowserPersistenceClass {
-  constructor() {
-    super(() => window.sessionStorage, "SESSION");
-  }
-  _addListener(_key, _listener) {
-    return;
-  }
-  _removeListener(_key, _listener) {
-    return;
-  }
-}
-BrowserSessionPersistence.type = "SESSION";
-var browserSessionPersistence = BrowserSessionPersistence;
-function _allSettled(promises) {
-  return Promise.all(promises.map(async (promise) => {
-    try {
-      const value = await promise;
-      return {
-        fulfilled: true,
-        value
-      };
-    } catch (reason) {
-      return {
-        fulfilled: false,
-        reason
-      };
-    }
-  }));
-}
-
-class Receiver {
-  constructor(eventTarget) {
-    this.eventTarget = eventTarget;
-    this.handlersMap = {};
-    this.boundEventHandler = this.handleEvent.bind(this);
-  }
-  static _getInstance(eventTarget) {
-    const existingInstance = this.receivers.find((receiver) => receiver.isListeningto(eventTarget));
-    if (existingInstance) {
-      return existingInstance;
-    }
-    const newInstance = new Receiver(eventTarget);
-    this.receivers.push(newInstance);
-    return newInstance;
-  }
-  isListeningto(eventTarget) {
-    return this.eventTarget === eventTarget;
-  }
-  async handleEvent(event) {
-    const messageEvent = event;
-    const { eventId, eventType, data } = messageEvent.data;
-    const handlers = this.handlersMap[eventType];
-    if (!handlers?.size) {
-      return;
-    }
-    messageEvent.ports[0].postMessage({
-      status: "ack",
-      eventId,
-      eventType
-    });
-    const promises = Array.from(handlers).map(async (handler) => handler(messageEvent.origin, data));
-    const response = await _allSettled(promises);
-    messageEvent.ports[0].postMessage({
-      status: "done",
-      eventId,
-      eventType,
-      response
-    });
-  }
-  _subscribe(eventType, eventHandler) {
-    if (Object.keys(this.handlersMap).length === 0) {
-      this.eventTarget.addEventListener("message", this.boundEventHandler);
-    }
-    if (!this.handlersMap[eventType]) {
-      this.handlersMap[eventType] = new Set;
-    }
-    this.handlersMap[eventType].add(eventHandler);
-  }
-  _unsubscribe(eventType, eventHandler) {
-    if (this.handlersMap[eventType] && eventHandler) {
-      this.handlersMap[eventType].delete(eventHandler);
-    }
-    if (!eventHandler || this.handlersMap[eventType].size === 0) {
-      delete this.handlersMap[eventType];
-    }
-    if (Object.keys(this.handlersMap).length === 0) {
-      this.eventTarget.removeEventListener("message", this.boundEventHandler);
-    }
-  }
-}
-Receiver.receivers = [];
-function _generateEventId(prefix = "", digits = 10) {
-  let random = "";
-  for (let i2 = 0;i2 < digits; i2++) {
-    random += Math.floor(Math.random() * 10);
-  }
-  return prefix + random;
-}
-
-class Sender {
-  constructor(target) {
-    this.target = target;
-    this.handlers = new Set;
-  }
-  removeMessageHandler(handler) {
-    if (handler.messageChannel) {
-      handler.messageChannel.port1.removeEventListener("message", handler.onMessage);
-      handler.messageChannel.port1.close();
-    }
-    this.handlers.delete(handler);
-  }
-  async _send(eventType, data, timeout = 50) {
-    const messageChannel = typeof MessageChannel !== "undefined" ? new MessageChannel : null;
-    if (!messageChannel) {
-      throw new Error("connection_unavailable");
-    }
-    let completionTimer;
-    let handler;
-    return new Promise((resolve, reject) => {
-      const eventId = _generateEventId("", 20);
-      messageChannel.port1.start();
-      const ackTimer = setTimeout(() => {
-        reject(new Error("unsupported_event"));
-      }, timeout);
-      handler = {
-        messageChannel,
-        onMessage(event) {
-          const messageEvent = event;
-          if (messageEvent.data.eventId !== eventId) {
-            return;
-          }
-          switch (messageEvent.data.status) {
-            case "ack":
-              clearTimeout(ackTimer);
-              completionTimer = setTimeout(() => {
-                reject(new Error("timeout"));
-              }, 3000);
-              break;
-            case "done":
-              clearTimeout(completionTimer);
-              resolve(messageEvent.data.response);
-              break;
-            default:
-              clearTimeout(ackTimer);
-              clearTimeout(completionTimer);
-              reject(new Error("invalid_response"));
-              break;
-          }
-        }
-      };
-      this.handlers.add(handler);
-      messageChannel.port1.addEventListener("message", handler.onMessage);
-      this.target.postMessage({
-        eventType,
-        eventId,
-        data
-      }, [messageChannel.port2]);
-    }).finally(() => {
-      if (handler) {
-        this.removeMessageHandler(handler);
-      }
-    });
-  }
-}
-function _window() {
-  return window;
-}
-function _setWindowLocation(url) {
-  _window().location.href = url;
-}
-function _isWorker() {
-  return typeof _window()["WorkerGlobalScope"] !== "undefined" && typeof _window()["importScripts"] === "function";
-}
-async function _getActiveServiceWorker() {
-  if (!navigator?.serviceWorker) {
-    return null;
-  }
-  try {
-    const registration = await navigator.serviceWorker.ready;
-    return registration.active;
-  } catch {
-    return null;
-  }
-}
-function _getServiceWorkerController() {
-  return navigator?.serviceWorker?.controller || null;
-}
-function _getWorkerGlobalScope() {
-  return _isWorker() ? self : null;
-}
-var DB_NAME2 = "firebaseLocalStorageDb";
-var DB_VERSION2 = 1;
-var DB_OBJECTSTORE_NAME = "firebaseLocalStorage";
-var DB_DATA_KEYPATH = "fbase_key";
-var _BROADCAST_CHANNEL_NAME = "firebase:auth:idb";
-var _POLLING_INTERVAL_MS = 800;
-var _TRANSACTION_RETRY_COUNT = 3;
-var _DB_PROBE_TIMEOUT_MS = 800;
-var _DB_TIMEOUT_MS = 2500;
-var DB_TIMEOUT_ERROR = "DB_TIMEOUT";
-
-class DBPromise {
-  constructor(request) {
-    this.request = request;
-  }
-  toPromise(timeoutMs = _DB_TIMEOUT_MS) {
-    return new Promise((resolve, reject) => {
-      let settled = false;
-      const timer = setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          try {
-            this.request.transaction?.abort();
-          } catch {}
-          reject(new Error(DB_TIMEOUT_ERROR));
-        }
-      }, timeoutMs);
-      this.request.addEventListener("success", () => {
-        if (!settled) {
-          settled = true;
-          clearTimeout(timer);
-          resolve(this.request.result);
-        }
-      });
-      this.request.addEventListener("error", () => {
-        if (!settled) {
-          settled = true;
-          clearTimeout(timer);
-          reject(this.request.error);
-        }
-      });
-    });
-  }
-}
-function getObjectStore(db, isReadWrite) {
-  return db.transaction([DB_OBJECTSTORE_NAME], isReadWrite ? "readwrite" : "readonly").objectStore(DB_OBJECTSTORE_NAME);
-}
-function _deleteDatabase() {
-  const request = indexedDB.deleteDatabase(DB_NAME2);
-  return new DBPromise(request).toPromise();
-}
-function _openDatabase() {
-  const request = indexedDB.open(DB_NAME2, DB_VERSION2);
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    const timer = setTimeout(() => {
-      if (!settled) {
-        settled = true;
-        reject(new Error(DB_TIMEOUT_ERROR));
-      }
-    }, _DB_TIMEOUT_MS);
-    request.addEventListener("error", () => {
-      if (!settled) {
-        settled = true;
-        clearTimeout(timer);
-        reject(request.error);
-      }
-    });
-    request.addEventListener("upgradeneeded", () => {
-      const db = request.result;
-      try {
-        db.createObjectStore(DB_OBJECTSTORE_NAME, { keyPath: DB_DATA_KEYPATH });
-      } catch (e2) {
-        if (!settled) {
-          settled = true;
-          clearTimeout(timer);
-          reject(e2);
-        }
-      }
-    });
-    request.addEventListener("success", async () => {
-      const db = request.result;
-      if (settled) {
-        db.close();
-        return;
-      }
-      clearTimeout(timer);
-      if (!db.objectStoreNames.contains(DB_OBJECTSTORE_NAME)) {
-        db.close();
-        try {
-          await _deleteDatabase();
-          const reopenedDb = await _openDatabase();
-          settled = true;
-          resolve(reopenedDb);
-        } catch (e2) {
-          if (!settled) {
-            settled = true;
-            reject(e2);
-          }
-        }
-      } else {
-        settled = true;
-        resolve(db);
-      }
-    });
-  });
-}
-async function _putObject(db, key, value, timeoutMs = _DB_TIMEOUT_MS) {
-  const request = getObjectStore(db, true).put({
-    [DB_DATA_KEYPATH]: key,
-    value
-  });
-  return new DBPromise(request).toPromise(timeoutMs);
-}
-async function getObject(db, key) {
-  const request = getObjectStore(db, false).get(key);
-  const data = await new DBPromise(request).toPromise();
-  return data === undefined ? null : data.value;
-}
-function _deleteObject(db, key, timeoutMs = _DB_TIMEOUT_MS) {
-  const request = getObjectStore(db, true).delete(key);
-  return new DBPromise(request).toPromise(timeoutMs);
-}
-function createTransactionAbortError(tx) {
-  if (tx.error) {
-    return tx.error;
-  }
-  return typeof DOMException === "function" ? new DOMException("Transaction aborted", "AbortError") : new Error("Transaction aborted");
-}
-function hasValueChanged(existing, value) {
-  if (existing === undefined) {
-    return true;
-  }
-  try {
-    return JSON.stringify(existing.value) !== JSON.stringify(value);
-  } catch {
-    return true;
-  }
-}
-function mutateObjectAndDetectChange(db, key, mutate, timeoutMs = _DB_TIMEOUT_MS) {
-  const tx = db.transaction([DB_OBJECTSTORE_NAME], "readwrite");
-  const store = tx.objectStore(DB_OBJECTSTORE_NAME);
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    let writeSucceeded = false;
-    let outcome = {
-      changed: true,
-      skipped: false,
-      existingValue: null
-    };
-    const timer = setTimeout(() => {
-      if (!settled) {
-        settled = true;
-        try {
-          tx.abort();
-        } catch {}
-        reject(new Error(DB_TIMEOUT_ERROR));
-      }
-    }, timeoutMs);
-    const finish = (result) => {
-      if (!settled) {
-        settled = true;
-        clearTimeout(timer);
-        resolve(result);
-      }
-    };
-    const fail = (err) => {
-      if (!settled) {
-        settled = true;
-        clearTimeout(timer);
-        reject(err);
-      }
-    };
-    try {
-      tx.addEventListener("complete", () => {
-        if (writeSucceeded) {
-          finish(outcome);
-        }
-      });
-      tx.addEventListener("error", () => fail(tx.error ?? new Error("IndexedDB transaction error")));
-      tx.addEventListener("abort", () => fail(createTransactionAbortError(tx)));
-      const getRequest = store.get(key);
-      getRequest.addEventListener("error", () => fail(getRequest.error));
-      getRequest.addEventListener("success", () => {
-        if (settled) {
-          return;
-        }
-        try {
-          const existing = getRequest.result;
-          const existingValue = existing?.value ?? null;
-          const { request, changed } = mutate(store, existing);
-          if (!request) {
-            outcome = { changed: false, skipped: true, existingValue };
-            writeSucceeded = true;
-            return;
-          }
-          outcome = { changed, skipped: false, existingValue };
-          request.addEventListener("error", () => fail(request.error));
-          request.addEventListener("success", () => {
-            writeSucceeded = true;
-          });
-        } catch (e2) {
-          try {
-            tx.abort();
-          } catch {}
-          fail(e2);
-        }
-      });
-    } catch (e2) {
-      fail(e2);
-    }
-  });
-}
-
-class IndexedDBLocalPersistence {
-  resumeSync() {
-    this.isClosing = false;
-    if (Object.keys(this.listeners).length > 0) {
-      this.startSync();
-      this.schedulePoll();
-    }
-  }
-  registerLifecycleListeners() {
-    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-      window.addEventListener("pagehide", this.onPageHide);
-      window.addEventListener("pageshow", this.onPageShow);
-      window.addEventListener("focus", this.onFocus);
-    }
-    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
-      document.addEventListener("visibilitychange", this.onVisibilityChange);
-    }
-  }
-  unregisterLifecycleListeners() {
-    if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
-      window.removeEventListener("pagehide", this.onPageHide);
-      window.removeEventListener("pageshow", this.onPageShow);
-      window.removeEventListener("focus", this.onFocus);
-    }
-    if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
-      document.removeEventListener("visibilitychange", this.onVisibilityChange);
-    }
-  }
-  constructor() {
-    this.type = "LOCAL";
-    this.dbPromise = null;
-    this._shouldAllowMigration = true;
-    this.listeners = {};
-    this.localCache = {};
-    this.pollTimer = null;
-    this.broadcastChannel = null;
-    this.activePollPromise = null;
-    this.pollQueued = false;
-    this.pollPendingAfterWrite = false;
-    this.pollGeneration = 0;
-    this.isClosing = false;
-    this.pendingWrites = 0;
-    this.receiver = null;
-    this.sender = null;
-    this.serviceWorkerReceiverAvailable = false;
-    this.activeServiceWorker = null;
-    this.onPageHide = () => {
-      this.isClosing = true;
-      this.stopSync();
-      if (this.dbPromise) {
-        this.dbPromise.then((db) => db.close()).catch(() => {});
-        this.dbPromise = null;
-      }
-    };
-    this.onPageShow = () => {
-      if (this.isClosing) {
-        this.resumeSync();
-      }
-    };
-    this.onVisibilityChange = () => {
-      if (typeof document !== "undefined" && document.visibilityState === "visible" && Object.keys(this.listeners).length > 0) {
-        if (this.isClosing) {
-          this.resumeSync();
-        } else if (this.broadcastChannel) {
-          this.schedulePoll();
-        }
-      }
-    };
-    this.onFocus = () => {
-      if (!this.isClosing && this.broadcastChannel && !this.activePollPromise && Object.keys(this.listeners).length > 0) {
-        this.schedulePoll();
-      }
-    };
-    this._workerInitializationPromise = this.initializeServiceWorkerMessaging().then(() => {}, () => {});
-  }
-  async _openDb() {
-    if (this.dbPromise) {
-      return this.dbPromise;
-    }
-    const dbPromise2 = _openDatabase();
-    this.dbPromise = dbPromise2;
-    dbPromise2.catch(() => {
-      if (this.dbPromise === dbPromise2) {
-        this.dbPromise = null;
-      }
-    });
-    return dbPromise2;
-  }
-  async _withRetries(op, shouldContinue = () => true) {
-    let numAttempts = 0;
-    while (true) {
-      if (!shouldContinue()) {
-        return;
-      }
-      let db;
-      let dbPromiseBeforeOp = null;
-      try {
-        const openPromise = this._openDb();
-        dbPromiseBeforeOp = this.dbPromise;
-        db = await openPromise;
-        if (!shouldContinue()) {
-          return;
-        }
-        return await op(db);
-      } catch (e2) {
-        if (db) {
-          db.close();
-          if (dbPromiseBeforeOp && this.dbPromise === dbPromiseBeforeOp) {
-            this.dbPromise = null;
-          }
-        } else if (this.dbPromise && this.dbPromise === dbPromiseBeforeOp) {
-          const currentDbPromise = this.dbPromise;
-          this.dbPromise = null;
-          try {
-            const openedDb = await currentDbPromise;
-            openedDb.close();
-          } catch {}
-        }
-        const isTimeout = e2 instanceof Error && e2.message === DB_TIMEOUT_ERROR;
-        if (isTimeout || !shouldContinue() || numAttempts++ > _TRANSACTION_RETRY_COUNT) {
-          throw e2;
-        }
-      }
-    }
-  }
-  async initializeServiceWorkerMessaging() {
-    return _isWorker() ? this.initializeReceiver() : this.initializeSender();
-  }
-  async initializeReceiver() {
-    this.receiver = Receiver._getInstance(_getWorkerGlobalScope());
-    this.receiver._subscribe("keyChanged", async (_origin, data) => {
-      const keys = await this._poll();
-      return {
-        keyProcessed: keys.includes(data.key)
-      };
-    });
-    this.receiver._subscribe("ping", async (_origin, _data) => {
-      return ["keyChanged"];
-    });
-  }
-  async initializeSender() {
-    this.activeServiceWorker = await _getActiveServiceWorker();
-    if (!this.activeServiceWorker) {
-      return;
-    }
-    this.sender = new Sender(this.activeServiceWorker);
-    const results = await this.sender._send("ping", {}, 800);
-    if (!results) {
-      return;
-    }
-    if (results[0]?.fulfilled && results[0]?.value.includes("keyChanged")) {
-      this.serviceWorkerReceiverAvailable = true;
-    }
-  }
-  async notifyServiceWorker(key) {
-    if (!this.sender || !this.activeServiceWorker || _getServiceWorkerController() !== this.activeServiceWorker) {
-      return;
-    }
-    try {
-      await this.sender._send("keyChanged", { key }, this.serviceWorkerReceiverAvailable ? 800 : 50);
-    } catch {}
-  }
-  async _probeAvailability() {
-    try {
-      if (typeof indexedDB === "undefined" || !indexedDB) {
-        return { available: false, timedOut: false };
-      }
-      await this._withRetries(async (db) => {
-        await _putObject(db, STORAGE_AVAILABLE_KEY, "1", _DB_PROBE_TIMEOUT_MS);
-        await _deleteObject(db, STORAGE_AVAILABLE_KEY, _DB_PROBE_TIMEOUT_MS);
-      });
-      return { available: true, timedOut: false };
-    } catch (e2) {
-      return {
-        available: false,
-        timedOut: e2 instanceof Error && e2.message === DB_TIMEOUT_ERROR
-      };
-    }
-  }
-  async _isAvailable() {
-    const { available } = await this._probeAvailability();
-    return available;
-  }
-  async _withPendingWrite(write) {
-    this.pendingWrites++;
-    try {
-      return await write();
-    } finally {
-      this.pendingWrites--;
-      if (this.pendingWrites === 0 && this.pollPendingAfterWrite) {
-        this.pollPendingAfterWrite = false;
-        if (!this.isClosing && Object.keys(this.listeners).length > 0) {
-          this.schedulePoll();
-        }
-      }
-    }
-  }
-  async _set(key, value) {
-    const outcome = await this._withPendingWrite(async () => {
-      const res = await this._withRetries((db) => mutateObjectAndDetectChange(db, key, (store, existing) => ({
-        changed: hasValueChanged(existing, value),
-        request: store.put({
-          [DB_DATA_KEYPATH]: key,
-          value
-        })
-      })));
-      this.localCache[key] = value;
-      return res;
-    });
-    if (outcome.changed) {
-      this.notifyBroadcastChannel(key);
-    }
-    return this.notifyServiceWorker(key);
-  }
-  async _setIf(key, value, condition) {
-    const outcome = await this._withPendingWrite(async () => {
-      const res = await this._withRetries((db) => mutateObjectAndDetectChange(db, key, (store, existing) => {
-        const existingValue = existing?.value ?? null;
-        if (!condition(existingValue)) {
-          return { request: null, changed: false };
-        }
-        return {
-          changed: hasValueChanged(existing, value),
-          request: store.put({
-            [DB_DATA_KEYPATH]: key,
-            value
-          })
-        };
-      }));
-      this.localCache[key] = res.skipped ? res.existingValue : value;
-      return res;
-    });
-    if (outcome.skipped) {
-      return { persisted: false, existingValue: outcome.existingValue };
-    }
-    if (outcome.changed) {
-      this.notifyBroadcastChannel(key);
-    }
-    await this.notifyServiceWorker(key);
-    return { persisted: true };
-  }
-  async _get(key) {
-    try {
-      const obj = await this._withRetries((db) => getObject(db, key));
-      this.localCache[key] = obj;
-      return obj;
-    } catch (e2) {
-      if (e2 instanceof Error && e2.message === DB_TIMEOUT_ERROR && Object.prototype.hasOwnProperty.call(this.localCache, key)) {
-        return this.localCache[key];
-      }
-      throw e2;
-    }
-  }
-  async _remove(key) {
-    const outcome = await this._withPendingWrite(async () => {
-      const res = await this._withRetries((db) => mutateObjectAndDetectChange(db, key, (store, existing) => ({
-        changed: existing !== undefined,
-        request: store.delete(key)
-      })));
-      delete this.localCache[key];
-      return res;
-    });
-    if (outcome.changed) {
-      this.notifyBroadcastChannel(key);
-    }
-    return this.notifyServiceWorker(key);
-  }
-  async _poll() {
-    if (this.isClosing) {
-      return [];
-    }
-    if (this.pendingWrites !== 0) {
-      this.pollPendingAfterWrite = true;
-      return [];
-    }
-    const generation = this.pollGeneration;
-    try {
-      const result = await this._withRetries((db) => {
-        const getAllRequest = getObjectStore(db, false).getAll();
-        return new DBPromise(getAllRequest).toPromise();
-      }, () => !this.isClosing && generation === this.pollGeneration);
-      if (this.isClosing || generation !== this.pollGeneration) {
-        return [];
-      }
-      if (!result) {
-        return [];
-      }
-      if (this.pendingWrites !== 0) {
-        this.pollPendingAfterWrite = true;
-        return [];
-      }
-      const keys = [];
-      const keysInResult = new Set;
-      if (result.length !== 0) {
-        for (const { fbase_key: key, value } of result) {
-          keysInResult.add(key);
-          if (JSON.stringify(this.localCache[key]) !== JSON.stringify(value)) {
-            this.notifyListeners(key, value);
-            keys.push(key);
-          }
-        }
-      }
-      for (const localKey of Object.keys(this.localCache)) {
-        if (this.localCache[localKey] && !keysInResult.has(localKey)) {
-          this.notifyListeners(localKey, null);
-          keys.push(localKey);
-        }
-      }
-      return keys;
-    } catch (e2) {
-      if (!this.isClosing && generation === this.pollGeneration) {
-        _logWarn(`Firebase Auth cross-tab polling failed with error: ${e2}`);
-      }
-      return [];
-    }
-  }
-  notifyListeners(key, newValue) {
-    this.localCache[key] = newValue;
-    const listeners = this.listeners[key];
-    if (listeners) {
-      for (const listener of Array.from(listeners)) {
-        listener(newValue);
-      }
-    }
-  }
-  schedulePoll() {
-    if (this.isClosing || Object.keys(this.listeners).length === 0) {
-      return;
-    }
-    if (this.activePollPromise) {
-      this.pollQueued = true;
-      return;
-    }
-    this.activePollPromise = this._poll().then(() => {}).finally(() => {
-      this.activePollPromise = null;
-      if (this.pollQueued && !this.isClosing && Object.keys(this.listeners).length > 0) {
-        this.pollQueued = false;
-        this.schedulePoll();
-      }
-    });
-  }
-  startBroadcastChannel() {
-    if (typeof BroadcastChannel !== "function") {
-      return false;
-    }
-    try {
-      const channel = new BroadcastChannel(_BROADCAST_CHANNEL_NAME);
-      channel.onmessage = (event) => {
-        const changedKey = event.data?.key;
-        if (typeof changedKey === "string" && !Object.prototype.hasOwnProperty.call(this.listeners, changedKey)) {
-          return;
-        }
-        this.schedulePoll();
-      };
-      this.broadcastChannel = channel;
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  stopBroadcastChannel() {
-    if (this.broadcastChannel) {
-      this.broadcastChannel.onmessage = null;
-      this.broadcastChannel.close();
-      this.broadcastChannel = null;
-    }
-  }
-  notifyBroadcastChannel(key) {
-    if (typeof BroadcastChannel !== "function") {
-      return;
-    }
-    try {
-      if (this.broadcastChannel) {
-        this.broadcastChannel.postMessage({ key });
-      } else {
-        const channel = new BroadcastChannel(_BROADCAST_CHANNEL_NAME);
-        try {
-          channel.postMessage({ key });
-        } finally {
-          channel.close();
-        }
-      }
-    } catch {}
-  }
-  startSync() {
-    this.stopSync();
-    if (this.startBroadcastChannel()) {
-      return;
-    }
-    this.startPolling();
-  }
-  stopSync() {
-    this.pollGeneration++;
-    this.stopBroadcastChannel();
-    this.stopPolling();
-    this.pollQueued = false;
-    this.pollPendingAfterWrite = false;
-  }
-  startPolling() {
-    this.stopPolling();
-    this.pollTimer = setInterval(() => {
-      if (!this.activePollPromise) {
-        this.schedulePoll();
-      }
-    }, _POLLING_INTERVAL_MS);
-  }
-  stopPolling() {
-    if (this.pollTimer) {
-      clearInterval(this.pollTimer);
-      this.pollTimer = null;
-    }
-  }
-  _addListener(key, listener) {
-    if (Object.keys(this.listeners).length === 0) {
-      this.isClosing = false;
-      this.startSync();
-      this.registerLifecycleListeners();
-    }
-    if (!this.listeners[key]) {
-      this.listeners[key] = new Set;
-      if (!(key in this.localCache)) {
-        this._get(key).catch(() => {});
-      }
-    }
-    this.listeners[key].add(listener);
-  }
-  _removeListener(key, listener) {
-    if (this.listeners[key]) {
-      this.listeners[key].delete(listener);
-      if (this.listeners[key].size === 0) {
-        delete this.listeners[key];
-      }
-    }
-    if (Object.keys(this.listeners).length === 0) {
-      this.stopSync();
-      this.unregisterLifecycleListeners();
-    }
-  }
-}
-IndexedDBLocalPersistence.type = "LOCAL";
-var indexedDBLocalPersistence = IndexedDBLocalPersistence;
-function startSignInPhoneMfa(auth, request) {
-  return _performApiRequest(auth, "POST", "/v2/accounts/mfaSignIn:start", _addTidIfNecessary(auth, request));
-}
-function finalizeSignInPhoneMfa(auth, request) {
-  return _performApiRequest(auth, "POST", "/v2/accounts/mfaSignIn:finalize", _addTidIfNecessary(auth, request));
-}
-function finalizeSignInTotpMfa(auth, request) {
-  return _performApiRequest(auth, "POST", "/v2/accounts/mfaSignIn:finalize", _addTidIfNecessary(auth, request));
-}
-var _JSLOAD_CALLBACK = _generateCallbackName("rcb");
-var NETWORK_TIMEOUT_DELAY = new Delay(30000, 60000);
-var RECAPTCHA_VERIFIER_TYPE = "recaptcha";
-async function _verifyPhoneNumber(auth, options, verifier) {
-  if (!auth._getRecaptchaConfig()) {
-    try {
-      await _initializeRecaptchaConfig(auth);
-    } catch (error) {
-      console.log("Failed to initialize reCAPTCHA Enterprise config. Triggering the reCAPTCHA v2 verification.");
-    }
-  }
-  try {
-    let phoneInfoOptions;
-    if (typeof options === "string") {
-      phoneInfoOptions = {
-        phoneNumber: options
-      };
-    } else {
-      phoneInfoOptions = options;
-    }
-    if ("session" in phoneInfoOptions) {
-      const session = phoneInfoOptions.session;
-      if ("phoneNumber" in phoneInfoOptions) {
-        _assert(session.type === "enroll", auth, "internal-error");
-        const startPhoneMfaEnrollmentRequest = {
-          idToken: session.credential,
-          phoneEnrollmentInfo: {
-            phoneNumber: phoneInfoOptions.phoneNumber,
-            clientType: "CLIENT_TYPE_WEB"
-          }
-        };
-        const startEnrollPhoneMfaActionCallback = async (authInstance, request) => {
-          if (request.phoneEnrollmentInfo.captchaResponse === FAKE_TOKEN) {
-            _assert(verifier?.type === RECAPTCHA_VERIFIER_TYPE, authInstance, "argument-error");
-            const requestWithRecaptchaV2 = await injectRecaptchaV2Token(authInstance, request, verifier);
-            return startEnrollPhoneMfa(authInstance, requestWithRecaptchaV2);
-          }
-          return startEnrollPhoneMfa(authInstance, request);
-        };
-        const startPhoneMfaEnrollmentResponse = handleRecaptchaFlow(auth, startPhoneMfaEnrollmentRequest, "mfaSmsEnrollment", startEnrollPhoneMfaActionCallback, "PHONE_PROVIDER");
-        const response = await startPhoneMfaEnrollmentResponse.catch((error) => {
-          return Promise.reject(error);
-        });
-        return response.phoneSessionInfo.sessionInfo;
-      } else {
-        _assert(session.type === "signin", auth, "internal-error");
-        const mfaEnrollmentId = phoneInfoOptions.multiFactorHint?.uid || phoneInfoOptions.multiFactorUid;
-        _assert(mfaEnrollmentId, auth, "missing-multi-factor-info");
-        const startPhoneMfaSignInRequest = {
-          mfaPendingCredential: session.credential,
-          mfaEnrollmentId,
-          phoneSignInInfo: {
-            clientType: "CLIENT_TYPE_WEB"
-          }
-        };
-        const startSignInPhoneMfaActionCallback = async (authInstance, request) => {
-          if (request.phoneSignInInfo.captchaResponse === FAKE_TOKEN) {
-            _assert(verifier?.type === RECAPTCHA_VERIFIER_TYPE, authInstance, "argument-error");
-            const requestWithRecaptchaV2 = await injectRecaptchaV2Token(authInstance, request, verifier);
-            return startSignInPhoneMfa(authInstance, requestWithRecaptchaV2);
-          }
-          return startSignInPhoneMfa(authInstance, request);
-        };
-        const startPhoneMfaSignInResponse = handleRecaptchaFlow(auth, startPhoneMfaSignInRequest, "mfaSmsSignIn", startSignInPhoneMfaActionCallback, "PHONE_PROVIDER");
-        const response = await startPhoneMfaSignInResponse.catch((error) => {
-          return Promise.reject(error);
-        });
-        return response.phoneResponseInfo.sessionInfo;
-      }
-    } else {
-      const sendPhoneVerificationCodeRequest = {
-        phoneNumber: phoneInfoOptions.phoneNumber,
-        clientType: "CLIENT_TYPE_WEB"
-      };
-      const sendPhoneVerificationCodeActionCallback = async (authInstance, request) => {
-        if (request.captchaResponse === FAKE_TOKEN) {
-          _assert(verifier?.type === RECAPTCHA_VERIFIER_TYPE, authInstance, "argument-error");
-          const requestWithRecaptchaV2 = await injectRecaptchaV2Token(authInstance, request, verifier);
-          return sendPhoneVerificationCode(authInstance, requestWithRecaptchaV2);
-        }
-        return sendPhoneVerificationCode(authInstance, request);
-      };
-      const sendPhoneVerificationCodeResponse = handleRecaptchaFlow(auth, sendPhoneVerificationCodeRequest, "sendVerificationCode", sendPhoneVerificationCodeActionCallback, "PHONE_PROVIDER");
-      const response = await sendPhoneVerificationCodeResponse.catch((error) => {
-        return Promise.reject(error);
-      });
-      return response.sessionInfo;
-    }
-  } finally {
-    verifier?._reset();
-  }
-}
-async function injectRecaptchaV2Token(auth, request, recaptchaV2Verifier) {
-  _assert(recaptchaV2Verifier.type === RECAPTCHA_VERIFIER_TYPE, auth, "argument-error");
-  const recaptchaV2Token = await recaptchaV2Verifier.verify();
-  _assert(typeof recaptchaV2Token === "string", auth, "argument-error");
-  const newRequest = { ...request };
-  if ("phoneEnrollmentInfo" in newRequest) {
-    const phoneNumber = newRequest.phoneEnrollmentInfo.phoneNumber;
-    const captchaResponse = newRequest.phoneEnrollmentInfo.captchaResponse;
-    const clientType = newRequest.phoneEnrollmentInfo.clientType;
-    const recaptchaVersion = newRequest.phoneEnrollmentInfo.recaptchaVersion;
-    Object.assign(newRequest, {
-      phoneEnrollmentInfo: {
-        phoneNumber,
-        recaptchaToken: recaptchaV2Token,
-        captchaResponse,
-        clientType,
-        recaptchaVersion
-      }
-    });
-    return newRequest;
-  } else if ("phoneSignInInfo" in newRequest) {
-    const captchaResponse = newRequest.phoneSignInInfo.captchaResponse;
-    const clientType = newRequest.phoneSignInInfo.clientType;
-    const recaptchaVersion = newRequest.phoneSignInInfo.recaptchaVersion;
-    Object.assign(newRequest, {
-      phoneSignInInfo: {
-        recaptchaToken: recaptchaV2Token,
-        captchaResponse,
-        clientType,
-        recaptchaVersion
-      }
-    });
-    return newRequest;
-  } else {
-    Object.assign(newRequest, { recaptchaToken: recaptchaV2Token });
-    return newRequest;
-  }
-}
-
-class PhoneAuthProvider {
-  constructor(auth) {
-    this.providerId = PhoneAuthProvider.PROVIDER_ID;
-    this.auth = _castAuth(auth);
-  }
-  verifyPhoneNumber(phoneOptions, applicationVerifier) {
-    return _verifyPhoneNumber(this.auth, phoneOptions, getModularInstance(applicationVerifier));
-  }
-  static credential(verificationId, verificationCode) {
-    return PhoneAuthCredential._fromVerification(verificationId, verificationCode);
-  }
-  static credentialFromResult(userCredential) {
-    const credential = userCredential;
-    return PhoneAuthProvider.credentialFromTaggedObject(credential);
-  }
-  static credentialFromError(error) {
-    return PhoneAuthProvider.credentialFromTaggedObject(error.customData || {});
-  }
-  static credentialFromTaggedObject({ _tokenResponse: tokenResponse }) {
-    if (!tokenResponse) {
-      return null;
-    }
-    const { phoneNumber, temporaryProof } = tokenResponse;
-    if (phoneNumber && temporaryProof) {
-      return PhoneAuthCredential._fromTokenResponse(phoneNumber, temporaryProof);
-    }
-    return null;
-  }
-}
-PhoneAuthProvider.PROVIDER_ID = "phone";
-PhoneAuthProvider.PHONE_SIGN_IN_METHOD = "phone";
-function _withDefaultResolver(auth, resolverOverride) {
-  if (resolverOverride) {
-    return _getInstance(resolverOverride);
-  }
-  _assert(auth._popupRedirectResolver, auth, "argument-error");
-  return auth._popupRedirectResolver;
-}
-
-class IdpCredential extends AuthCredential {
-  constructor(params) {
-    super("custom", "custom");
-    this.params = params;
-  }
-  _getIdTokenResponse(auth) {
-    return signInWithIdp(auth, this._buildIdpRequest());
-  }
-  _linkToIdToken(auth, idToken) {
-    return signInWithIdp(auth, this._buildIdpRequest(idToken));
-  }
-  _getReauthenticationResolver(auth) {
-    return signInWithIdp(auth, this._buildIdpRequest());
-  }
-  _buildIdpRequest(idToken) {
-    const request = {
-      requestUri: this.params.requestUri,
-      sessionId: this.params.sessionId,
-      postBody: this.params.postBody,
-      tenantId: this.params.tenantId,
-      pendingToken: this.params.pendingToken,
-      returnSecureToken: true,
-      returnIdpCredential: true
-    };
-    if (idToken) {
-      request.idToken = idToken;
-    }
-    return request;
-  }
-}
-function _signIn(params) {
-  return _signInWithCredential(params.auth, new IdpCredential(params), params.bypassAuthState);
-}
-function _reauth(params) {
-  const { auth, user } = params;
-  _assert(user, auth, "internal-error");
-  return _reauthenticate(user, new IdpCredential(params), params.bypassAuthState);
-}
-async function _link(params) {
-  const { auth, user } = params;
-  _assert(user, auth, "internal-error");
-  return _link$1(user, new IdpCredential(params), params.bypassAuthState);
-}
-
-class AbstractPopupRedirectOperation {
-  constructor(auth, filter, resolver, user, bypassAuthState = false) {
-    this.auth = auth;
-    this.resolver = resolver;
-    this.user = user;
-    this.bypassAuthState = bypassAuthState;
-    this.pendingPromise = null;
-    this.eventManager = null;
-    this.isProcessingEvent = false;
-    this.filter = Array.isArray(filter) ? filter : [filter];
-  }
-  execute() {
-    return new Promise(async (resolve, reject) => {
-      this.pendingPromise = { resolve, reject };
-      try {
-        this.eventManager = await this.resolver._initialize(this.auth);
-        if (!this.pendingPromise) {
-          return;
-        }
-        await this.onExecution();
-        if (!this.pendingPromise) {
-          return;
-        }
-        this.eventManager.registerConsumer(this);
-      } catch (e2) {
-        this.reject(e2);
-      }
-    });
-  }
-  async onAuthEvent(event) {
-    if (!this.pendingPromise || this.isProcessingEvent) {
-      return;
-    }
-    this.isProcessingEvent = true;
-    this.unregisterConsumer();
-    const { urlResponse, sessionId, postBody, tenantId, error, type } = event;
-    if (error) {
-      this.reject(error);
-      return;
-    }
-    const params = {
-      auth: this.auth,
-      requestUri: urlResponse,
-      sessionId,
-      tenantId: tenantId || undefined,
-      postBody: postBody || undefined,
-      user: this.user,
-      bypassAuthState: this.bypassAuthState
-    };
-    let cred;
-    try {
-      cred = await this.getIdpTask(type)(params);
-    } catch (e2) {
-      this.reject(e2);
-      return;
-    }
-    this.resolve(cred);
-  }
-  onError(error) {
-    if (this.isProcessingEvent) {
-      return;
-    }
-    this.reject(error);
-  }
-  getIdpTask(type) {
-    switch (type) {
-      case "signInViaPopup":
-      case "signInViaRedirect":
-        return _signIn;
-      case "linkViaPopup":
-      case "linkViaRedirect":
-        return _link;
-      case "reauthViaPopup":
-      case "reauthViaRedirect":
-        return _reauth;
-      default:
-        _fail(this.auth, "internal-error");
-    }
-  }
-  resolve(cred) {
-    if (!this.pendingPromise) {
-      return;
-    }
-    const { resolve } = this.pendingPromise;
-    this.pendingPromise = null;
-    resolve(cred);
-    this.unregisterAndCleanUp();
-  }
-  reject(error) {
-    if (!this.pendingPromise) {
-      return;
-    }
-    const { reject } = this.pendingPromise;
-    this.pendingPromise = null;
-    reject(error);
-    this.unregisterAndCleanUp();
-  }
-  unregisterConsumer() {
-    if (this.eventManager) {
-      this.eventManager.unregisterConsumer(this);
-      this.eventManager = null;
-    }
-  }
-  unregisterAndCleanUp() {
-    this.unregisterConsumer();
-    this.pendingPromise = null;
-    this.cleanUp();
-  }
-}
-var _POLL_WINDOW_CLOSE_TIMEOUT = new Delay(2000, 1e4);
-async function signInWithPopup(auth, provider, resolver) {
-  if (_isFirebaseServerApp(auth.app)) {
-    return Promise.reject(_createError(auth, "operation-not-supported-in-this-environment"));
-  }
-  const authInternal = _castAuth(auth);
-  _assertInstanceOf(auth, provider, FederatedAuthProvider);
-  const resolverInternal = _withDefaultResolver(authInternal, resolver);
-  const action = new PopupOperation(authInternal, "signInViaPopup", provider, resolverInternal);
-  return action.executeNotNull();
-}
-class PopupOperation extends AbstractPopupRedirectOperation {
-  constructor(auth, filter, provider, resolver, user) {
-    super(auth, filter, resolver, user);
-    this.provider = provider;
-    this.authWindow = null;
-    this.pollId = null;
-    this.pollStopped = false;
-    if (PopupOperation.currentPopupAction) {
-      PopupOperation.currentPopupAction.cancel();
-    }
-    PopupOperation.currentPopupAction = this;
-  }
-  async executeNotNull() {
-    const result = await this.execute();
-    _assert(result, this.auth, "internal-error");
-    return result;
-  }
-  async onExecution() {
-    debugAssert(this.filter.length === 1, "Popup operations only handle one event");
-    const eventId = _generateEventId();
-    this.authWindow = await this.resolver._openPopup(this.auth, this.provider, this.filter[0], eventId);
-    if (this.pollStopped) {
-      this.authWindow.close();
-      this.authWindow = null;
-      return;
-    }
-    this.authWindow.associatedEvent = eventId;
-    this.resolver._originValidation(this.auth).catch((e2) => {
-      this.reject(e2);
-    });
-    this.resolver._isIframeWebStorageSupported(this.auth, (isSupported) => {
-      if (!isSupported) {
-        this.reject(_createError(this.auth, "web-storage-unsupported"));
-      }
-    });
-    this.pollUserCancellation();
-  }
-  onAuthEvent(event) {
-    this.stopPolling();
-    return super.onAuthEvent(event);
-  }
-  get eventId() {
-    return this.authWindow?.associatedEvent || null;
-  }
-  cancel() {
-    this.reject(_createError(this.auth, "cancelled-popup-request"));
-  }
-  cleanUp() {
-    if (this.authWindow) {
-      this.authWindow.close();
-    }
-    this.stopPolling();
-    this.authWindow = null;
-    if (PopupOperation.currentPopupAction === this) {
-      PopupOperation.currentPopupAction = null;
-    }
-  }
-  stopPolling() {
-    this.pollStopped = true;
-    if (this.pollId !== null) {
-      window.clearTimeout(this.pollId);
-      this.pollId = null;
-    }
-  }
-  pollUserCancellation() {
-    const poll = () => {
-      if (this.pollStopped) {
-        return;
-      }
-      if (this.authWindow?.window?.closed) {
-        this.pollId = window.setTimeout(() => {
-          this.pollId = null;
-          if (this.pollStopped) {
-            return;
-          }
-          this.reject(_createError(this.auth, "popup-closed-by-user"));
-        }, 2000);
-        return;
-      }
-      this.pollId = window.setTimeout(poll, _POLL_WINDOW_CLOSE_TIMEOUT.get());
-    };
-    poll();
-  }
-}
-PopupOperation.currentPopupAction = null;
-var PENDING_REDIRECT_KEY = "pendingRedirect";
-var redirectOutcomeMap = new Map;
-
-class RedirectAction extends AbstractPopupRedirectOperation {
-  constructor(auth, resolver, bypassAuthState = false) {
-    super(auth, [
-      "signInViaRedirect",
-      "linkViaRedirect",
-      "reauthViaRedirect",
-      "unknown"
-    ], resolver, undefined, bypassAuthState);
-    this.eventId = null;
-  }
-  async execute() {
-    let readyOutcome = redirectOutcomeMap.get(this.auth._key());
-    if (!readyOutcome) {
-      try {
-        const hasPendingRedirect = await _getAndClearPendingRedirectStatus(this.resolver, this.auth);
-        const result = hasPendingRedirect ? await super.execute() : null;
-        readyOutcome = () => Promise.resolve(result);
-      } catch (e2) {
-        readyOutcome = () => Promise.reject(e2);
-      }
-      redirectOutcomeMap.set(this.auth._key(), readyOutcome);
-    }
-    if (!this.bypassAuthState) {
-      redirectOutcomeMap.set(this.auth._key(), () => Promise.resolve(null));
-    }
-    return readyOutcome();
-  }
-  async onAuthEvent(event) {
-    if (event.type === "signInViaRedirect") {
-      return super.onAuthEvent(event);
-    } else if (event.type === "unknown") {
-      this.resolve(null);
-      return;
-    }
-    if (event.eventId) {
-      const user = await this.auth._redirectUserForId(event.eventId);
-      if (user) {
-        this.user = user;
-        return super.onAuthEvent(event);
-      } else {
-        this.resolve(null);
-      }
-    }
-  }
-  async onExecution() {}
-  cleanUp() {}
-}
-async function _getAndClearPendingRedirectStatus(resolver, auth) {
-  const key = pendingRedirectKey(auth);
-  const persistence = resolverPersistence(resolver);
-  if (!await persistence._isAvailable()) {
-    return false;
-  }
-  const hasPendingRedirect = await persistence._get(key) === "true";
-  await persistence._remove(key);
-  return hasPendingRedirect;
-}
-function _overrideRedirectResult(auth, result) {
-  redirectOutcomeMap.set(auth._key(), result);
-}
-function resolverPersistence(resolver) {
-  return _getInstance(resolver._redirectPersistence);
-}
-function pendingRedirectKey(auth) {
-  return _persistenceKeyName(PENDING_REDIRECT_KEY, auth.config.apiKey, auth.name);
-}
-async function _getRedirectResult(auth, resolverExtern, bypassAuthState = false) {
-  if (_isFirebaseServerApp(auth.app)) {
-    return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(auth));
-  }
-  const authInternal = _castAuth(auth);
-  const resolver = _withDefaultResolver(authInternal, resolverExtern);
-  const action = new RedirectAction(authInternal, resolver, bypassAuthState);
-  const result = await action.execute();
-  if (result && !bypassAuthState) {
-    delete result.user._redirectEventId;
-    await authInternal._persistUserIfCurrent(result.user);
-    await authInternal._setRedirectUser(null, resolverExtern);
-  }
-  return result;
-}
-var EVENT_DUPLICATION_CACHE_DURATION_MS = 10 * 60 * 1000;
-
-class AuthEventManager {
-  constructor(auth) {
-    this.auth = auth;
-    this.cachedEventUids = new Set;
-    this.consumers = new Set;
-    this.queuedRedirectEvent = null;
-    this.hasHandledPotentialRedirect = false;
-    this.lastProcessedEventTime = Date.now();
-  }
-  registerConsumer(authEventConsumer) {
-    this.consumers.add(authEventConsumer);
-    if (this.queuedRedirectEvent && this.isEventForConsumer(this.queuedRedirectEvent, authEventConsumer)) {
-      this.sendToConsumer(this.queuedRedirectEvent, authEventConsumer);
-      this.saveEventToCache(this.queuedRedirectEvent);
-      this.queuedRedirectEvent = null;
-    }
-  }
-  unregisterConsumer(authEventConsumer) {
-    this.consumers.delete(authEventConsumer);
-  }
-  onEvent(event) {
-    if (this.hasEventBeenHandled(event)) {
-      return false;
-    }
-    let handled = false;
-    this.consumers.forEach((consumer) => {
-      if (this.isEventForConsumer(event, consumer)) {
-        handled = true;
-        this.sendToConsumer(event, consumer);
-        this.saveEventToCache(event);
-      }
-    });
-    if (this.hasHandledPotentialRedirect || !isRedirectEvent(event)) {
-      return handled;
-    }
-    this.hasHandledPotentialRedirect = true;
-    if (!handled) {
-      this.queuedRedirectEvent = event;
-      handled = true;
-    }
-    return handled;
-  }
-  sendToConsumer(event, consumer) {
-    if (event.error && !isNullRedirectEvent(event)) {
-      const code = event.error.code?.split("auth/")[1] || "internal-error";
-      consumer.onError(_createError(this.auth, code));
-    } else {
-      consumer.onAuthEvent(event);
-    }
-  }
-  isEventForConsumer(event, consumer) {
-    const eventIdMatches = consumer.eventId === null || !!event.eventId && event.eventId === consumer.eventId;
-    return consumer.filter.includes(event.type) && eventIdMatches;
-  }
-  hasEventBeenHandled(event) {
-    if (Date.now() - this.lastProcessedEventTime >= EVENT_DUPLICATION_CACHE_DURATION_MS) {
-      this.cachedEventUids.clear();
-    }
-    return this.cachedEventUids.has(eventUid(event));
-  }
-  saveEventToCache(event) {
-    this.cachedEventUids.add(eventUid(event));
-    this.lastProcessedEventTime = Date.now();
-  }
-}
-function eventUid(e2) {
-  return [e2.type, e2.eventId, e2.sessionId, e2.tenantId].filter((v2) => v2).join("-");
-}
-function isNullRedirectEvent({ type, error }) {
-  return type === "unknown" && error?.code === `auth/${"no-auth-event"}`;
-}
-function isRedirectEvent(event) {
-  switch (event.type) {
-    case "signInViaRedirect":
-    case "linkViaRedirect":
-    case "reauthViaRedirect":
-      return true;
-    case "unknown":
-      return isNullRedirectEvent(event);
-    default:
-      return false;
-  }
-}
-async function _getProjectConfig(auth, request = {}) {
-  return _performApiRequest(auth, "GET", "/v1/projects", request);
-}
-var IP_ADDRESS_REGEX = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
-var HTTP_REGEX = /^https?/;
-async function _validateOrigin(auth) {
-  if (auth.config.emulator) {
-    return;
-  }
-  const { authorizedDomains } = await _getProjectConfig(auth);
-  for (const domain of authorizedDomains) {
-    try {
-      if (matchDomain(domain)) {
-        return;
-      }
-    } catch {}
-  }
-  _fail(auth, "unauthorized-domain");
-}
-function matchDomain(expected) {
-  const currentUrl = _getCurrentUrl();
-  const { protocol, hostname } = new URL(currentUrl);
-  if (expected.startsWith("chrome-extension://")) {
-    const ceUrl = new URL(expected);
-    if (ceUrl.hostname === "" && hostname === "") {
-      return protocol === "chrome-extension:" && expected.replace("chrome-extension://", "") === currentUrl.replace("chrome-extension://", "");
-    }
-    return protocol === "chrome-extension:" && ceUrl.hostname === hostname;
-  }
-  if (!HTTP_REGEX.test(protocol)) {
-    return false;
-  }
-  if (IP_ADDRESS_REGEX.test(expected)) {
-    return hostname === expected;
-  }
-  const escapedDomainPattern = expected.replace(/\./g, "\\.");
-  const re2 = new RegExp("^(.+\\." + escapedDomainPattern + "|" + escapedDomainPattern + ")$", "i");
-  return re2.test(hostname);
-}
-var NETWORK_TIMEOUT = new Delay(30000, 60000);
-function resetUnloadedGapiModules() {
-  const beacon = _window().___jsl;
-  if (beacon?.H) {
-    for (const hint of Object.keys(beacon.H)) {
-      beacon.H[hint].r = beacon.H[hint].r || [];
-      beacon.H[hint].L = beacon.H[hint].L || [];
-      beacon.H[hint].r = [...beacon.H[hint].L];
-      if (beacon.CP) {
-        for (let i2 = 0;i2 < beacon.CP.length; i2++) {
-          beacon.CP[i2] = null;
-        }
-      }
-    }
-  }
-}
-function loadGapi(auth) {
-  return new Promise((resolve, reject) => {
-    function loadGapiIframe() {
-      resetUnloadedGapiModules();
-      gapi.load("gapi.iframes", {
-        callback: () => {
-          resolve(gapi.iframes.getContext());
-        },
-        ontimeout: () => {
-          resetUnloadedGapiModules();
-          reject(_createError(auth, "network-request-failed"));
-        },
-        timeout: NETWORK_TIMEOUT.get()
-      });
-    }
-    if (_window().gapi?.iframes?.Iframe) {
-      resolve(gapi.iframes.getContext());
-    } else if (!!_window().gapi?.load) {
-      loadGapiIframe();
-    } else {
-      const cbName = _generateCallbackName("iframefcb");
-      _window()[cbName] = () => {
-        if (!!gapi.load) {
-          loadGapiIframe();
-        } else {
-          reject(_createError(auth, "network-request-failed"));
-        }
-      };
-      return _loadJS(`${_gapiScriptUrl()}?onload=${cbName}`).catch((e2) => reject(e2));
-    }
-  }).catch((error) => {
-    cachedGApiLoader = null;
-    throw error;
-  });
-}
-var cachedGApiLoader = null;
-function _loadGapi(auth) {
-  cachedGApiLoader = cachedGApiLoader || loadGapi(auth);
-  return cachedGApiLoader;
-}
-var PING_TIMEOUT = new Delay(5000, 15000);
-var IFRAME_PATH = "__/auth/iframe";
-var EMULATED_IFRAME_PATH = "emulator/auth/iframe";
-var IFRAME_ATTRIBUTES = {
-  style: {
-    position: "absolute",
-    top: "-100px",
-    width: "1px",
-    height: "1px"
-  },
-  "aria-hidden": "true",
-  tabindex: "-1"
-};
-var EID_FROM_APIHOST = new Map([
-  ["identitytoolkit.googleapis.com", "p"],
-  ["staging-identitytoolkit.sandbox.googleapis.com", "s"],
-  ["test-identitytoolkit.sandbox.googleapis.com", "t"]
-]);
-function getIframeUrl(auth) {
-  const config = auth.config;
-  _assert(config.authDomain, auth, "auth-domain-config-required");
-  const url = config.emulator ? _emulatorUrl(config, EMULATED_IFRAME_PATH) : `https://${auth.config.authDomain}/${IFRAME_PATH}`;
-  const params = {
-    apiKey: config.apiKey,
-    appName: auth.name,
-    v: SDK_VERSION
-  };
-  const eid = EID_FROM_APIHOST.get(auth.config.apiHost);
-  if (eid) {
-    params.eid = eid;
-  }
-  const frameworks = auth._getFrameworks();
-  if (frameworks.length) {
-    params.fw = frameworks.join(",");
-  }
-  return `${url}?${querystring(params).slice(1)}`;
-}
-async function _openIframe(auth) {
-  const context = await _loadGapi(auth);
-  const gapi2 = _window().gapi;
-  _assert(gapi2, auth, "internal-error");
-  return context.open({
-    where: document.body,
-    url: getIframeUrl(auth),
-    messageHandlersFilter: gapi2.iframes.CROSS_ORIGIN_IFRAMES_FILTER,
-    attributes: IFRAME_ATTRIBUTES,
-    dontclear: true
-  }, (iframe) => new Promise(async (resolve, reject) => {
-    await iframe.restyle({
-      setHideOnLeave: false
-    });
-    const networkError = _createError(auth, "network-request-failed");
-    const networkErrorTimer = _window().setTimeout(() => {
-      reject(networkError);
-    }, PING_TIMEOUT.get());
-    function clearTimerAndResolve() {
-      _window().clearTimeout(networkErrorTimer);
-      resolve(iframe);
-    }
-    iframe.ping(clearTimerAndResolve).then(clearTimerAndResolve, () => {
-      reject(networkError);
-    });
-  }));
-}
-var BASE_POPUP_OPTIONS = {
-  location: "yes",
-  resizable: "yes",
-  statusbar: "yes",
-  toolbar: "no"
-};
-var DEFAULT_WIDTH = 500;
-var DEFAULT_HEIGHT = 600;
-var TARGET_BLANK = "_blank";
-var FIREFOX_EMPTY_URL = "http://localhost";
-
-class AuthPopup {
-  constructor(window2) {
-    this.window = window2;
-    this.associatedEvent = null;
-  }
-  close() {
-    if (this.window) {
-      try {
-        this.window.close();
-      } catch (e2) {}
-    }
-  }
-}
-function _open(auth, url, name2, width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT) {
-  const top = Math.max((window.screen.availHeight - height) / 2, 0).toString();
-  const left = Math.max((window.screen.availWidth - width) / 2, 0).toString();
-  let target = "";
-  const options = {
-    ...BASE_POPUP_OPTIONS,
-    width: width.toString(),
-    height: height.toString(),
-    top,
-    left
-  };
-  const ua2 = getUA().toLowerCase();
-  if (name2) {
-    target = _isChromeIOS(ua2) ? TARGET_BLANK : name2;
-  }
-  if (_isFirefox(ua2)) {
-    url = url || FIREFOX_EMPTY_URL;
-    options.scrollbars = "yes";
-  }
-  const optionsString = Object.entries(options).reduce((accum, [key, value]) => `${accum}${key}=${value},`, "");
-  if (_isIOSStandalone(ua2) && target !== "_self") {
-    openAsNewWindowIOS(url || "", target);
-    return new AuthPopup(null);
-  }
-  const newWin = window.open(url || "", target, optionsString);
-  _assert(newWin, auth, "popup-blocked");
-  try {
-    newWin.focus();
-  } catch (e2) {}
-  return new AuthPopup(newWin);
-}
-function openAsNewWindowIOS(url, target) {
-  const el = document.createElement("a");
-  el.href = url;
-  el.target = target;
-  const click = document.createEvent("MouseEvent");
-  click.initMouseEvent("click", true, true, window, 1, 0, 0, 0, 0, false, false, false, false, 1, null);
-  el.dispatchEvent(click);
-}
-var WIDGET_PATH = "__/auth/handler";
-var EMULATOR_WIDGET_PATH = "emulator/auth/handler";
-var FIREBASE_APP_CHECK_FRAGMENT_ID = encodeURIComponent("fac");
-async function _getRedirectUrl(auth, provider, authType, redirectUrl, eventId, additionalParams) {
-  _assert(auth.config.authDomain, auth, "auth-domain-config-required");
-  _assert(auth.config.apiKey, auth, "invalid-api-key");
-  const params = {
-    apiKey: auth.config.apiKey,
-    appName: auth.name,
-    authType,
-    redirectUrl,
-    v: SDK_VERSION,
-    eventId
-  };
-  if (provider instanceof FederatedAuthProvider) {
-    provider.setDefaultLanguage(auth.languageCode);
-    params.providerId = provider.providerId || "";
-    if (!isEmpty(provider.getCustomParameters())) {
-      params.customParameters = JSON.stringify(provider.getCustomParameters());
-    }
-    for (const [key, value] of Object.entries(additionalParams || {})) {
-      params[key] = value;
-    }
-  }
-  if (provider instanceof BaseOAuthProvider) {
-    const scopes = provider.getScopes().filter((scope) => scope !== "");
-    if (scopes.length > 0) {
-      params.scopes = scopes.join(",");
-    }
-  }
-  if (auth.tenantId) {
-    params.tid = auth.tenantId;
-  }
-  const paramsDict = params;
-  for (const key of Object.keys(paramsDict)) {
-    if (paramsDict[key] === undefined) {
-      delete paramsDict[key];
-    }
-  }
-  const appCheckToken = await auth._getAppCheckToken();
-  const appCheckTokenFragment = appCheckToken ? `#${FIREBASE_APP_CHECK_FRAGMENT_ID}=${encodeURIComponent(appCheckToken)}` : "";
-  return `${getHandlerBase(auth)}?${querystring(paramsDict).slice(1)}${appCheckTokenFragment}`;
-}
-function getHandlerBase({ config }) {
-  if (!config.emulator) {
-    return `https://${config.authDomain}/${WIDGET_PATH}`;
-  }
-  return _emulatorUrl(config, EMULATOR_WIDGET_PATH);
-}
-var WEB_STORAGE_SUPPORT_KEY = "webStorageSupport";
-
-class BrowserPopupRedirectResolver {
-  constructor() {
-    this.eventManagers = {};
-    this.iframes = {};
-    this.originValidationPromises = {};
-    this._redirectPersistence = browserSessionPersistence;
-    this._completeRedirectFn = _getRedirectResult;
-    this._overrideRedirectResult = _overrideRedirectResult;
-  }
-  async _openPopup(auth, provider, authType, eventId) {
-    debugAssert(this.eventManagers[auth._key()]?.manager, "_initialize() not called before _openPopup()");
-    const url = await _getRedirectUrl(auth, provider, authType, _getCurrentUrl(), eventId);
-    return _open(auth, url, _generateEventId());
-  }
-  async _openRedirect(auth, provider, authType, eventId) {
-    await this._originValidation(auth);
-    const url = await _getRedirectUrl(auth, provider, authType, _getCurrentUrl(), eventId);
-    _setWindowLocation(url);
-    return new Promise(() => {});
-  }
-  _initialize(auth) {
-    const key = auth._key();
-    if (this.eventManagers[key]) {
-      const { manager, promise: promise2 } = this.eventManagers[key];
-      if (manager) {
-        return Promise.resolve(manager);
-      } else {
-        debugAssert(promise2, "If manager is not set, promise should be");
-        return promise2;
-      }
-    }
-    const promise = this.initAndGetManager(auth);
-    this.eventManagers[key] = { promise };
-    promise.catch(() => {
-      delete this.eventManagers[key];
-    });
-    return promise;
-  }
-  async initAndGetManager(auth) {
-    const iframe = await _openIframe(auth);
-    const manager = new AuthEventManager(auth);
-    iframe.register("authEvent", (iframeEvent) => {
-      _assert(iframeEvent?.authEvent, auth, "invalid-auth-event");
-      const handled = manager.onEvent(iframeEvent.authEvent);
-      return { status: handled ? "ACK" : "ERROR" };
-    }, gapi.iframes.CROSS_ORIGIN_IFRAMES_FILTER);
-    this.eventManagers[auth._key()] = { manager };
-    this.iframes[auth._key()] = iframe;
-    return manager;
-  }
-  _isIframeWebStorageSupported(auth, cb) {
-    const iframe = this.iframes[auth._key()];
-    iframe.send(WEB_STORAGE_SUPPORT_KEY, { type: WEB_STORAGE_SUPPORT_KEY }, (result) => {
-      const isSupported = result?.[0]?.[WEB_STORAGE_SUPPORT_KEY];
-      if (isSupported !== undefined) {
-        cb(!!isSupported);
-      }
-      _fail(auth, "internal-error");
-    }, gapi.iframes.CROSS_ORIGIN_IFRAMES_FILTER);
-  }
-  _originValidation(auth) {
-    const key = auth._key();
-    if (!this.originValidationPromises[key]) {
-      this.originValidationPromises[key] = _validateOrigin(auth);
-    }
-    return this.originValidationPromises[key];
-  }
-  get _shouldInitProactively() {
-    return _isMobileBrowser() || _isSafari() || _isIOS();
-  }
-}
-var browserPopupRedirectResolver = BrowserPopupRedirectResolver;
-
-class MultiFactorAssertionImpl {
-  constructor(factorId) {
-    this.factorId = factorId;
-  }
-  _process(auth, session, displayName) {
-    switch (session.type) {
-      case "enroll":
-        return this._finalizeEnroll(auth, session.credential, displayName);
-      case "signin":
-        return this._finalizeSignIn(auth, session.credential);
-      default:
-        return debugFail("unexpected MultiFactorSessionType");
-    }
-  }
-}
-
-class PhoneMultiFactorAssertionImpl extends MultiFactorAssertionImpl {
-  constructor(credential) {
-    super("phone");
-    this.credential = credential;
-  }
-  static _fromCredential(credential) {
-    return new PhoneMultiFactorAssertionImpl(credential);
-  }
-  _finalizeEnroll(auth, idToken, displayName) {
-    return finalizeEnrollPhoneMfa(auth, {
-      idToken,
-      displayName,
-      phoneVerificationInfo: this.credential._makeVerificationRequest()
-    });
-  }
-  _finalizeSignIn(auth, mfaPendingCredential) {
-    return finalizeSignInPhoneMfa(auth, {
-      mfaPendingCredential,
-      phoneVerificationInfo: this.credential._makeVerificationRequest()
-    });
-  }
-}
-
-class PhoneMultiFactorGenerator {
-  constructor() {}
-  static assertion(credential) {
-    return PhoneMultiFactorAssertionImpl._fromCredential(credential);
-  }
-}
-PhoneMultiFactorGenerator.FACTOR_ID = "phone";
-
-class TotpMultiFactorGenerator {
-  static assertionForEnrollment(secret, oneTimePassword) {
-    return TotpMultiFactorAssertionImpl._fromSecret(secret, oneTimePassword);
-  }
-  static assertionForSignIn(enrollmentId, oneTimePassword) {
-    return TotpMultiFactorAssertionImpl._fromEnrollmentId(enrollmentId, oneTimePassword);
-  }
-  static async generateSecret(session) {
-    const mfaSession = session;
-    _assert(typeof mfaSession.user?.auth !== "undefined", "internal-error");
-    const response = await startEnrollTotpMfa(mfaSession.user.auth, {
-      idToken: mfaSession.credential,
-      totpEnrollmentInfo: {}
-    });
-    return TotpSecret._fromStartTotpMfaEnrollmentResponse(response, mfaSession.user.auth);
-  }
-}
-TotpMultiFactorGenerator.FACTOR_ID = "totp";
-
-class TotpMultiFactorAssertionImpl extends MultiFactorAssertionImpl {
-  constructor(otp, enrollmentId, secret) {
-    super("totp");
-    this.otp = otp;
-    this.enrollmentId = enrollmentId;
-    this.secret = secret;
-  }
-  static _fromSecret(secret, otp) {
-    return new TotpMultiFactorAssertionImpl(otp, undefined, secret);
-  }
-  static _fromEnrollmentId(enrollmentId, otp) {
-    return new TotpMultiFactorAssertionImpl(otp, enrollmentId);
-  }
-  async _finalizeEnroll(auth, idToken, displayName) {
-    _assert(typeof this.secret !== "undefined", auth, "argument-error");
-    return finalizeEnrollTotpMfa(auth, {
-      idToken,
-      displayName,
-      totpVerificationInfo: this.secret._makeTotpVerificationInfo(this.otp)
-    });
-  }
-  async _finalizeSignIn(auth, mfaPendingCredential) {
-    _assert(this.enrollmentId !== undefined && this.otp !== undefined, auth, "argument-error");
-    const totpVerificationInfo = { verificationCode: this.otp };
-    return finalizeSignInTotpMfa(auth, {
-      mfaPendingCredential,
-      mfaEnrollmentId: this.enrollmentId,
-      totpVerificationInfo
-    });
-  }
-}
-
-class TotpSecret {
-  constructor(secretKey, hashingAlgorithm, codeLength, codeIntervalSeconds, enrollmentCompletionDeadline, sessionInfo, auth) {
-    this.sessionInfo = sessionInfo;
-    this.auth = auth;
-    this.secretKey = secretKey;
-    this.hashingAlgorithm = hashingAlgorithm;
-    this.codeLength = codeLength;
-    this.codeIntervalSeconds = codeIntervalSeconds;
-    this.enrollmentCompletionDeadline = enrollmentCompletionDeadline;
-  }
-  static _fromStartTotpMfaEnrollmentResponse(response, auth) {
-    return new TotpSecret(response.totpSessionInfo.sharedSecretKey, response.totpSessionInfo.hashingAlgorithm, response.totpSessionInfo.verificationCodeLength, response.totpSessionInfo.periodSec, new Date(response.totpSessionInfo.finalizeEnrollmentTime).toUTCString(), response.totpSessionInfo.sessionInfo, auth);
-  }
-  _makeTotpVerificationInfo(otp) {
-    return { sessionInfo: this.sessionInfo, verificationCode: otp };
-  }
-  generateQrCodeUrl(accountName, issuer) {
-    let useDefaults = false;
-    if (_isEmptyString(accountName) || _isEmptyString(issuer)) {
-      useDefaults = true;
-    }
-    if (useDefaults) {
-      if (_isEmptyString(accountName)) {
-        accountName = this.auth.currentUser?.email || "unknownuser";
-      }
-      if (_isEmptyString(issuer)) {
-        issuer = this.auth.name;
-      }
-    }
-    return `otpauth://totp/${issuer}:${accountName}?secret=${this.secretKey}&issuer=${issuer}&algorithm=${this.hashingAlgorithm}&digits=${this.codeLength}`;
-  }
-}
-function _isEmptyString(input) {
-  return typeof input === "undefined" || input?.length === 0;
-}
-var name2 = "@firebase/auth";
-var version2 = "1.13.13";
-
-class AuthInterop {
-  constructor(auth) {
-    this.auth = auth;
-    this.internalListeners = new Map;
-  }
-  getUid() {
-    this.assertAuthConfigured();
-    return this.auth.currentUser?.uid || null;
-  }
-  async getToken(forceRefresh) {
-    this.assertAuthConfigured();
-    await this.auth._initializationPromise;
-    if (!this.auth.currentUser) {
-      return null;
-    }
-    const accessToken = await this.auth.currentUser.getIdToken(forceRefresh);
-    return { accessToken };
-  }
-  addAuthTokenListener(listener) {
-    this.assertAuthConfigured();
-    if (this.internalListeners.has(listener)) {
-      return;
-    }
-    const unsubscribe = this.auth.onIdTokenChanged((user) => {
-      listener(user?.stsTokenManager.accessToken || null);
-    });
-    this.internalListeners.set(listener, unsubscribe);
-    this.updateProactiveRefresh();
-  }
-  removeAuthTokenListener(listener) {
-    this.assertAuthConfigured();
-    const unsubscribe = this.internalListeners.get(listener);
-    if (!unsubscribe) {
-      return;
-    }
-    this.internalListeners.delete(listener);
-    unsubscribe();
-    this.updateProactiveRefresh();
-  }
-  assertAuthConfigured() {
-    _assert(this.auth._initializationPromise, "dependent-sdk-initialized-before-auth");
-  }
-  updateProactiveRefresh() {
-    if (this.internalListeners.size > 0) {
-      this.auth._startProactiveRefresh();
-    } else {
-      this.auth._stopProactiveRefresh();
-    }
-  }
-}
-function getVersionForPlatform(clientPlatform) {
-  switch (clientPlatform) {
-    case "Node":
-      return "node";
-    case "ReactNative":
-      return "rn";
-    case "Worker":
-      return "webworker";
-    case "Cordova":
-      return "cordova";
-    case "WebExtension":
-      return "web-extension";
-    default:
-      return;
-  }
-}
-function registerAuth(clientPlatform) {
-  _registerComponent(new Component("auth", (container, { options: deps }) => {
-    const app = container.getProvider("app").getImmediate();
-    const heartbeatServiceProvider = container.getProvider("heartbeat");
-    const appCheckServiceProvider = container.getProvider("app-check-internal");
-    const { apiKey, authDomain } = app.options;
-    _assert(apiKey && !apiKey.includes(":"), "invalid-api-key", { appName: app.name });
-    const config = {
-      apiKey,
-      authDomain,
-      clientPlatform,
-      apiHost: "identitytoolkit.googleapis.com",
-      tokenApiHost: "securetoken.googleapis.com",
-      apiScheme: "https",
-      sdkClientVersion: _getClientVersion(clientPlatform)
-    };
-    const authInstance = new AuthImpl(app, heartbeatServiceProvider, appCheckServiceProvider, config);
-    _initializeAuthInstance(authInstance, deps);
-    return authInstance;
-  }, "PUBLIC").setInstantiationMode("EXPLICIT").setInstanceCreatedCallback((container, _instanceIdentifier, _instance) => {
-    const authInternalProvider = container.getProvider("auth-internal");
-    authInternalProvider.initialize();
-  }));
-  _registerComponent(new Component("auth-internal", (container) => {
-    const auth = _castAuth(container.getProvider("auth").getImmediate());
-    return ((auth2) => new AuthInterop(auth2))(auth);
-  }, "PRIVATE").setInstantiationMode("EXPLICIT"));
-  registerVersion(name2, version2, getVersionForPlatform(clientPlatform));
-  registerVersion(name2, version2, "esm2020");
-}
-function getScriptParentElement() {
-  return document.getElementsByTagName("head")?.[0] ?? document;
-}
-function _loadJSInBrowser(url) {
-  return new Promise((resolve, reject) => {
-    const el = document.createElement("script");
-    try {
-      _setTrustedScriptSrc(el, url);
-    } catch (e2) {
-      reject(e2);
-      return;
-    }
-    el.onload = resolve;
-    el.onerror = (e2) => {
-      const error = _createError("internal-error");
-      error.customData = e2;
-      reject(error);
-    };
-    el.type = "text/javascript";
-    el.charset = "UTF-8";
-    getScriptParentElement().appendChild(el);
-  });
-}
-var DEFAULT_ID_TOKEN_MAX_AGE = 5 * 60;
-var authIdTokenMaxAge = getExperimentalSetting("authIdTokenMaxAge") || DEFAULT_ID_TOKEN_MAX_AGE;
-var lastPostedIdToken = null;
-var mintCookieFactory = (url) => async (user) => {
-  const idTokenResult = user && await user.getIdTokenResult();
-  const idTokenAge = idTokenResult && (new Date().getTime() - Date.parse(idTokenResult.issuedAtTime)) / 1000;
-  if (idTokenAge && idTokenAge > authIdTokenMaxAge) {
-    return;
-  }
-  const idToken = idTokenResult?.token;
-  if (lastPostedIdToken === idToken) {
-    return;
-  }
-  lastPostedIdToken = idToken;
-  await fetch(url, {
-    method: idToken ? "POST" : "DELETE",
-    headers: idToken ? {
-      Authorization: `Bearer ${idToken}`
-    } : {}
-  });
-};
-function getAuth(app = getApp()) {
-  const provider = _getProvider(app, "auth");
-  if (provider.isInitialized()) {
-    return provider.getImmediate();
-  }
-  const auth = initializeAuth(app, {
-    popupRedirectResolver: browserPopupRedirectResolver,
-    persistence: [
-      indexedDBLocalPersistence,
-      browserLocalPersistence,
-      browserSessionPersistence
-    ]
-  });
-  const authTokenSyncPath = getExperimentalSetting("authTokenSyncURL");
-  if (authTokenSyncPath && typeof isSecureContext === "boolean" && isSecureContext) {
-    const authTokenSyncUrl = new URL(authTokenSyncPath, location.origin);
-    if (location.origin === authTokenSyncUrl.origin) {
-      const mintCookie = mintCookieFactory(authTokenSyncUrl.toString());
-      beforeAuthStateChanged(auth, mintCookie, () => mintCookie(auth.currentUser));
-      onIdTokenChanged(auth, (user) => mintCookie(user));
-    }
-  }
-  const authEmulatorHost = getDefaultEmulatorHost("auth");
-  if (authEmulatorHost) {
-    connectAuthEmulator(auth, `http://${authEmulatorHost}`);
-  }
-  return auth;
-}
-_setExternalJSProvider({
-  loadJS: _loadJSInBrowser,
-  gapiScript: "https://apis.google.com/js/api.js",
-  recaptchaV2Script: "https://www.google.com/recaptcha/api.js",
-  recaptchaEnterpriseScript: "https://www.google.com/recaptcha/enterprise.js?render="
-});
-registerAuth("Browser");
-// node_modules/firebase/app/dist/esm/index.esm.js
-var name3 = "firebase";
-var version3 = "13.5.1";
-registerVersion(name3, version3, "app");
 // firebase-applet-config.json
 var firebase_applet_config_default = {
   apiKey: "AIzaSyCAnnl-cCWNr3Z9eX8wx2rewPslIDvt514",
@@ -55943,6 +55927,553 @@ async function signInWithGoogle() {
 }
 async function signOutUser() {
   await signOut(auth2);
+}
+
+// public/js/hymnScores.js
+var HYMN_ABC_SCORES = {
+  1: {
+    tune: "OLD HUNDREDTH (Louis Bourgeois, 1551 · Public Domain)",
+    meter: "4/4",
+    abc: `X:1
+T:1장. 만복의 근원 하나님 (Old 100th)
+M:4/4
+L:1/4
+Q:1/4=88
+K:G
+%%staves {1 2}
+V:1 clef=treble
+[DG] | [DG][DF] [B,E][B,D] | [DG][FA] [GB]2 | [GB] | [GB][GB] [FA][DG] | [Ec][GB] [FA]2 |
+w: 만 복 의 근 원 하 나 님 온 백 성 찬 송 드 리 고
+[DG] | [FA][GB] [FA][DG] | [CE][DF] [B,G]2 | [Gd] | [GB][DG] [FA][Gc] | [GB][FA] [DG]2 || [CG]2 [B,G]2 |]
+w: 저 천 사 여 찬 송 하 세 찬 송 성 부 성 자 성 령 아 멘
+V:2 clef=bass
+[G,,B,] | [G,,B,][D,A,] [E,G,][B,,G,] | [G,,B,][D,D] [G,,D]2 | [G,D] | [G,D][G,D] [D,D][G,B,] | [C,G,][G,D] [D,D]2 |
+[G,,B,] | [D,D][G,D] [D,D][B,,G,] | [C,G,][D,A,] [G,,G,]2 | [G,B,] | [G,D][B,,G,] [D,D][C,E] | [G,D][D,D] [G,,B,]2 || [C,E,]2 [G,,D,]2 |]`
+  },
+  28: {
+    tune: "NETTLETON (John Wyeth, 1813 · Public Domain)",
+    meter: "3/4",
+    abc: `X:28
+T:28장. 복의 근원 강림하사 (Nettleton)
+M:3/4
+L:1/8
+Q:1/4=94
+K:D
+%%staves {1 2}
+V:1 clef=treble
+[DF][CE] | [A,2D2] [A,2D2] [DF][FA] | [C2E2] [C2E2] [DF][FA] | [G2B2] [F2A2] [DF][CE] | [A,4D4] [DF][CE] |
+w: 복 의 근 원 강 림 하 사 찬 송 하 게 하 소 서 한 량
+[A,2D2] [A,2D2] [DF][FA] | [C2E2] [C2E2] [DF][FA] | [G2B2] [F2A2] [DF][CE] | [A,4D4] [FA][GB] |
+w: 없 이 자 비 하 심 측 량 할 길 없 도 다 천 사
+[F2d2] [E2c2] [GB][FA] | ([GB][FA]) [D2F2] [FA][GB] | [F2d2] [E2c2] [GB][FA] | [F4d4] [DF][CE] |
+w: 들 의 찬 송 가 로 나 를 가 르 치 소 서 구 속
+[A,2D2] [A,2D2] [DF][FA] | [C2E2] [C2E2] [DF][FA] | [G2B2] [F2A2] [DF][CE] | [A,4D4] |]
+w: 하 신 그 사 랑 을 항 상 찬 송 합 니 다
+V:2 clef=bass
+[D,A,][A,,G,] | [D,2F,2] [D,2F,2] [D,A,][D,D] | [A,,2A,2] [A,,2A,2] [D,A,][D,D] | [G,2D2] [D,2D2] [A,,A,][A,,G,] | [D,4F,4] [D,A,][A,,G,] |
+[D,2F,2] [D,2F,2] [D,A,][D,D] | [A,,2A,2] [A,,2A,2] [D,A,][D,D] | [G,2D2] [D,2D2] [A,,A,][A,,G,] | [D,4F,4] [D,D][G,D] |
+[D,2A,2] [A,,2A,2] [G,D][D,D] | [G,D][D,D] [D,2A,2] [D,D][G,D] | [D,2A,2] [A,,2A,2] [G,D][D,D] | [D,4A,4] [D,A,][A,,G,] |
+[D,2F,2] [D,2F,2] [D,A,][D,D] | [A,,2A,2] [A,,2A,2] [D,A,][D,D] | [G,2D2] [D,2D2] [A,,A,][A,,G,] | [D,4F,4] |]`
+  },
+  79: {
+    tune: "O STORE GUD (Swedish Folk Melody, 1885 · Public Domain)",
+    meter: "4/4",
+    abc: `X:79
+T:79장. 주 하나님 지으신 모든 세계 (O Store Gud · 전곡)
+M:4/4
+L:1/8
+Q:1/4=84
+K:Bb
+%%staves {1 2}
+V:1 clef=treble
+[DF][DF][DF] | [B,3D3] [DF] [DF][DF] [EG][EG] | [C3E3] [EG]2 [EG][EG][EG] | [D3F3] [B,D] [DF][DF] [CE][CE] | [B,5D5] [DF][DF][DF] |
+w: 주 하 나 님 지 으 신 모 든 세 계 내 마 음 속 에 그 리 어 볼 때 하 늘 의
+[B,3D3] [DF] [DF][DF] [EG][EG] | [C3E3] [EG]2 [EG][EG][EG] | [D3F3] [B,D] [DF][DF] [CE][CE] | [B,5D5] [DF][DF][FB] |
+w: 별 울 려 퍼 지 는 뇌 성 주 님 의 권 능 우 주 에 찼 네 주 님 의
+[F3d3] [Fc] [GB][FA] [GB][EG] | [D5F5] [FB][FA][FB] | [E5c5] [CE][EG][DF] | [B,5D5] [DF][DF][FB] |
+w: 높 고 위 대 하 심 을 내 영 혼 이 찬 양 하 네 주 님 의
+[F3d3] [Fc] [GB][FA] [GB][EG] | [D5F5] [FB][FA][FB] | [E5c5] [Fd][Ge][FA] | [D5B5] |]
+w: 높 고 위 대 하 심 을 내 영 혼 이 찬 양 하 네
+V:2 clef=bass
+[B,,B,][B,,B,][B,,B,] | [B,,3F,3] [B,,B,] [B,,B,][D,B,] [E,B,][E,B,] | [E,3G,3] [E,B,]2 [E,B,][E,B,][E,B,] | [B,,3B,3] [B,,F,] [F,A,][F,A,] [F,A,][F,A,] | [B,,5F,5] [B,,B,][B,,B,][B,,B,] |
+[B,,3F,3] [B,,B,] [B,,B,][D,B,] [E,B,][E,B,] | [E,3G,3] [E,B,]2 [E,B,][E,B,][E,B,] | [B,,3B,3] [B,,F,] [F,A,][F,A,] [F,A,][F,A,] | [B,,5F,5] [B,,B,][B,,B,][D,B,] |
+[B,,3B,3] [D,B,] [E,B,][E,C] [E,B,][E,B,] | [B,,5B,5] [D,B,][C,C][B,,D] | [C,5G,5] [F,A,][F,A,][F,A,] | [B,,5F,5] [B,,B,][B,,B,][D,B,] |
+[B,,3B,3] [D,B,] [E,B,][E,C] [E,B,][E,B,] | [B,,5B,5] [D,B,][C,C][B,,D] | [E,5G,5] [F,B,][F,C][F,C] | [B,,5F,5] |]`
+  },
+  305: {
+    tune: "NEW BRITAIN (Virginia Harmony, 1831 · Public Domain)",
+    meter: "3/4",
+    abc: `X:305
+T:305장. 나 같은 죄인 살리신 (Amazing Grace · New Britain)
+M:3/4
+L:1/8
+Q:1/4=82
+K:G
+%%staves {1 2}
+V:1 clef=treble
+[B,2D2] | [B,4G4] ([DB][B,G]) | [D4B4] [C2A2] | [B,4G4] [C2E2] | [B,4D4] [B,2D2] |
+w: 나 같 은 죄 인 살 리 신 주
+[B,4G4] ([DB][B,G]) | [D4B4] [C2A2] | [F6d6]- | [F4d4] [D2B2] |
+w: 은 혜 놀 라 워 _ 잃
+[F4d4] ([DB][B,G]) | [D4B4] [C2A2] | [B,4G4] [C2E2] | [B,4D4] [B,2D2] |
+w: 었 던 생 명 찾 았 고 광
+[B,4G4] ([DB][B,G]) | [D4B4] [C2A2] | [B,6G6]- | [B,4G4] |]
+w: 명 을 얻 었 네 _
+V:2 clef=bass
+[G,,2B,,2] | [G,,4D,4] [G,,2D,2] | [G,,4G,4] [D,2F,2] | [E,4G,4] [C,2G,2] | [G,,4G,4] [G,,2B,,2] |
+[G,,4D,4] [G,,2D,2] | [G,,4G,4] [D,2F,2] | [D,6A,6]- | [D,4A,4] [G,,2G,2] |
+[G,,4B,4] [G,,2D,2] | [G,,4G,4] [D,2F,2] | [E,4G,4] [C,2G,2] | [G,,4G,4] [G,,2B,,2] |
+[G,,4D,4] [G,,2D,2] | [D,4G,4] [D,2F,2] | [G,,6D,6]- | [G,,4D,4] |]`
+  },
+  338: {
+    tune: "BETHANY (Lowell Mason, 1856 · Public Domain)",
+    meter: "4/4",
+    abc: `X:338
+T:338장. 내 주를 가까이 하게 함은 (Bethany)
+M:4/4
+L:1/4
+Q:1/4=78
+K:F
+%%staves {1 2}
+V:1 clef=treble
+[FA]2 [EG][DF] | [DF][B,D] [B,2D2] | [A,C]2 [CF][FA] | [E4G4] |
+w: 내 주 를 가 까 이 하 게 함 은
+[FA]2 [EG][DF] | ([DF][B,D]) [B,2D2] | [A,C][CF] [CE][EG] | [A,4F4] |
+w: 십 자 가 짐 같 은 고 생 이 나
+[Fc]2 [Fd][Fc] | [Fc][FA] [F2c2] | [Fc]2 [Fd][Fc] | [Fc][FA] [E2G2] |
+w: 내 일 생 소 원 은 늘 찬 송 하 면 서
+[FA]2 [EG][DF] | ([DF][B,D]) [B,2D2] | [A,C][CF] [CE][EG] | [A,4F4] |]
+w: 주 께 더 나 가 기 원 합 니 다
+V:2 clef=bass
+[F,C]2 [C,C][D,A,] | [B,,B,][B,,F,] [B,,2F,2] | [F,A,]2 [F,A,][F,C] | [C,4C4] |
+[F,C]2 [C,C][D,A,] | [B,,B,][B,,F,] [B,,2F,2] | [F,A,][F,A,] [C,G,][C,B,] | [F,4A,4] |
+[F,A,]2 [B,,B,][F,A,] | [F,A,][F,C] [F,2A,2] | [F,A,]2 [B,,B,][F,A,] | [F,A,][F,C] [C,2C2] |
+[F,C]2 [C,C][D,A,] | [B,,B,][B,,F,] [B,,2F,2] | [F,A,][F,A,] [C,G,][C,B,] | [F,4A,4] |]`
+  },
+  369: {
+    tune: "CONVERSE (Charles C. Converse, 1868 · Public Domain)",
+    meter: "4/4",
+    abc: `X:369
+T:369장. 죄 짐 맡은 우리 구주 (Converse)
+M:4/4
+L:1/8
+Q:1/4=92
+K:F
+%%staves {1 2}
+V:1 clef=treble
+[Fc]3 [Fc] [Fd][Fc][FA][CF] | [D4F4] [B,4D4] | [A,C]3 [CF] [FA][CF][Fc][FA] | [E6G6] z2 |
+w: 죄 짐 맡 은 우 리 구 주 어 찌 좋 은 친 군 지
+[Fc]3 [Fc] [Fd][Fc][FA][CF] | [D4F4] [B,4D4] | [A,C]3 [CF] [FA][EG][DF][CE] | [A,6F6] z2 |
+w: 걱 정 근 심 무 거 운 짐 우 리 주 께 맡 기 세
+[EG]3 [E^F] [EG][FA][GB][EG] | [F4A4] [F4c4] | [Fd]3 [Fd] [Fc][FA][FB][FA] | [E6G6] z2 |
+w: 주 께 고 함 없 는 고 로 복 을 받 지 못 하 네
+[Fc]3 [Fc] [Fd][Fc][FA][CF] | [D4F4] [B,4D4] | [A,C]3 [CF] [FA][EG][DF][CE] | [A,6F6] z2 |]
+w: 사 람 들 이 어 찌 하 여 아 뢸 줄 을 모 를 까
+V:2 clef=bass
+[F,A,]3 [F,A,] [F,B,][F,A,][F,C][F,A,] | [B,,4B,4] [B,,4F,4] | [F,A,]3 [F,A,] [F,C][F,A,][F,A,][F,C] | [C,6C6] z2 |
+[F,A,]3 [F,A,] [F,B,][F,A,][F,C][F,A,] | [B,,4B,4] [B,,4F,4] | [F,A,]3 [F,A,] [C,C][C,B,][C,A,][C,G,] | [F,6A,6] z2 |
+[C,C]3 [C,C] [C,C][C,C][C,C][C,B,] | [F,4C4] [F,4A,4] | [B,,B,]3 [B,,B,] [F,A,][F,C][B,,D][F,C] | [C,6C6] z2 |
+[F,A,]3 [F,A,] [F,B,][F,A,][F,C][F,A,] | [B,,4B,4] [B,,4F,4] | [F,A,]3 [F,A,] [C,C][C,B,][C,A,][C,G,] | [F,6A,6] z2 |]`
+  },
+  413: {
+    tune: "VILLE DU HAVRE (Philip P. Bliss, 1876 · Public Domain)",
+    meter: "4/4",
+    abc: `X:413
+T:413장. 내 평생에 가는 길 (Ville du Havre · 원곡 4성부)
+M:4/4
+L:1/8
+Q:1/4=80
+K:C
+%%staves {1 2}
+V:1 clef=treble
+[E2G2] | [E4G4] [D2F2][C2E2] | [C4E4] [B,2D2][C2E2] | ([D2F2][F2A2]) [E2G2][D2F2] | [C6E6] [E2G2] |
+w: 내 평 생 에 가 는 길 순 탄 하 여 늘
+[E4c4] [E2B2][C2A2] | [C4A4] [B,2G2][C2^F2] | [B,6G6] [D2G2] |
+w: 잔 잔 한 강 같 든 지 큰
+[E4c4] [E2c2][E2B2] | [F4A4] [F2A2][F2A2] | [^F4d4] [^F2d2][^F2c2] | [G4B4] [F2A2][F2G2] |
+w: 풍 파 로 무 섭 고 어 렵 든 지 나 의
+[E4c4] [E2c2][F2c2] | [E4c4] [F3B3][Fc] | [E4c4] [E2G2][E2G2] |
+w: 영 혼 은 늘 편 하 다 내 영
+[G,8G8]- | [G,4G4] [E2G2][E2G2] | [G,8G8]- | [G,4G4] [C2E2][E2G2] |
+w: 혼 _ 평 안 해 _ 내 영
+[F4A4] [F2A2][F2c2] | [E4c4] [F3B3][Fc] | [E6c6] |]
+w: 혼 내 영 혼 평 안 해
+V:2 clef=bass
+[C,2C2] | [C,4C4] [G,,2B,2][C,2G,2] | [C,4G,4] [G,,2G,2][C,2G,2] | [F,2A,2][F,2C2] [C,2C2][G,,2B,2] | [C,6G,6] [C,2C2] |
+[A,,4C4] [A,,2B,2][C,2A,2] | [D,4^F,4] [D,2G,2][D,2A,2] | [G,,6D,6] [G,,2B,2] |
+[C,4G,4] [C,2G,2][E,2G,2] | [F,4C4] [F,2C2][F,2C2] | [D,4A,4] [D,2A,2][^F,2A,2] | [G,4D4] [G,2D2][G,2B,2] |
+[C,4G,4] [E,2G,2][F,2A,2] | [G,4C4] [G,,3D3][G,,D] | [C,4G,4] [C,2C2][C,2C2] |
+[G,,4D4] [G,,2D2][B,,2F2] | [C,4E4] [C,2C2][C,2C2] | [G,,4D4] [G,,2D2][B,,2F2] | [C,4E4] [C,2G,2][C,2C2] |
+[F,4C4] [F,2C2][F,2A,2] | [G,4C4] [G,,3D3][G,,D] | [C,6G,6] |]`
+  },
+  481: {
+    tune: "EVENTIDE (William H. Monk, 1861 · Public Domain)",
+    meter: "4/4",
+    abc: `X:481
+T:481장. 때 저물어 날 이미 어두니 (Eventide)
+M:4/4
+L:1/4
+Q:1/4=76
+K:Eb
+%%staves {1 2}
+V:1 clef=treble
+[EG]2 [EG][DF] | [B,2E2] [G2B2] | [Ac][GB] [GB][FA] | [E4G4] |
+w: 때 저 물 어 날 이 미 어 두 니
+[EG]2 [FA][GB] | [A2c2] [G2B2] | [FA][DF] [EG][E=A] | [D4B4] |
+w: 구 주 여 나 와 함 께 하 소 서
+[EG]2 [EG][DF] | [B,2E2] [G2B2] | [GB][FA] [FA][EG] | [D4F4] |
+w: 내 친 구 나 를 위 로 못 할 때
+[DF]2 [EG][FA] | [EG][DF] [B,E][FA] | [E2G2] [D2F2] | [B,4E4] |]
+w: 날 돕 는 주 여 함 께 하 소 서
+V:2 clef=bass
+[E,2B,2] [E,B,][B,,B,] | [E,2G,2] [E,2E2] | [A,,E][E,E] [B,,B,][B,,B,] | [E,4B,4] |
+[E,2B,2] [B,,B,][E,E] | [A,,2E2] [E,2E2] | [B,,B,][D,B,] [E,B,][F,C] | [B,,4D4] |
+[E,2B,2] [E,B,][B,,B,] | [E,2G,2] [E,2E2] | [E,B,][B,,B,] [B,,B,][E,B,] | [B,,4B,4] |
+[B,,2B,2] [E,B,][B,,B,] | [E,B,][B,,B,] [E,G,][A,,C] | [B,,2B,2] [B,,2A,2] | [E,4G,4] |]`
+  },
+  491: {
+    tune: "HIGHER GROUND (Charles H. Gabriel, 1898 · Public Domain)",
+    meter: "3/4",
+    abc: `X:491
+T:491장. 저 높은 곳을 향하여 (Higher Ground · 원곡 4성부)
+M:3/4
+L:1/8
+Q:1/4=96
+K:Ab
+%%staves {1 2}
+V:1 clef=treble
+[CE][CE][EA] | [E3c3] [Ec][EB][EA] | [D3F3] [FB][FA][DF] | [C3E3] [EA][Ec][EA] | [E3B3] [CE][CE][EA] |
+w: 저 높 은 곳 을 향 하 여 날 마 다 나 아 갑 니 다 내 뜻 과
+[E3c3] [Ec][EB][EA] | [D3F3] [FB][FA][DF] | [CE][EA] [E2c2] [E2B2] | [C3A3] [CE][EA][Ec] |
+w: 정 성 모 아 서 날 마 다 기 도 합 니 다 내 주 여
+[A3e3] [Ae][Gd][Ac] | [G3d3] [CE][EG][GB] | [G3d3] [Gd][Gc][GB] | [E3c3] [Ae][Ae][Ec] |
+w: 내 발 붙 드 사 그 곳 에 서 게 하 소 서 그 곳 은
+[E3A3] [Ec][EB][EA] | [D3F3] [FB][FA][DF] | [CE][EA] [E2c2] [E2B2] | [C3A3] |]
+w: 빛 과 사 랑 이 언 제 나 넘 치 옵 니 다
+V:2 clef=bass
+[A,,A,][A,,A,][A,,C] | [A,,3E3] [A,,E][A,,D][A,,C] | [D,3A,3] [D,D][D,D][D,A,] | [A,,3A,3] [A,,C][A,,E][A,,C] | [E,3G,3] [A,,A,][A,,A,][A,,C] |
+[A,,3E3] [A,,E][A,,D][A,,C] | [D,3A,3] [D,D][D,D][D,A,] | [A,,A,][A,,C] [E,2E2] [E,2D2] | [A,,3A,3] [A,,A,][A,,C][A,,E] |
+[A,,3C3] [A,,C][B,,B,][C,A,] | [E,3B,3] [E,G,][E,B,][E,D] | [E,3B,3] [E,B,][E,A,][E,G,] | [A,,3A,3] [A,,C][A,,C][A,,E] |
+[A,,3C3] [A,,E][A,,D][A,,C] | [D,3A,3] [D,D][D,D][D,A,] | [A,,A,][A,,C] [E,2E2] [E,2D2] | [A,,3A,3] |]`
+  },
+  543: {
+    tune: "TRUSTING JESUS (Ira D. Sankey, 1876 · Public Domain)",
+    meter: "6/8",
+    abc: `X:543
+T:543장. 어려운 일 당할 때 (Trusting Jesus · 원곡 4성부)
+M:6/8
+L:1/8
+Q:3/8=58
+K:G
+%%staves {1 2}
+V:1 clef=treble
+[D2B2][DA] [E2c2][DB] | [D2B2][DA] [B,3G3] | [B,2G2][CE] [B,2G2][CE] | ([B,D][DG])[GB] [F3A3] |
+w: 어 려 운 일 당 할 때 나 의 믿 음 적 으 나
+[D2B2][DA] [E2c2][DB] | [C2A2][B,G] [C3E3] | ([B,D][DG])[GB] [G2d2][GB] | [D2B2][FA] [B,3G3] |
+w: 의 지 하 는 내 주 를 더 욱 의 지 합 니 다
+[G2d2][GB] [G2d2][GB] | [G2B2][FA] [F3A3] | [D2B2][DF] [E2G2][EG] | [E2A2][CE] [D3F3] |
+w: 세 월 지 나 갈 수 록 의 지 할 것 뿐 일 세
+[D2G2][DG] [D2A2][DA] | [G2B2][GB] [G3c3] | [G2d2][Ge] [Gd]([GB][DG]) | [D2B2][FA] [B,3G3] |]
+w: 무 슨 일 을 당 해 도 예 수 의 지 합 니 다
+V:2 clef=bass
+[G,,2G,2][D,F,] [C,2G,2][G,,G,] | [G,,2G,2][D,F,] [G,,3D,3] | [G,,2D,2][C,G,] [G,,2D,2][C,G,] | [G,,G,][G,,B,][G,D] [D,3D3] |
+[G,,2G,2][D,F,] [C,2G,2][G,,G,] | [D,2F,2][E,G,] [C,3G,3] | [G,,G,][G,,B,][G,D] [G,2B,2][G,D] | [D,2D2][D,C] [G,,3B,3] |
+[G,2B,2][G,D] [G,2B,2][G,D] | [D,2D2][D,D] [D,3D3] | [G,2D2][D,A,] [E,2B,2][E,B,] | [A,,2C2][A,,A,] [D,3A,3] |
+[G,,2B,2][G,,B,] [D,2C2][D,C] | [G,2D2][G,D] [C,3E3] | [G,2B,2][C,C] [G,B,][G,D][G,,B,] | [D,2D2][D,C] [G,,3B,3] |]`
+  },
+  608: {
+    tune: "SAVED BY GRACE (George C. Stebbins, 1894 · Public Domain)",
+    meter: "3/4",
+    abc: `X:608
+T:608장. 후일에 생명 그칠 때 (Saved by Grace · 원곡 4성부)
+M:3/4
+L:1/8
+Q:1/4=92
+K:F
+%%staves {1 2}
+V:1 clef=treble
+[FA][FA][FB] | [F3A3] [EG][G,C][EG] | [A,3F3] [CF][CE][CF] | [D3B3] [FA][E3/2G3/2][B,/2D/2] | [E3G3] [FA][FA][FB] |
+w: 후 일 에 생 명 그 칠 때 여 전 히 찬 송 못 하 나 성 부 의
+[F3A3] [EG][G,C][EG] | [A,3F3] [FA][EG][FA] | [Fc][FB] [F3A3] [EG] | [A,3F3] [FA][FA][Fc] |
+w: 집 에 깰 때 에 내 기 쁨 한 량 없 겠 네 내 주 예
+[F3c3] [Fd][FA][Fc] | [F3c3] [Fc][Fc][FB] | [GB][Gc] [G3e3] [Gd] | [E3c3] [FA][FA][Fc] |
+w: 수 뵈 올 때 에 그 은 혜 찬 송 하 겠 네 내 주 예
+[F3c3] [Fd][FA][Fc] | [F3c3] [Fc][Fc][CF] | [DF][FB] [F3A3] [EG] | [A,3F3] |]
+w: 수 뵈 올 때 에 그 은 혜 찬 송 하 겠 네
+V:2 clef=bass
+[F,A,][F,C][F,D] | [F,3C3] [C,B,][C,G,][C,B,] | [F,3A,3] [F,A,][F,G,][F,A,] | [B,,3D3] [F,C][C,3/2B,3/2][G,,/2B,/2] | [C,3B,3] [F,A,][F,C][F,D] |
+[F,3C3] [C,B,][C,G,][C,B,] | [F,3A,3] [F,C][C,B,][F,C] | [F,A,][B,,D] [C,3C3] [C,B,] | [F,3A,3] [F,C][F,C][F,A,] |
+[F,3A,3] [B,,B,][F,C][F,A,] | [F,3A,3] [F,A,][F,A,][B,,D] | [C,E][C,E] [C,3B,3] [C,B,] | [C,3G,3] [F,C][F,C][F,A,] |
+[F,3A,3] [B,,B,][F,C][F,A,] | [F,3A,3] [F,A,][F,A,][F,A,] | [B,,B,][B,,D] [C,3C3] [C,B,] | [F,3A,3] |]`
+  }
+};
+var BUILT_IN_SCORE_COUNT = Object.keys(HYMN_ABC_SCORES).length;
+function getHymnScore(hymnNumber) {
+  return HYMN_ABC_SCORES[hymnNumber] || null;
+}
+
+// public/js/hymnCatalog.js
+var OFFICIAL_HYMN_KOREA_URL = "https://hymnkorea.org/48";
+var TOTAL_HYMNS = 645;
+var YOUTUBE_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
+var ALLOWED_YT_HOSTS = new Set([
+  "youtube.com",
+  "www.youtube.com",
+  "m.youtube.com",
+  "music.youtube.com",
+  "youtu.be",
+  "www.youtu.be",
+  "youtube-nocookie.com",
+  "www.youtube-nocookie.com"
+]);
+var BUILT_IN_HYMN_MAP = new Map(HYMNS.map((h) => [Number(h.number), h]));
+var catalogEntries = buildFallbackEntries();
+var catalogByNumber = new Map(catalogEntries.map((e2) => [e2.number, e2]));
+var catalogStatus = "fallback";
+var catalogPromise = null;
+var searchItemsCache = null;
+function buildFallbackEntries() {
+  return HYMNS.map((h) => ({
+    number: Number(h.number),
+    title: h.title,
+    oldNumber: null,
+    category: h.category || "찬송가",
+    hasBuiltInScore: Boolean(getHymnScore(h.number)),
+    builtIn: h
+  })).sort((a, b2) => a.number - b2.number);
+}
+function hydrateEntries(rawList) {
+  const list = [];
+  for (const row of rawList) {
+    const n = Number(row?.n ?? row?.number);
+    const t = String(row?.t ?? row?.title ?? "").trim();
+    if (!Number.isInteger(n) || n < 1 || n > TOTAL_HYMNS || !t)
+      continue;
+    const rawOld = row?.o ?? row?.oldNumber;
+    const o = Number.isInteger(Number(rawOld)) && Number(rawOld) > 0 ? Number(rawOld) : null;
+    const builtIn = BUILT_IN_HYMN_MAP.get(n) || null;
+    const c = String(row?.c ?? row?.category ?? builtIn?.category ?? "찬송가").trim();
+    list.push({
+      number: n,
+      title: t,
+      oldNumber: o,
+      category: c,
+      hasBuiltInScore: Boolean(getHymnScore(n)),
+      builtIn
+    });
+  }
+  list.sort((a, b2) => a.number - b2.number);
+  catalogEntries = list;
+  catalogByNumber = new Map(list.map((e2) => [e2.number, e2]));
+  searchItemsCache = null;
+  catalogStatus = "loaded";
+  return catalogEntries;
+}
+async function ensureHymnIndexLoaded(onLoaded) {
+  if (catalogStatus === "loaded") {
+    onLoaded?.(catalogEntries);
+    return catalogEntries;
+  }
+  if (!catalogPromise) {
+    catalogStatus = "loading";
+    catalogPromise = fetch("/data/hymns-index.json").then((res) => {
+      if (!res.ok)
+        throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }).then((json) => {
+      const loaded = hydrateEntries(json);
+      onLoaded?.(loaded);
+      return loaded;
+    }).catch((err) => {
+      catalogStatus = "error";
+      catalogPromise = null;
+      console.warn("[hymnCatalog] Failed to load hymns-index.json:", err);
+      return catalogEntries;
+    });
+  } else if (onLoaded) {
+    catalogPromise.then((loaded) => onLoaded(loaded));
+  }
+  return catalogPromise;
+}
+function getAllHymnEntries() {
+  return catalogEntries;
+}
+function getHymnEntry(num) {
+  const n = Number(num);
+  if (!Number.isInteger(n) || n < 1 || n > TOTAL_HYMNS)
+    return null;
+  const found = catalogByNumber.get(n);
+  if (found)
+    return found;
+  const builtIn = BUILT_IN_HYMN_MAP.get(n) || null;
+  return {
+    number: n,
+    title: builtIn?.title || `새찬송가 ${n}장`,
+    oldNumber: null,
+    category: builtIn?.category || "찬송가",
+    hasBuiltInScore: Boolean(getHymnScore(n)),
+    builtIn
+  };
+}
+function getSearchItems() {
+  if (searchItemsCache)
+    return searchItemsCache;
+  searchItemsCache = catalogEntries.map((entry) => {
+    const oldLabel = entry.oldNumber ? `통일${entry.oldNumber} 구${entry.oldNumber}` : "";
+    const lyricsSnippet = entry.builtIn ? (entry.builtIn.lyrics || []).join(" ") : "";
+    return {
+      id: `hymn:${entry.number}`,
+      type: "hymn",
+      number: entry.number,
+      oldNumber: entry.oldNumber,
+      title: `새찬송가 ${entry.number}장. ${entry.title}`,
+      subtitle: `${entry.category}${entry.oldNumber ? ` · 통일 ${entry.oldNumber}장` : ""}`,
+      body: lyricsSnippet || `${entry.title} ${entry.category} ${oldLabel}`,
+      tags: [
+        `${entry.number}장`,
+        String(entry.number),
+        entry.category,
+        ...entry.oldNumber ? [`통일${entry.oldNumber}`, `${entry.oldNumber}장`] : [],
+        ...entry.hasBuiltInScore ? ["악보내장", "피아노반주"] : []
+      ],
+      entry
+    };
+  });
+  return searchItemsCache;
+}
+function searchHymnCatalog(query2, options = {}) {
+  const { limit = 60 } = options;
+  const trimmed = String(query2 || "").trim();
+  if (!trimmed)
+    return [];
+  const directResults = [];
+  const seen = new Set;
+  const pushDirect = (entry, score, matchField, matchReason, matchedTerms = []) => {
+    if (!entry || seen.has(entry.number))
+      return;
+    seen.add(entry.number);
+    directResults.push({
+      item: {
+        id: `hymn:${entry.number}`,
+        type: "hymn",
+        number: entry.number,
+        oldNumber: entry.oldNumber,
+        title: `새찬송가 ${entry.number}장. ${entry.title}`,
+        subtitle: `${entry.category}${entry.oldNumber ? ` · 통일 ${entry.oldNumber}장` : ""}`,
+        body: entry.builtIn ? (entry.builtIn.lyrics || []).join(" ") : `${entry.title} (${entry.category})`,
+        entry
+      },
+      entry,
+      score,
+      percent: Math.round(score * 100),
+      matchField,
+      matchReason,
+      matchedTerms
+    });
+  };
+  const oldMatch = trimmed.match(/^(?:통일|구|구찬송가|통일찬송가)\s*(\d{1,3})\s*장?$/);
+  if (oldMatch) {
+    const oldNum = Number(oldMatch[1]);
+    for (const entry of catalogEntries) {
+      if (entry.oldNumber === oldNum) {
+        pushDirect(entry, 1, "통일찬송가 장수", `통일 ${oldNum}장 정확 일치`, [String(oldNum)]);
+      }
+    }
+    return directResults.slice(0, limit);
+  }
+  const numMatch = trimmed.match(/^(?:새찬송가|찬송가|새)?\s*(\d{1,3})\s*장?$/);
+  if (numMatch) {
+    const num = Number(numMatch[1]);
+    const exactNew = catalogByNumber.get(num);
+    if (exactNew) {
+      pushDirect(exactNew, 1, "새찬송가 장수", `${num}장 정확 일치`, [String(num)]);
+    }
+    for (const entry of catalogEntries) {
+      if (entry.oldNumber === num) {
+        pushDirect(entry, 0.94, "통일찬송가 장수", `통일 ${num}장 일치`, [String(num)]);
+      }
+    }
+    const numStr = String(num);
+    if (numStr.length <= 2) {
+      for (const entry of catalogEntries) {
+        if (String(entry.number).startsWith(numStr)) {
+          pushDirect(entry, 0.72, "장수 시작 일치", `${numStr}번대 찬송가`, [numStr]);
+        }
+      }
+    }
+    return directResults.slice(0, limit);
+  }
+  const fuzzyHits = fuzzySearchItems(getSearchItems(), trimmed, {
+    category: "hymn",
+    limit,
+    minScore: 0.45
+  });
+  return fuzzyHits.map((r) => ({
+    ...r,
+    entry: r.item.entry
+  }));
+}
+function isValidYoutubeId(val) {
+  return typeof val === "string" && YOUTUBE_ID_RE.test(val.trim());
+}
+function extractYoutubeVideoId(raw) {
+  const input = String(raw || "").trim();
+  if (!input)
+    return null;
+  if (YOUTUBE_ID_RE.test(input))
+    return input;
+  let url;
+  try {
+    url = new URL(input);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:")
+    return null;
+  const host = url.hostname.toLowerCase();
+  if (!ALLOWED_YT_HOSTS.has(host))
+    return null;
+  let candidate = null;
+  if (host === "youtu.be" || host === "www.youtu.be") {
+    const seg = url.pathname.replace(/^\/+/, "").split("/")[0];
+    candidate = seg || null;
+  } else {
+    const vParam = url.searchParams.get("v");
+    if (vParam) {
+      candidate = vParam;
+    } else {
+      const parts = url.pathname.replace(/^\/+/, "").split("/");
+      if (parts.length >= 2 && (parts[0] === "embed" || parts[0] === "shorts" || parts[0] === "live")) {
+        candidate = parts[1];
+      }
+    }
+  }
+  return candidate && YOUTUBE_ID_RE.test(candidate) ? candidate : null;
+}
+function buildYoutubeEmbedUrl(videoId) {
+  const clean = extractYoutubeVideoId(videoId);
+  if (!clean)
+    return null;
+  return `https://www.youtube-nocookie.com/embed/${clean}?rel=0`;
+}
+function buildYoutubeWatchUrl(videoId) {
+  const clean = extractYoutubeVideoId(videoId);
+  if (!clean)
+    return null;
+  return `https://www.youtube.com/watch?v=${clean}`;
+}
+function buildYoutubeSearchUrl(hymn, mode = "sheet_piano") {
+  const number = Number(hymn?.number || 1);
+  const title = String(hymn?.title || "").trim();
+  let query2;
+  if (mode === "piano_mr") {
+    query2 = `새찬송가 ${number}장 ${title} 피아노 반주 MR`;
+  } else if (mode === "lyrics_worship") {
+    query2 = `새찬송가 ${number}장 ${title} 찬양 가사`;
+  } else {
+    query2 = `새찬송가 ${number}장 ${title} 악보 피아노 반주`;
+  }
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(query2.trim())}`;
 }
 
 // public/js/bookmarks.js
@@ -56246,609 +56777,6 @@ ${stripped}` : stripped;
     },
     steps: finalSteps
   };
-}
-
-// public/js/hymnScores.js
-var HYMN_ABC_SCORES = {
-  1: {
-    tune: "OLD HUNDREDTH (Louis Bourgeois, 1551 · Public Domain)",
-    meter: "4/4",
-    abc: `X:1
-T:1장. 만복의 근원 하나님 (Old 100th)
-M:4/4
-L:1/4
-Q:1/4=88
-K:G
-%%staves {1 2}
-V:1 clef=treble
-[DG] | [DG][DF] [B,E][B,D] | [DG][FA] [GB]2 | [GB] | [GB][GB] [FA][DG] | [Ec][GB] [FA]2 |
-w: 만 복 의 근 원 하 나 님 온 백 성 찬 송 드 리 고
-[DG] | [FA][GB] [FA][DG] | [CE][DF] [B,G]2 | [Gd] | [GB][DG] [FA][Gc] | [GB][FA] [DG]2 || [CG]2 [B,G]2 |]
-w: 저 천 사 여 찬 송 하 세 찬 송 성 부 성 자 성 령 아 멘
-V:2 clef=bass
-[G,,B,] | [G,,B,][D,A,] [E,G,][B,,G,] | [G,,B,][D,D] [G,,D]2 | [G,D] | [G,D][G,D] [D,D][G,B,] | [C,G,][G,D] [D,D]2 |
-[G,,B,] | [D,D][G,D] [D,D][B,,G,] | [C,G,][D,A,] [G,,G,]2 | [G,B,] | [G,D][B,,G,] [D,D][C,E] | [G,D][D,D] [G,,B,]2 || [C,E,]2 [G,,D,]2 |]`
-  },
-  28: {
-    tune: "NETTLETON (John Wyeth, 1813 · Public Domain)",
-    meter: "3/4",
-    abc: `X:28
-T:28장. 복의 근원 강림하사 (Nettleton)
-M:3/4
-L:1/8
-Q:1/4=94
-K:D
-%%staves {1 2}
-V:1 clef=treble
-[DF][CE] | [A,2D2] [A,2D2] [DF][FA] | [C2E2] [C2E2] [DF][FA] | [G2B2] [F2A2] [DF][CE] | [A,4D4] [DF][CE] |
-w: 복 의 근 원 강 림 하 사 찬 송 하 게 하 소 서 한 량
-[A,2D2] [A,2D2] [DF][FA] | [C2E2] [C2E2] [DF][FA] | [G2B2] [F2A2] [DF][CE] | [A,4D4] [FA][GB] |
-w: 없 이 자 비 하 심 측 량 할 길 없 도 다 천 사
-[F2d2] [E2c2] [GB][FA] | [G2B2] [F2A2] [DF][FA] | [F2d2] [E2c2] [GB][FA] | [F4d4] [DF][CE] |
-w: 들 의 찬 송 가 로 나 를 가 르 치 소 서 구 속
-[A,2D2] [A,2D2] [DF][FA] | [C2E2] [C2E2] [DF][FA] | [G2B2] [F2A2] [DF][CE] | [A,4D4] |]
-w: 하 신 그 사 랑 을 항 상 찬 송 합 니 다
-V:2 clef=bass
-[D,A,][A,,G,] | [D,2F,2] [D,2F,2] [D,A,][D,D] | [A,,2A,2] [A,,2A,2] [D,A,][D,D] | [G,2D2] [D,2D2] [A,,A,][A,,G,] | [D,4F,4] [D,A,][A,,G,] |
-[D,2F,2] [D,2F,2] [D,A,][D,D] | [A,,2A,2] [A,,2A,2] [D,A,][D,D] | [G,2D2] [D,2D2] [A,,A,][A,,G,] | [D,4F,4] [D,D][G,D] |
-[D,2A,2] [A,,2A,2] [G,D][D,D] | [G,2D2] [D,2D2] [D,A,][D,D] | [D,2A,2] [A,,2A,2] [G,D][D,D] | [D,4A,4] [D,A,][A,,G,] |
-[D,2F,2] [D,2F,2] [D,A,][D,D] | [A,,2A,2] [A,,2A,2] [D,A,][D,D] | [G,2D2] [D,2D2] [A,,A,][A,,G,] | [D,4F,4] |]`
-  },
-  79: {
-    tune: "O STORE GUD (Swedish Folk Melody, 1885 · Public Domain)",
-    meter: "4/4",
-    abc: `X:79
-T:79장. 주 하나님 지으신 모든 세계 (O Store Gud · 전곡)
-M:4/4
-L:1/8
-Q:1/4=84
-K:Bb
-%%staves {1 2}
-V:1 clef=treble
-[DF][DF][DF] | [B,3D3] [DF] [DF][DF] [EG][DF] | [C2E2] [C2E2] z [EG] [EG][FA] | [E2G2] [DF][B,D] [C2E2] [DF][B,D] | [B,5D5] [DF][DF][DF] |
-w: 주 하 나 님 지 으 신 모 든 세 계 내 마 음 속 에 그 리 어 볼 때 하 늘 의
-[B,3D3] [DF] [DF][DF] [EG][DF] | [C2E2] [C2E2] z [EG] [EG][FA] | [E2G2] [D2F2] [C2E2] [DF][CE] | [B,2D2] [B,3D3] [DF][FB][Bd] |
-w: 별 울 려 퍼 지 는 뇌 성 주 님 의 권 능 우 주 에 찼 네 주 님 의
-[B2d2] [A2c2] [G2B2] [FA][EG] | [F2B2] [D2F2] z2 [DF][FB] | [G2B2] [E2G2] [F2B2] [FA][EG] | [B,5D5] [DF][FB][Bd] |
-w: 높 고 위 대 하 심 을 내 영 혼 이 찬 양 하 네 주 님 의
-[B2d2] [B2e2] [B2d2] [Ac][GB] | [F2B2] [D2F2] z2 [DF][FB] | [G2B2] [E2G2] [F2B2] [FA][CE] | [B,5D5] |]
-w: 높 고 위 대 하 심 을 내 영 혼 이 찬 양 하 네
-V:2 clef=bass
-[B,,F,][B,,F,][B,,F,] | [B,,3F,3] [B,,F,] [B,,F,][B,,F,] [E,G,][B,,F,] | [E,2G,2] [E,2G,2] z [E,B,] [E,B,][F,A,] | [E,2B,2] [B,,F,][B,,F,] [F,2A,2] [F,A,][B,,F,] | [B,,5F,5] [B,,F,][B,,F,][B,,F,] |
-[B,,3F,3] [B,,F,] [B,,F,][B,,F,] [E,G,][B,,F,] | [E,2G,2] [E,2G,2] z [E,B,] [E,B,][F,A,] | [E,2B,2] [B,,2F,2] [F,2A,2] [F,A,][F,A,] | [B,,2F,2] [B,,3F,3] [B,,F,][D,F,][F,B,] |
-[B,,2F,2] [F,2C2] [G,2B,2] [F,A,][E,G,] | [D,2F,2] [B,,2F,2] z2 [B,,F,][D,F,] | [E,2B,2] [E,2B,2] [F,2B,2] [F,A,][E,G,] | [B,,5F,5] [B,,F,][D,F,][F,B,] |
-[B,,2F,2] [E,2G,2] [B,,2F,2] [F,C][G,B,] | [D,2F,2] [B,,2F,2] z2 [B,,F,][D,F,] | [E,2B,2] [E,2B,2] [F,2B,2] [F,A,][F,A,] | [B,,5F,5] |]`
-  },
-  301: {
-    tune: "EBENEZER GRACE (Traditional Hymn Tune · Public Domain)",
-    meter: "4/4",
-    abc: `X:301
-T:301장. 지금까지 지내온 것 (전곡)
-M:4/4
-L:1/4
-Q:1/4=90
-K:Eb
-%%staves {1 2}
-V:1 clef=treble
-[EG][GB] [GB][FA] | [EG][DF] [EG][GB] | [Ac][GB] [FA][EG] | [DF][EG] [D2F2] |
-w: 지 금 까 지 지 내 온 것 주 의 크 신 은 혜 라
-[EG][GB] [GB][FA] | [EG][DF] [EG][Be] | [Ac][GB] [FA][DF] | [EG][DF] [B,2E2] |
-w: 한 이 없 는 주 의 사 랑 어 찌 이 루 말 하 랴
-[GB][Be] [Be][Ac] | [GB][FA] [EG][GB] | [Ac][GB] [FA][EG] | [DF][EG] [D2F2] |
-w: 자 나 깨 나 주 의 손 이 항 상 살 펴 주 시 고
-[EG][GB] [GB][FA] | [EG][DF] [EG][Be] | [Ac][GB] [FA][DF] | [EG][DF] [B,2E2] |]
-w: 모 든 일 을 주 안 에 서 형 통 하 게 하 시 네
-V:2 clef=bass
-[E,B,][E,E] [E,E][B,,B,] | [E,B,][B,,B,] [E,B,][E,E] | [A,,E][E,E] [B,,B,][E,B,] | [B,,B,][E,B,] [B,,2B,2] |
-[E,B,][E,E] [E,E][B,,B,] | [E,B,][B,,B,] [E,B,][E,G] | [A,,E][E,E] [B,,B,][B,,A,] | [E,B,][B,,A,] [E,2G,2] |
-[E,E][E,G] [E,G][A,,E] | [E,E][B,,B,] [E,B,][E,E] | [A,,E][E,E] [B,,B,][E,B,] | [B,,B,][E,B,] [B,,2B,2] |
-[E,B,][E,E] [E,E][B,,B,] | [E,B,][B,,B,] [E,B,][E,G] | [A,,E][E,E] [B,,B,][B,,A,] | [E,B,][B,,A,] [E,2G,2] |]`
-  },
-  305: {
-    tune: "NEW BRITAIN (Virginia Harmony, 1831 · Public Domain)",
-    meter: "3/4",
-    abc: `X:305
-T:305장. 나 같은 죄인 살리신 (Amazing Grace · New Britain)
-M:3/4
-L:1/8
-Q:1/4=82
-K:G
-%%staves {1 2}
-V:1 clef=treble
-[B,2D2] | [B,4G4] ([DB][B,G]) | [D4B4] [C2A2] | [B,4G4] [C2E2] | [B,4D4] [B,2D2] |
-w: 나 같 은 죄 인 살 리 신 주
-[B,4G4] ([DB][B,G]) | [D4B4] [C2A2] | [F6d6]- | [F4d4] [D2B2] |
-w: 은 혜 놀 라 워 _ 잃
-[F4d4] ([DB][B,G]) | [D4B4] [C2A2] | [B,4G4] [C2E2] | [B,4D4] [B,2D2] |
-w: 었 던 생 명 찾 았 고 광
-[B,4G4] ([DB][B,G]) | [D4B4] [C2A2] | [B,6G6]- | [B,4G4] |]
-w: 명 을 얻 었 네 _
-V:2 clef=bass
-[G,,2B,,2] | [G,,4D,4] [G,,2D,2] | [G,,4G,4] [D,2F,2] | [E,4G,4] [C,2G,2] | [G,,4G,4] [G,,2B,,2] |
-[G,,4D,4] [G,,2D,2] | [G,,4G,4] [D,2F,2] | [D,6A,6]- | [D,4A,4] [G,,2G,2] |
-[G,,4B,4] [G,,2D,2] | [G,,4G,4] [D,2F,2] | [E,4G,4] [C,2G,2] | [G,,4G,4] [G,,2B,,2] |
-[G,,4D,4] [G,,2D,2] | [D,4G,4] [D,2F,2] | [G,,6D,6]- | [G,,4D,4] |]`
-  },
-  338: {
-    tune: "BETHANY (Lowell Mason, 1856 · Public Domain)",
-    meter: "4/4",
-    abc: `X:338
-T:338장. 내 주를 가까이 하게 함은 (Bethany)
-M:4/4
-L:1/4
-Q:1/4=78
-K:F
-%%staves {1 2}
-V:1 clef=treble
-[FA]2 [EG][DF] | [DF][DF] [B,2D2] | [A,C]2 [CF][FA] | [E4G4] |
-w: 내 주 를 가 까 이 하 게 함 은
-[FA]2 [EG][DF] | [D2F2] [B,2D2] | [A,C][CF] [CE][EG] | [A,4F4] |
-w: 십 자 가 짐 같 은 고 생 이 나
-[Fc]2 [Fd][Fc] | [Fc][FA] [F2c2] | [Fc]2 [Fd][Fc] | [FA][CF] [E2G2] |
-w: 내 일 생 소 원 은 늘 찬 송 하 면 서
-[FA]2 [EG][DF] | [D2F2] [B,2D2] | [A,C][CF] [CE][EG] | [A,4F4] |]
-w: 주 께 더 나 가 기 원 합 니 다
-V:2 clef=bass
-[F,C]2 [C,C][D,A,] | [B,,B,][B,,B,] [B,,2F,2] | [F,A,]2 [F,A,][F,C] | [C,4C4] |
-[F,C]2 [C,C][D,A,] | [B,,2B,2] [B,,2F,2] | [F,A,][F,A,] [C,G,][C,B,] | [F,4A,4] |
-[F,A,]2 [B,,B,][F,A,] | [F,A,][F,C] [F,2A,2] | [F,A,]2 [B,,B,][F,A,] | [F,C][F,A,] [C,2C2] |
-[F,C]2 [C,C][D,A,] | [B,,2B,2] [B,,2F,2] | [F,A,][F,A,] [C,G,][C,B,] | [F,4A,4] |]`
-  },
-  369: {
-    tune: "CONVERSE (Charles C. Converse, 1868 · Public Domain)",
-    meter: "4/4",
-    abc: `X:369
-T:369장. 죄 짐 맡은 우리 구주 (Converse)
-M:4/4
-L:1/8
-Q:1/4=92
-K:F
-%%staves {1 2}
-V:1 clef=treble
-[Fc]3 [Fc] [Fd][Fc][FA][CF] | [B,2D2] [B,4F4] [B,2D2] | [A,2C2] [C2F2] [F2A2] [C2F2] | [F2A2] [E4G4] z2 |
-w: 죄 짐 맡 은 우 리 구 주 어 찌 좋 은 친 군 지
-[Fc]3 [Fc] [Fd][Fc][FA][CF] | [B,2D2] [B,4F4] [B,2D2] | [A,2C2] [C2F2] [FA][FA] [E2G2] | [A,6F6] z2 |
-w: 걱 정 근 심 무 거 운 짐 우 리 주 께 맡 기 세
-[EG]3 [FA] [GB][FA][EG][DF] | [F2A2] [F4c4] z2 | [Fd]3 [Fc] [FA][CF][B,D][B,F] | [E6G6] z2 |
-w: 주 께 고 함 없 는 고 로 복 을 받 지 못 하 네
-[Fc]3 [Fc] [Fd][Fc][FA][CF] | [B,2D2] [B,4F4] [B,2D2] | [A,2C2] [C2F2] [FA][FA] [E2G2] | [A,6F6] z2 |]
-w: 사 람 들 이 어 찌 하 여 아 뢸 줄 을 모 를 까
-V:2 clef=bass
-[F,A,]3 [F,A,] [F,B,][F,A,][F,C][F,A,] | [B,,2F,2] [B,,4D,4] [B,,2F,2] | [F,2A,2] [F,2A,2] [F,2C2] [F,2A,2] | [C,2C2] [C,4C4] z2 |
-[F,A,]3 [F,A,] [F,B,][F,A,][F,C][F,A,] | [B,,2F,2] [B,,4D,4] [B,,2F,2] | [F,2A,2] [F,2A,2] [C,C][C,C] [C,2B,2] | [F,6A,6] z2 |
-[C,C]3 [C,C] [C,C][C,C][C,B,][C,B,] | [F,2C2] [F,4A,4] z2 | [B,,B,]3 [F,A,] [F,C][F,A,][B,,F,][B,,D,] | [C,6B,6] z2 |
-[F,A,]3 [F,A,] [F,B,][F,A,][F,C][F,A,] | [B,,2F,2] [B,,4D,4] [B,,2F,2] | [F,2A,2] [F,2A,2] [C,C][C,C] [C,2B,2] | [F,6A,6] z2 |]`
-  },
-  413: {
-    tune: "VILLE DU HAVRE (Philip P. Bliss, 1876 · Public Domain)",
-    meter: "4/4",
-    abc: `X:413
-T:413장. 내 평생에 가는 길 (Ville du Havre · 전곡)
-M:4/4
-L:1/4
-Q:1/4=84
-K:C
-%%staves {1 2}
-V:1 clef=treble
-[EG] | [E2G2] [DF][CE] | [C2E2] [B,D][CE] | [DF][FA] [EG][DF] | [C3E3] [EG] |
-w: 내 평 생 에 가 는 길 순 탄 하 여 늘 잔
-[E2c2] [E2B2] | [F2A2] [D2A2] | [D2G2] [C2^F2] | [B,3G3] [EG] |
-w: 잔 한 강 같 든 지 _ 큰
-[E2c2] [Ec][EB] | [F2A2] [FA][FA] | [F2d2] [Fd][Ec] | [G3B3] [FA] |
-w: 풍 파 로 무 섭 고 어 렵 든 지 나
-[E2G2] [E2G2] | [D2F2] [DF][CE] | [B,2D2] [D2F2] | [C4E4] |
-w: 의 영 혼 은 늘 편 하 다
-[E2G2] [E2G2] | [E4G4] | [F2A2] [FA][FA] | [E4G4] |
-w: 내 영 혼 평 안 해 _
-[E2c2] [GB][FA] | [E2G2] [D2F2] | [B,2D2] [DF][B,D] | [C3E3] |]
-w: 내 영 혼 내 영 혼 평 안 해
-V:2 clef=bass
-[C,C] | [C,2C2] [G,,B,][C,G,] | [C,2G,2] [G,,G,][C,G,] | [F,A,][F,C] [C,C][G,,B,] | [C,3G,3] [C,C] |
-[C,2G,2] [E,2G,2] | [F,2C2] [D,2C2] | [G,,2B,2] [D,2A,2] | [G,,3G,3] [C,C] |
-[C,2G,2] [C,G,][E,G,] | [F,2C2] [F,C][F,C] | [D,2A,2] [D,A,][E,G,] | [G,3D3] [F,C] |
-[C,2C2] [C,2C2] | [G,,2B,2] [G,,B,][C,G,] | [G,,2G,2] [G,,2B,2] | [C,4G,4] |
-[C,2C2] [C,2C2] | [C,4C4] | [F,2C2] [F,C][F,C] | [C,4C4] |
-[C,2G,2] [E,G,][F,C] | [C,2C2] [G,,2B,2] | [G,,2G,2] [G,,B,][G,,G,] | [C,3G,3] |]`
-  },
-  481: {
-    tune: "EVENTIDE (William H. Monk, 1861 · Public Domain)",
-    meter: "4/4",
-    abc: `X:481
-T:481장. 때 저물어 날 이미 어두니 (Eventide)
-M:4/4
-L:1/4
-Q:1/4=76
-K:Eb
-%%staves {1 2}
-V:1 clef=treble
-[EG]2 [EG][DF] | [B,2E2] [G2B2] | [Ac][GB] [GB][FA] | [E4G4] |
-w: 때 저 물 어 날 이 미 어 두 니
-[EG]2 [FA][GB] | [A2c2] [G2B2] | [FA][DF] [EG][FA] | [D4F4] |
-w: 구 주 여 나 와 함 께 하 소 서
-[EG]2 [EG][DF] | [B,2E2] [G2B2] | [GB][FA] [FA][EG] | [D4F4] |
-w: 내 친 구 나 를 위 로 못 할 때
-[DF]2 [EG][FA] | [EG][DF] [B,E][FA] | [E2G2] [D2F2] | [B,4E4] |]
-w: 날 돕 는 주 여 함 께 하 소 서
-V:2 clef=bass
-[E,2B,2] [E,B,][B,,B,] | [E,2G,2] [E,2E2] | [A,,E][E,E] [B,,B,][B,,B,] | [E,4B,4] |
-[E,2B,2] [B,,B,][E,E] | [A,,2E2] [E,2E2] | [B,,B,][B,,A,] [E,B,][B,,B,] | [B,,4B,4] |
-[E,2B,2] [E,B,][B,,B,] | [E,2G,2] [E,2E2] | [E,B,][B,,B,] [B,,B,][E,B,] | [B,,4B,4] |
-[B,,2B,2] [E,B,][B,,B,] | [E,B,][B,,B,] [E,G,][A,,C] | [B,,2B,2] [B,,2A,2] | [E,4G,4] |]`
-  },
-  491: {
-    tune: "HIGHER GROUND (Charles H. Gabriel, 1898 · Public Domain)",
-    meter: "3/4",
-    abc: `X:491
-T:491장. 저 높은 곳을 향하여 (Higher Ground · 전곡)
-M:3/4
-L:1/4
-Q:1/4=94
-K:Ab
-%%staves {1 2}
-V:1 clef=treble
-[CE] | [EA][EA][EB] | [A2c2] [EA] | [F2B2] [FA] | [E2A2] [CE] | [EA][EA][Ac] | [A2c2] [GB] | [E3B3]- | [E2B2] [CE] |
-w: 저 높 은 곳 을 향 하 여 날 마 다 나 아 갑 니 다 _ 내
-[EA][EA][EB] | [A2c2] [EA] | [F2B2] [FA] | [E2A2] [CE] | [EA][EA][Ac] | [G2B2] [EG] | [C3A3]- | [C2A2] [EB] |
-w: 뜻 과 정 성 모 아 서 날 마 다 기 도 합 니 다 _ 내
-[Ac][Ac][Ac] | [B2d2] [Ac] | [F2B2] [FA] | [E2A2] [CE] | [EA][EA][Ac] | [A2c2] [GB] | [E3B3]- | [E2B2] [EB] |
-w: 주 여 내 발 붙 드 사 그 곳 에 서 게 하 소 서 _ 그
-[Ac][Ac][Ac] | [B2d2] [Ac] | [F2B2] [FA] | [E2A2] [CE] | [EA][EA][Ac] | [G2B2] [EG] | [C3A3]- | [C2A2] |]
-w: 곳 은 빛 과 사 랑 이 언 제 나 넘 치 옵 니 다 _
-V:2 clef=bass
-[A,,A,] | [A,,C][A,,C][A,,D] | [A,,2E2] [A,,C] | [D,2D2] [D,D] | [A,,2C2] [A,,A,] | [A,,C][A,,C][A,,E] | [E,2E2] [E,D] | [E,3G,3]- | [E,2G,2] [A,,A,] |
-[A,,C][A,,C][A,,D] | [A,,2E2] [A,,C] | [D,2D2] [D,D] | [A,,2C2] [A,,A,] | [A,,C][A,,C][A,,E] | [E,2D2] [E,B,] | [A,,3A,3]- | [A,,2A,2] [E,D] |
-[A,,E][A,,E][A,,E] | [D,2F2] [A,,E] | [D,2D2] [D,D] | [A,,2C2] [A,,A,] | [A,,C][A,,C][A,,E] | [E,2E2] [E,D] | [E,3G,3]- | [E,2G,2] [E,D] |
-[A,,E][A,,E][A,,E] | [D,2F2] [A,,E] | [D,2D2] [D,D] | [A,,2C2] [A,,A,] | [A,,C][A,,C][A,,E] | [E,2D2] [E,B,] | [A,,3A,3]- | [A,,2A,2] |]`
-  },
-  543: {
-    tune: "TRUSTING JESUS (Ira D. Sankey, 1876 · Public Domain)",
-    meter: "4/4",
-    abc: `X:543
-T:543장. 어려운 일 당할 때 (Trusting Jesus · 전곡)
-M:4/4
-L:1/8
-Q:1/4=90
-K:G
-%%staves {1 2}
-V:1 clef=treble
-[B,2D2] [D2G2] [D2G2] [F2A2] | [G2B2] [G2B2] [D4G4] | [F2A2] [GB][GB] [FA][DG] [D2G2] | [D6F6] z2 |
-w: 어 려 운 일 당 할 때 나 의 믿 음 적 으 나
-[B,2D2] [D2G2] [D2G2] [F2A2] | [G2B2] [G2B2] [B4d4] | [A2c2] [GB][GB] [FA][DF] [D2F2] | [B,6G6] z2 |
-w: 의 지 하 는 내 주 를 더 욱 의 지 합 니 다
-[G2B2] [B2d2] [B2d2] [A2c2] | [G2B2] [F2A2] [D4G4] | [C2E2] [EG][EG] [DG][B,D] [D2G2] | [D6F6] z2 |
-w: 세 월 지 나 갈 수 록 의 지 할 것 뿐 일 세
-[B,2D2] [D2G2] [D2G2] [F2A2] | [G2B2] [G2B2] [B4d4] | [A2c2] [GB][GB] [FA][DF] [D2F2] | [B,6G6] z2 |]
-w: 무 슨 일 을 당 해 도 예 수 의 지 합 니 다
-V:2 clef=bass
-[G,,2G,2] [G,,2B,2] [G,,2B,2] [D,2D2] | [G,,2D2] [G,,2D2] [G,,4B,4] | [D,2D2] [G,D][G,D] [D,D][G,,B,] [G,,2B,2] | [D,6A,6] z2 |
-[G,,2G,2] [G,,2B,2] [G,,2B,2] [D,2D2] | [G,,2D2] [G,,2D2] [G,4D4] | [C,2E2] [G,D][G,D] [D,D][D,C] [D,2C2] | [G,,6B,6] z2 |
-[G,2D2] [G,2D2] [G,2D2] [D,2D2] | [G,2D2] [D,2D2] [G,,4B,4] | [C,2G,2] [C,G,][C,G,] [G,,B,][G,,G,] [G,,2B,2] | [D,6A,6] z2 |
-[G,,2G,2] [G,,2B,2] [G,,2B,2] [D,2D2] | [G,,2D2] [G,,2D2] [G,4D4] | [C,2E2] [G,D][G,D] [D,D][D,C] [D,2C2] | [G,,6B,6] z2 |]`
-  },
-  559: {
-    tune: "HAPPY THE HOME (Traditional Hymn Tune · Public Domain)",
-    meter: "4/4",
-    abc: `X:559
-T:559장. 사철에 봄바람 불어 잇고 (전곡)
-M:4/4
-L:1/8
-Q:1/4=92
-K:Eb
-%%staves {1 2}
-V:1 clef=treble
-[EG][GB] | [G2B2] [Ac][GB] [E2G2] [DF][EG] | [B,2E2] [E2G2] [E2G2] [EG][GB] | [B2e2] [Ac][GB] [G2B2] [FA][EG] | [D6F6] [EG][GB] |
-w: 사 철 에 봄 바 람 불 어 잇 고 하 나 님 아 버 지 모 셨 으 니 믿 음
-[G2B2] [Ac][GB] [E2G2] [DF][EG] | [B,2E2] [E2G2] [E2G2] [EG][GB] | [A2c2] [GB][FA] [E2G2] [DF][DF] | [B,6E6] [GB][GB] |
-w: 의 반 석 도 든 든 하 다 우 리 집 즐 거 운 동 산 이 라 고 마
-[A2c2] [A2c2] [G2B2] [EG][EG] | [F2A2] [F2A2] [E2G2] [D2F2] | [G2B2] [B2e2] [A2c2] [GB][FA] | [G6B6] [GB][GB] |
-w: 워 라 임 마 누 엘 예 수 만 섬 기 는 우 리 집 고 마
-[A2c2] [A2c2] [G2B2] [E2G2] | [F2A2] [FA][EG] [D2F2] [EG][GB] | [A2c2] [GB][FA] [E2G2] [D2F2] | [B,6E6] |]
-w: 워 라 임 마 누 엘 복 되 고 즐 거 운 하 루 하 루
-V:2 clef=bass
-[E,B,][E,E] | [E,2E2] [A,,E][E,E] [E,2B,2] [B,,B,][E,B,] | [E,2G,2] [E,2B,2] [E,2B,2] [E,B,][E,E] | [E,2G2] [A,,E][E,E] [E,2E2] [B,,B,][E,B,] | [B,,6B,6] [E,B,][E,E] |
-[E,2E2] [A,,E][E,E] [E,2B,2] [B,,B,][E,B,] | [E,2G,2] [E,2B,2] [E,2B,2] [E,B,][E,E] | [A,,2E2] [E,E][B,,B,] [E,2B,2] [B,,A,][B,,A,] | [E,6G,6] [E,E][E,E] |
-[A,,2E2] [A,,2E2] [E,2E2] [E,B,][E,B,] | [B,,2B,2] [B,,2B,2] [E,2B,2] [B,,2B,2] | [E,2E2] [E,2G2] [A,,2E2] [E,E][B,,B,] | [E,6E6] [E,E][E,E] |
-[A,,2E2] [A,,2E2] [E,2E2] [E,2B,2] | [B,,2B,2] [B,,B,][E,B,] [B,,2B,2] [E,B,][E,E] | [A,,2E2] [E,E][B,,B,] [E,2B,2] [B,,2A,2] | [E,6G,6] |]`
-  },
-  608: {
-    tune: "SAVED BY GRACE (George C. Stebbins, 1894 · Public Domain)",
-    meter: "4/4",
-    abc: `X:608
-T:608장. 후일에 생명 그칠 때 (Saved by Grace · 전곡)
-M:4/4
-L:1/8
-Q:1/4=80
-K:F
-%%staves {1 2}
-V:1 clef=treble
-[CF][FA] | [F2A2] [FA][GB] [F2A2] [C2F2] | [A,4C4] [CF][CF] [C2F2] | [F2A2] [F2A2] [C2F2] [E2G2] | [F6A6] [FA][GB] |
-w: 후 일 에 생 명 그 칠 때 여 전 히 찬 송 못 하 나 성 부
-[G2B2] [GB][Ac] [F2A2] [C2F2] | [E4G4] [DF][CE] [C2E2] | [C2F2] [F2A2] [E2G2] [D2F2] | [C6E6] [CF][FA] |
-w: 의 집 에 깰 때 에 내 기 쁨 한 량 없 겠 네 내 주
-[F2A2] [Ac][Bd] [A2c2] [F2A2] | [B,4D4] [DF][B,F] [C2F2] | [F2A2] [F2A2] [E2G2] [D2F2] | [C6F6] [CF][FA] |
-w: 예 수 뵈 올 때 에 그 은 혜 찬 송 하 겠 네 내 주
-[F2A2] [Ac][Bd] [A2c2] [F2A2] | [B,4D4] [DF][B,F] [C2F2] | [F2A2] [F2A2] [C2E2] [E2G2] | [A,6F6] |]
-w: 예 수 뵈 올 때 에 그 은 혜 찬 송 하 겠 네
-V:2 clef=bass
-[F,A,][F,C] | [F,2C2] [F,C][B,,D] [F,2C2] [F,2A,2] | [F,4A,4] [F,A,][F,A,] [F,2A,2] | [F,2C2] [F,2C2] [F,2A,2] [C,2B,2] | [F,6C6] [F,C][B,,D] |
-[C,2C2] [C,C][C,C] [F,2C2] [F,2A,2] | [C,4C4] [G,,B,][C,G,] [C,2G,2] | [F,2A,2] [F,2C2] [C,2C2] [G,,2B,2] | [C,6G,6] [F,A,][F,C] |
-[F,2C2] [F,A,][B,,B,] [F,2A,2] [F,2C2] | [B,,4F,4] [B,,B,][B,,D,] [F,2A,2] | [F,2C2] [F,2C2] [C,2C2] [G,,2B,2] | [F,6A,6] [F,A,][F,C] |
-[F,2C2] [F,A,][B,,B,] [F,2A,2] [F,2C2] | [B,,4F,4] [B,,B,][B,,D,] [F,2A,2] | [F,2C2] [F,2C2] [C,2G,2] [C,2B,2] | [F,6A,6] |]`
-  }
-};
-function getHymnScore(hymnNumber) {
-  return HYMN_ABC_SCORES[hymnNumber] || null;
-}
-
-// public/js/hymnCatalog.js
-var OFFICIAL_HYMN_KOREA_URL = "https://hymnkorea.org/48";
-var TOTAL_HYMNS = 645;
-var YOUTUBE_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
-var ALLOWED_YT_HOSTS = new Set([
-  "youtube.com",
-  "www.youtube.com",
-  "m.youtube.com",
-  "music.youtube.com",
-  "youtu.be",
-  "www.youtu.be",
-  "youtube-nocookie.com",
-  "www.youtube-nocookie.com"
-]);
-var BUILT_IN_HYMN_MAP = new Map(HYMNS.map((h) => [Number(h.number), h]));
-var catalogEntries = buildFallbackEntries();
-var catalogByNumber = new Map(catalogEntries.map((e2) => [e2.number, e2]));
-var catalogStatus = "fallback";
-var catalogPromise = null;
-var searchItemsCache = null;
-function buildFallbackEntries() {
-  return HYMNS.map((h) => ({
-    number: Number(h.number),
-    title: h.title,
-    oldNumber: null,
-    category: h.category || "찬송가",
-    hasBuiltInScore: Boolean(getHymnScore(h.number)),
-    builtIn: h
-  })).sort((a, b2) => a.number - b2.number);
-}
-function hydrateEntries(rawList) {
-  const list = [];
-  for (const row of rawList) {
-    const n = Number(row?.n ?? row?.number);
-    const t = String(row?.t ?? row?.title ?? "").trim();
-    if (!Number.isInteger(n) || n < 1 || n > TOTAL_HYMNS || !t)
-      continue;
-    const rawOld = row?.o ?? row?.oldNumber;
-    const o = Number.isInteger(Number(rawOld)) && Number(rawOld) > 0 ? Number(rawOld) : null;
-    const builtIn = BUILT_IN_HYMN_MAP.get(n) || null;
-    const c = String(row?.c ?? row?.category ?? builtIn?.category ?? "찬송가").trim();
-    list.push({
-      number: n,
-      title: t,
-      oldNumber: o,
-      category: c,
-      hasBuiltInScore: Boolean(getHymnScore(n)),
-      builtIn
-    });
-  }
-  list.sort((a, b2) => a.number - b2.number);
-  catalogEntries = list;
-  catalogByNumber = new Map(list.map((e2) => [e2.number, e2]));
-  searchItemsCache = null;
-  catalogStatus = "loaded";
-  return catalogEntries;
-}
-function getHymnIndexStatus() {
-  return {
-    status: catalogStatus,
-    count: catalogEntries.length,
-    isComplete: catalogEntries.length === TOTAL_HYMNS
-  };
-}
-async function ensureHymnIndexLoaded(onLoaded) {
-  if (catalogStatus === "loaded") {
-    onLoaded?.(catalogEntries);
-    return catalogEntries;
-  }
-  if (!catalogPromise) {
-    catalogStatus = "loading";
-    catalogPromise = fetch("/data/hymns-index.json").then((res) => {
-      if (!res.ok)
-        throw new Error(`HTTP ${res.status}`);
-      return res.json();
-    }).then((json) => {
-      const loaded = hydrateEntries(json);
-      onLoaded?.(loaded);
-      return loaded;
-    }).catch((err) => {
-      catalogStatus = "error";
-      catalogPromise = null;
-      console.warn("[hymnCatalog] Failed to load hymns-index.json:", err);
-      return catalogEntries;
-    });
-  } else if (onLoaded) {
-    catalogPromise.then((loaded) => onLoaded(loaded));
-  }
-  return catalogPromise;
-}
-function getAllHymnEntries() {
-  return catalogEntries;
-}
-function getHymnEntry(num) {
-  const n = Number(num);
-  if (!Number.isInteger(n) || n < 1 || n > TOTAL_HYMNS)
-    return null;
-  const found = catalogByNumber.get(n);
-  if (found)
-    return found;
-  const builtIn = BUILT_IN_HYMN_MAP.get(n) || null;
-  return {
-    number: n,
-    title: builtIn?.title || `새찬송가 ${n}장`,
-    oldNumber: null,
-    category: builtIn?.category || "찬송가",
-    hasBuiltInScore: Boolean(getHymnScore(n)),
-    builtIn
-  };
-}
-function getSearchItems() {
-  if (searchItemsCache)
-    return searchItemsCache;
-  searchItemsCache = catalogEntries.map((entry) => {
-    const oldLabel = entry.oldNumber ? `통일${entry.oldNumber} 구${entry.oldNumber}` : "";
-    const lyricsSnippet = entry.builtIn ? (entry.builtIn.lyrics || []).join(" ") : "";
-    return {
-      id: `hymn:${entry.number}`,
-      type: "hymn",
-      number: entry.number,
-      oldNumber: entry.oldNumber,
-      title: `새찬송가 ${entry.number}장. ${entry.title}`,
-      subtitle: `${entry.category}${entry.oldNumber ? ` · 통일 ${entry.oldNumber}장` : ""}`,
-      body: lyricsSnippet || `${entry.title} ${entry.category} ${oldLabel}`,
-      tags: [
-        `${entry.number}장`,
-        String(entry.number),
-        entry.category,
-        ...entry.oldNumber ? [`통일${entry.oldNumber}`, `${entry.oldNumber}장`] : [],
-        ...entry.hasBuiltInScore ? ["악보내장", "피아노반주"] : []
-      ],
-      entry
-    };
-  });
-  return searchItemsCache;
-}
-function searchHymnCatalog(query2, options = {}) {
-  const { limit = 60 } = options;
-  const trimmed = String(query2 || "").trim();
-  if (!trimmed)
-    return [];
-  const directResults = [];
-  const seen = new Set;
-  const pushDirect = (entry, score, matchField, matchReason, matchedTerms = []) => {
-    if (!entry || seen.has(entry.number))
-      return;
-    seen.add(entry.number);
-    directResults.push({
-      item: {
-        id: `hymn:${entry.number}`,
-        type: "hymn",
-        number: entry.number,
-        oldNumber: entry.oldNumber,
-        title: `새찬송가 ${entry.number}장. ${entry.title}`,
-        subtitle: `${entry.category}${entry.oldNumber ? ` · 통일 ${entry.oldNumber}장` : ""}`,
-        body: entry.builtIn ? (entry.builtIn.lyrics || []).join(" ") : `${entry.title} (${entry.category})`,
-        entry
-      },
-      entry,
-      score,
-      percent: Math.round(score * 100),
-      matchField,
-      matchReason,
-      matchedTerms
-    });
-  };
-  const oldMatch = trimmed.match(/^(?:통일|구|구찬송가|통일찬송가)\s*(\d{1,3})\s*장?$/);
-  if (oldMatch) {
-    const oldNum = Number(oldMatch[1]);
-    for (const entry of catalogEntries) {
-      if (entry.oldNumber === oldNum) {
-        pushDirect(entry, 1, "통일찬송가 장수", `통일 ${oldNum}장 정확 일치`, [String(oldNum)]);
-      }
-    }
-    return directResults.slice(0, limit);
-  }
-  const numMatch = trimmed.match(/^(?:새찬송가|찬송가|새)?\s*(\d{1,3})\s*장?$/);
-  if (numMatch) {
-    const num = Number(numMatch[1]);
-    const exactNew = catalogByNumber.get(num);
-    if (exactNew) {
-      pushDirect(exactNew, 1, "새찬송가 장수", `${num}장 정확 일치`, [String(num)]);
-    }
-    for (const entry of catalogEntries) {
-      if (entry.oldNumber === num) {
-        pushDirect(entry, 0.94, "통일찬송가 장수", `통일 ${num}장 일치`, [String(num)]);
-      }
-    }
-    const numStr = String(num);
-    if (numStr.length <= 2) {
-      for (const entry of catalogEntries) {
-        if (String(entry.number).startsWith(numStr)) {
-          pushDirect(entry, 0.72, "장수 시작 일치", `${numStr}번대 찬송가`, [numStr]);
-        }
-      }
-    }
-    return directResults.slice(0, limit);
-  }
-  const fuzzyHits = fuzzySearchItems(getSearchItems(), trimmed, {
-    category: "hymn",
-    limit,
-    minScore: 0.45
-  });
-  return fuzzyHits.map((r) => ({
-    ...r,
-    entry: r.item.entry
-  }));
-}
-function isValidYoutubeId(val) {
-  return typeof val === "string" && YOUTUBE_ID_RE.test(val.trim());
-}
-function extractYoutubeVideoId(raw) {
-  const input = String(raw || "").trim();
-  if (!input)
-    return null;
-  if (YOUTUBE_ID_RE.test(input))
-    return input;
-  let url;
-  try {
-    url = new URL(input);
-  } catch {
-    return null;
-  }
-  if (url.protocol !== "https:" && url.protocol !== "http:")
-    return null;
-  const host = url.hostname.toLowerCase();
-  if (!ALLOWED_YT_HOSTS.has(host))
-    return null;
-  let candidate = null;
-  if (host === "youtu.be" || host === "www.youtu.be") {
-    const seg = url.pathname.replace(/^\/+/, "").split("/")[0];
-    candidate = seg || null;
-  } else {
-    const vParam = url.searchParams.get("v");
-    if (vParam) {
-      candidate = vParam;
-    } else {
-      const parts = url.pathname.replace(/^\/+/, "").split("/");
-      if (parts.length >= 2 && (parts[0] === "embed" || parts[0] === "shorts" || parts[0] === "live")) {
-        candidate = parts[1];
-      }
-    }
-  }
-  return candidate && YOUTUBE_ID_RE.test(candidate) ? candidate : null;
-}
-function buildYoutubeEmbedUrl(videoId) {
-  const clean = extractYoutubeVideoId(videoId);
-  if (!clean)
-    return null;
-  return `https://www.youtube-nocookie.com/embed/${clean}?rel=0`;
-}
-function buildYoutubeWatchUrl(videoId) {
-  const clean = extractYoutubeVideoId(videoId);
-  if (!clean)
-    return null;
-  return `https://www.youtube.com/watch?v=${clean}`;
-}
-function buildYoutubeSearchUrl(hymn, mode = "sheet_piano") {
-  const number = Number(hymn?.number || 1);
-  const title = String(hymn?.title || "").trim();
-  let query2;
-  if (mode === "piano_mr") {
-    query2 = `새찬송가 ${number}장 ${title} 피아노 반주 MR`;
-  } else if (mode === "lyrics_worship") {
-    query2 = `새찬송가 ${number}장 ${title} 찬양 가사`;
-  } else {
-    query2 = `새찬송가 ${number}장 ${title} 악보 피아노 반주`;
-  }
-  return `https://www.youtube.com/results?search_query=${encodeURIComponent(query2.trim())}`;
 }
 
 // public/js/cloudStore.js
@@ -57479,12 +57407,81 @@ class CloudUserStore {
   }
 }
 
-// public/js/app.js
-var import_abcjs = __toESM(require_abcjs(), 1);
-
 // public/js/audioPlayer.js
 function midiToFreq(midi) {
   return 440 * Math.pow(2, (midi - 69) / 12);
+}
+var NOTE_EN = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+var NOTE_KO = ["도", "도#", "레", "미b", "미", "파", "파#", "솔", "라b", "라", "시b", "시"];
+function midiToNoteLabel(midi) {
+  if (typeof midi !== "number" || !Number.isFinite(midi))
+    return "";
+  const m = Math.round(midi);
+  const idx = (m % 12 + 12) % 12;
+  const oct = Math.floor(m / 12) - 1;
+  return `${NOTE_KO[idx]}${oct} (${NOTE_EN[idx]}${oct})`;
+}
+function resolveClickedNoteTiming(visualObj, abcelem, options = {}) {
+  if (!visualObj || !abcelem || typeof visualObj.setUpAudio !== "function")
+    return null;
+  const { tempoScale = 1, transpose = 0, baseBpm = 86 } = options;
+  const bpm = Math.max(48, Math.min(150, (baseBpm || 86) * tempoScale));
+  const secPerWholeNote = 60 / bpm * 4;
+  const audioSeq = visualObj.setUpAudio({ midiTranspose: transpose });
+  const tracks = audioSeq.tracks || [];
+  const targetStart = abcelem.startChar;
+  const targetEnd = abcelem.endChar;
+  const matched = [];
+  for (const track of tracks) {
+    for (const ev of track) {
+      if (ev.cmd !== "note" || typeof ev.pitch !== "number")
+        continue;
+      if (typeof targetStart === "number" && ev.startChar === targetStart && (typeof targetEnd !== "number" || ev.endChar === targetEnd)) {
+        matched.push(ev);
+      }
+    }
+  }
+  if (matched.length === 0 && typeof targetStart === "number" && Array.isArray(abcelem.pitches) && abcelem.pitches.some((p2) => p2?.endTie)) {
+    let bestPrevChar = -1;
+    let bestEvents = [];
+    for (const track of tracks) {
+      for (const ev of track) {
+        if (ev.cmd !== "note" || typeof ev.pitch !== "number" || typeof ev.startChar !== "number")
+          continue;
+        if (ev.startChar < targetStart) {
+          if (ev.startChar > bestPrevChar) {
+            bestPrevChar = ev.startChar;
+            bestEvents = [ev];
+          } else if (ev.startChar === bestPrevChar) {
+            bestEvents.push(ev);
+          }
+        }
+      }
+    }
+    matched.push(...bestEvents);
+  }
+  if (matched.length === 0 && Array.isArray(abcelem.midiPitches) && abcelem.midiPitches.length > 0) {
+    for (const mp of abcelem.midiPitches) {
+      if (typeof mp?.pitch === "number") {
+        matched.push({
+          pitch: mp.pitch + transpose,
+          start: typeof mp.start === "number" ? mp.start : 0
+        });
+      }
+    }
+  }
+  if (matched.length === 0)
+    return null;
+  const pitches = [...new Set(matched.map((e2) => e2.pitch))].sort((a, b2) => a - b2);
+  const startWhole = Math.min(...matched.map((e2) => typeof e2.start === "number" ? e2.start : 0));
+  const startSec = Math.max(0, startWhole * secPerWholeNote);
+  const melodyMidi = pitches[pitches.length - 1];
+  return {
+    startSec,
+    pitches,
+    melodyMidi,
+    label: midiToNoteLabel(melodyMidi)
+  };
 }
 function createPianoReverbIR(ctx, durationSec = 1.25, decay = 3.1) {
   const sampleRate = ctx.sampleRate;
@@ -57613,9 +57610,11 @@ class AudioEngine {
     this._accompBus = null;
     this._wetBus = null;
     this._noiseBuffer = null;
-    this._scheduledTimers = [];
+    this._playToken = 0;
+    this._session = null;
+    this._schedulerInterval = null;
     this._progressInterval = null;
-    this._activeNodes = new Set;
+    this._scheduledTimers = [];
   }
   speakScripture(verses, lang = "ko", rate = 1, onVerseChange = null, onEnd = null) {
     this.stopSpeech();
@@ -57668,6 +57667,9 @@ class AudioEngine {
     const AudioCtx = typeof window !== "undefined" && (window.AudioContext || window.webkitAudioContext);
     if (!AudioCtx)
       return null;
+    if (this._audioCtx && this._audioCtx.state === "closed") {
+      this._audioCtx = null;
+    }
     if (!this._audioCtx) {
       const ctx = new AudioCtx;
       const limiter = ctx.createDynamicsCompressor();
@@ -57710,35 +57712,81 @@ class AudioEngine {
       this._wetBus = wetBus;
       this._noiseBuffer = noiseBuf;
     }
-    if (this._audioCtx.state === "suspended") {
-      this._audioCtx.resume();
-    }
     return this._audioCtx;
   }
-  _triggerGrandPianoNote(ctx, midi, startTime, durationSec, velocity = 0.65, isMelody = false) {
+  _createSession(ctx) {
+    const melodyGate = ctx.createGain();
+    melodyGate.gain.setValueAtTime(1, ctx.currentTime);
+    melodyGate.connect(this._melodyBus);
+    melodyGate.connect(this._wetBus);
+    const accompGate = ctx.createGain();
+    accompGate.gain.setValueAtTime(1, ctx.currentTime);
+    accompGate.connect(this._accompBus);
+    return {
+      ctx,
+      melodyGate,
+      accompGate,
+      sources: new Set,
+      closed: false
+    };
+  }
+  _disposeSession(session) {
+    if (!session || session.closed)
+      return;
+    session.closed = true;
+    const { ctx, melodyGate, accompGate, sources } = session;
+    const now = ctx ? ctx.currentTime : 0;
+    for (const gate of [melodyGate, accompGate]) {
+      try {
+        gate.gain.cancelScheduledValues(now);
+        gate.gain.setValueAtTime(gate.gain.value, now);
+        gate.gain.linearRampToValueAtTime(0.0001, now + 0.012);
+      } catch {}
+    }
+    const stopAndDisconnect = () => {
+      for (const src of sources) {
+        try {
+          src.stop();
+        } catch {}
+        try {
+          src.disconnect();
+        } catch {}
+      }
+      sources.clear();
+      for (const gate of [melodyGate, accompGate]) {
+        try {
+          gate.disconnect();
+        } catch {}
+      }
+    };
+    setTimeout(stopAndDisconnect, 25);
+  }
+  _triggerGrandPianoNote(session, midi, startTime, durationSec, velocity = 0.65, isMelody = false) {
+    if (!session || session.closed)
+      return;
+    const ctx = session.ctx;
+    const now = ctx.currentTime;
+    const safeStart = Math.max(now + 0.002, startTime);
     const freq = midiToFreq(midi);
     const vel = Math.max(0.08, Math.min(1, velocity));
     const sustainTail = isMelody ? Math.min(2.6, Math.max(0.55, durationSec * 1.22)) : Math.min(1.6, Math.max(0.32, durationSec * 1.04));
-    const stopTime = startTime + sustainTail + 0.1;
+    const stopTime = safeStart + sustainTail + 0.1;
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
     const peakCutoff = isMelody ? Math.min(9200, freq * (6.5 + vel * 4.5)) : Math.min(3000, freq * (2.6 + vel * 1.8));
     const sustainCutoff = isMelody ? Math.min(4200, freq * 3.4) : Math.min(1400, freq * 1.6);
-    filter.frequency.setValueAtTime(peakCutoff, startTime);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(220, sustainCutoff), startTime + Math.min(0.45, sustainTail * 0.55));
-    filter.Q.setValueAtTime(isMelody ? 1 : 0.7, startTime);
+    filter.frequency.setValueAtTime(peakCutoff, safeStart);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(220, sustainCutoff), safeStart + Math.min(0.45, sustainTail * 0.55));
+    filter.Q.setValueAtTime(isMelody ? 1 : 0.7, safeStart);
     let outputNode = filter;
     if (typeof ctx.createStereoPanner === "function") {
       const panner = ctx.createStereoPanner();
       const pan = isMelody ? 0 : Math.max(-0.45, Math.min(0.45, (midi - 58) / 26 * 0.38));
-      panner.pan.setValueAtTime(pan, startTime);
+      panner.pan.setValueAtTime(pan, safeStart);
       filter.connect(panner);
       outputNode = panner;
     }
-    outputNode.connect(isMelody ? this._melodyBus : this._accompBus);
-    if (isMelody) {
-      outputNode.connect(this._wetBus);
-    }
+    outputNode.connect(isMelody ? session.melodyGate : session.accompGate);
     const B = 0.00025;
     const partials = isMelody ? [
       { n: 1, gain: 0.62, decayMult: 1, type: "triangle" },
@@ -57759,36 +57807,194 @@ class AudioEngine {
       const osc = ctx.createOscillator();
       const g2 = ctx.createGain();
       osc.type = p2.type;
-      osc.frequency.setValueAtTime(partialFreq * (p2.n === 2 ? 1.0003 : 1), startTime);
+      osc.frequency.setValueAtTime(partialFreq * (p2.n === 2 ? 1.0003 : 1), safeStart);
       const peakGain = vel * p2.gain * voiceGainScale;
       const decayTime = Math.max(0.16, sustainTail * p2.decayMult);
-      g2.gain.setValueAtTime(0.0001, startTime);
-      g2.gain.linearRampToValueAtTime(peakGain, startTime + (isMelody ? 0.006 : 0.012));
-      g2.gain.exponentialRampToValueAtTime(peakGain * (isMelody ? 0.52 : 0.34), startTime + Math.min(0.18, decayTime * 0.38));
-      g2.gain.exponentialRampToValueAtTime(0.0001, startTime + decayTime);
+      g2.gain.setValueAtTime(0.0001, safeStart);
+      g2.gain.linearRampToValueAtTime(peakGain, safeStart + (isMelody ? 0.006 : 0.012));
+      g2.gain.exponentialRampToValueAtTime(peakGain * (isMelody ? 0.52 : 0.34), safeStart + Math.min(0.18, decayTime * 0.38));
+      g2.gain.exponentialRampToValueAtTime(0.0001, safeStart + decayTime);
       osc.connect(g2);
       g2.connect(filter);
-      osc.start(startTime);
+      osc.start(safeStart);
       osc.stop(stopTime);
-      this._activeNodes.add(osc);
-      osc.onended = () => this._activeNodes.delete(osc);
+      session.sources.add(osc);
+      osc.onended = () => {
+        session.sources.delete(osc);
+        try {
+          osc.disconnect();
+          g2.disconnect();
+        } catch {}
+      };
     }
     if (this._noiseBuffer) {
       const hammer = ctx.createBufferSource();
       hammer.buffer = this._noiseBuffer;
       const hFilter = ctx.createBiquadFilter();
       hFilter.type = "bandpass";
-      hFilter.frequency.setValueAtTime(Math.min(3800, freq * (isMelody ? 3.2 : 2.2)), startTime);
-      hFilter.Q.setValueAtTime(1.4, startTime);
+      hFilter.frequency.setValueAtTime(Math.min(3800, freq * (isMelody ? 3.2 : 2.2)), safeStart);
+      hFilter.Q.setValueAtTime(1.4, safeStart);
       const hGain = ctx.createGain();
-      hGain.gain.setValueAtTime(vel * (isMelody ? 0.11 : 0.05), startTime);
-      hGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.024);
+      hGain.gain.setValueAtTime(vel * (isMelody ? 0.11 : 0.05), safeStart);
+      hGain.gain.exponentialRampToValueAtTime(0.0001, safeStart + 0.024);
       hammer.connect(hFilter);
       hFilter.connect(hGain);
       hGain.connect(filter);
-      hammer.start(startTime);
-      hammer.stop(startTime + 0.028);
+      hammer.start(safeStart);
+      hammer.stop(safeStart + 0.028);
+      session.sources.add(hammer);
+      hammer.onended = () => {
+        session.sources.delete(hammer);
+        try {
+          hammer.disconnect();
+          hFilter.disconnect();
+          hGain.disconnect();
+        } catch {}
+      };
     }
+  }
+  playPreviewNotes(pitches, options = {}) {
+    const { melodyOnly = false } = options;
+    const clean = (pitches || []).filter((p2) => typeof p2 === "number" && Number.isFinite(p2)).sort((a, b2) => a - b2);
+    if (clean.length === 0)
+      return false;
+    const ctx = this._ensureAudioContext();
+    if (!ctx)
+      return false;
+    const fire = () => {
+      if (this._previewSession) {
+        this._disposeSession(this._previewSession);
+        this._previewSession = null;
+      }
+      const session = this._createSession(ctx);
+      this._previewSession = session;
+      const t0 = ctx.currentTime + 0.015;
+      const topIdx = clean.length - 1;
+      clean.forEach((midi, idx) => {
+        const isMelody = idx === topIdx;
+        if (melodyOnly && !isMelody)
+          return;
+        this._triggerGrandPianoNote(session, midi, isMelody ? t0 : t0 + 0.01, 0.95, isMelody ? 0.98 : 0.26, isMelody);
+      });
+      setTimeout(() => {
+        if (this._previewSession === session) {
+          this._disposeSession(session);
+          this._previewSession = null;
+        }
+      }, 1700);
+    };
+    if (ctx.state === "suspended" || ctx.state === "interrupted") {
+      ctx.resume().then(fire).catch(() => {});
+    } else {
+      fire();
+    }
+    return true;
+  }
+  _startScheduledPlan(hymnId, events, totalSec, { onStateChange = null, onProgress = null, onHighlightKeys = null, startOffsetSec = 0 } = {}) {
+    const ctx = this._ensureAudioContext();
+    if (!ctx || !events || events.length === 0)
+      return false;
+    const offsetSec = Math.max(0, Math.min(Number(startOffsetSec) || 0, Math.max(0, totalSec - 0.15)));
+    const shiftedEvents = offsetSec > 0 ? events.filter((e2) => e2.startSec >= offsetSec - 0.02).map((e2) => ({ ...e2, startSec: Math.max(0, e2.startSec - offsetSec) })) : events;
+    if (shiftedEvents.length === 0)
+      return false;
+    const remainingSec = Math.max(0.5, totalSec - offsetSec);
+    const highlightSpans = events.filter((e2) => typeof e2.startChar === "number").map((e2) => ({
+      start: e2.startSec,
+      end: e2.startSec + Math.max(0.14, e2.durSec),
+      key: `${e2.startChar}:${typeof e2.endChar === "number" ? e2.endChar : ""}`,
+      startChar: e2.startChar
+    }));
+    const token = ++this._playToken;
+    this.playingHymnId = hymnId;
+    this._onHighlightClear = onHighlightKeys ? () => onHighlightKeys([]) : null;
+    if (onStateChange)
+      onStateChange(hymnId);
+    const begin = () => {
+      if (this._playToken !== token || this.playingHymnId !== hymnId)
+        return;
+      const session = this._createSession(ctx);
+      this._session = session;
+      const originTime = ctx.currentTime + 0.06;
+      const lookAheadSec = 1.6;
+      let nextIdx = 0;
+      let lastHighlightSig = "";
+      const pumpSchedule = () => {
+        if (this._playToken !== token || session.closed)
+          return;
+        const baseHorizon = ctx.currentTime + lookAheadSec;
+        const firstNoteHorizon = nextIdx === 0 && shiftedEvents.length > 0 ? originTime + shiftedEvents[0].startSec + 0.05 : baseHorizon;
+        const horizon = Math.max(baseHorizon, firstNoteHorizon);
+        while (nextIdx < shiftedEvents.length) {
+          const ev = shiftedEvents[nextIdx];
+          const absStart = originTime + ev.startSec;
+          if (absStart > horizon)
+            break;
+          this._triggerGrandPianoNote(session, ev.pitch, absStart, ev.durSec, ev.vel, ev.role === "melody");
+          nextIdx++;
+        }
+        if (nextIdx >= shiftedEvents.length && this._schedulerInterval) {
+          clearInterval(this._schedulerInterval);
+          this._schedulerInterval = null;
+        }
+      };
+      const emitSync = (songSec) => {
+        if (onProgress)
+          onProgress(Math.min(songSec, totalSec), totalSec);
+        if (onHighlightKeys && highlightSpans.length > 0) {
+          const active = [];
+          const seen = new Set;
+          for (const sp of highlightSpans) {
+            if (songSec >= sp.start - 0.03 && songSec < sp.end) {
+              if (!seen.has(sp.key)) {
+                seen.add(sp.key);
+                active.push(sp);
+              }
+            }
+          }
+          const sig = active.map((a) => a.key).join("|");
+          if (sig !== lastHighlightSig) {
+            lastHighlightSig = sig;
+            onHighlightKeys(active);
+          }
+        }
+      };
+      pumpSchedule();
+      if (nextIdx < shiftedEvents.length) {
+        this._schedulerInterval = setInterval(pumpSchedule, 150);
+      }
+      if (onProgress || onHighlightKeys) {
+        emitSync(offsetSec);
+        this._progressInterval = setInterval(() => {
+          if (this._playToken !== token || this.playingHymnId !== hymnId)
+            return;
+          const songSec = offsetSec + Math.max(0, ctx.currentTime - originTime);
+          emitSync(songSec);
+        }, 50);
+      }
+      const endTimer = setTimeout(() => {
+        if (this._playToken === token && this.playingHymnId === hymnId) {
+          this.stopHymn();
+          if (onProgress)
+            onProgress(0, totalSec);
+          if (onStateChange)
+            onStateChange(null);
+        }
+      }, Math.round((remainingSec + 0.7) * 1000));
+      this._scheduledTimers.push(endTimer);
+    };
+    if (ctx.state === "suspended" || ctx.state === "interrupted") {
+      ctx.resume().then(begin).catch(() => {
+        if (this._playToken === token) {
+          this.stopHymn();
+          if (onStateChange)
+            onStateChange(null);
+        }
+      });
+    } else {
+      begin();
+    }
+    return true;
   }
   playHymnFromAbc(hymnId, visualObj, options = {}) {
     const {
@@ -57796,52 +58002,34 @@ class AudioEngine {
       transpose = 0,
       style = "melodyLead",
       baseBpm = 86,
+      startOffsetSec = 0,
+      forcePlay = false,
       onStateChange = null,
-      onProgress = null
+      onProgress = null,
+      onHighlightKeys = null
     } = options;
-    if (this.playingHymnId === hymnId) {
+    if (!forcePlay && this.playingHymnId === hymnId) {
       this.stopHymn();
+      if (onProgress)
+        onProgress(0, 0);
       if (onStateChange)
         onStateChange(null);
       return false;
     }
     this.stopHymn();
-    const ctx = this._ensureAudioContext();
-    if (!ctx || !visualObj || typeof visualObj.setUpAudio !== "function") {
+    if (!visualObj || typeof visualObj.setUpAudio !== "function") {
       return false;
     }
     const audioSeq = visualObj.setUpAudio({ midiTranspose: transpose });
     const plan = buildPianoPlaybackPlan(audioSeq.tracks || [], { tempoScale, style, baseBpm });
     if (plan.events.length === 0)
       return false;
-    const totalSec = plan.totalSec;
-    const originTime = ctx.currentTime + 0.08;
-    this.playingHymnId = hymnId;
-    if (onStateChange)
-      onStateChange(hymnId);
-    for (const ev of plan.events) {
-      this._triggerGrandPianoNote(ctx, ev.pitch, originTime + ev.startSec, ev.durSec, ev.vel, ev.role === "melody");
-    }
-    if (onProgress) {
-      onProgress(0, totalSec);
-      this._progressInterval = setInterval(() => {
-        if (this.playingHymnId !== hymnId)
-          return;
-        const elapsed = Math.max(0, ctx.currentTime - originTime);
-        onProgress(Math.min(elapsed, totalSec), totalSec);
-      }, 120);
-    }
-    const endTimer = setTimeout(() => {
-      if (this.playingHymnId === hymnId) {
-        this.stopHymn();
-        if (onProgress)
-          onProgress(0, totalSec);
-        if (onStateChange)
-          onStateChange(null);
-      }
-    }, Math.round((totalSec + 0.8) * 1000));
-    this._scheduledTimers.push(endTimer);
-    return true;
+    return this._startScheduledPlan(hymnId, plan.events, plan.totalSec, {
+      onStateChange,
+      onProgress,
+      onHighlightKeys,
+      startOffsetSec
+    });
   }
   playHymn(hymn, onStateChange = null) {
     if (this.playingHymnId === hymn.number) {
@@ -57851,68 +58039,143 @@ class AudioEngine {
       return false;
     }
     this.stopHymn();
-    const ctx = this._ensureAudioContext();
-    if (!ctx)
-      return false;
-    this.playingHymnId = hymn.number;
-    if (onStateChange)
-      onStateChange(hymn.number);
     const freqs = hymn.notes || [262, 330, 392, 523];
     const beatSec = 60 / (hymn.tempo || 86);
-    const start0 = ctx.currentTime + 0.06;
+    const events = [];
     freqs.forEach((f2, idx) => {
       const midi = Math.round(69 + 12 * Math.log2(f2 / 440));
-      this._triggerGrandPianoNote(ctx, midi, start0 + idx * beatSec, beatSec * 0.95, 0.95, true);
-      this._triggerGrandPianoNote(ctx, midi - 12, start0 + idx * beatSec + 0.01, beatSec * 0.9, 0.3, false);
+      events.push({
+        pitch: midi,
+        startSec: idx * beatSec,
+        durSec: beatSec * 0.95,
+        vel: 0.95,
+        role: "melody",
+        bus: "melody"
+      });
+      events.push({
+        pitch: midi - 12,
+        startSec: idx * beatSec + 0.01,
+        durSec: beatSec * 0.9,
+        vel: 0.3,
+        role: "bass",
+        bus: "accompaniment"
+      });
     });
-    const endTimer = setTimeout(() => {
-      if (this.playingHymnId === hymn.number) {
-        this.stopHymn();
-        if (onStateChange)
-          onStateChange(null);
-      }
-    }, Math.round((freqs.length * beatSec + 0.8) * 1000));
-    this._scheduledTimers.push(endTimer);
-    return true;
+    const totalSec = Math.max(freqs.length * beatSec, 1);
+    return this._startScheduledPlan(hymn.number, events, totalSec, { onStateChange });
   }
   stopHymn() {
+    this._playToken++;
     this.playingHymnId = null;
     for (const t of this._scheduledTimers)
       clearTimeout(t);
     this._scheduledTimers = [];
+    if (this._schedulerInterval) {
+      clearInterval(this._schedulerInterval);
+      this._schedulerInterval = null;
+    }
     if (this._progressInterval) {
       clearInterval(this._progressInterval);
       this._progressInterval = null;
     }
-    for (const node of this._activeNodes) {
+    if (this._onHighlightClear) {
       try {
-        node.stop();
+        this._onHighlightClear();
       } catch {}
+      this._onHighlightClear = null;
     }
-    this._activeNodes.clear();
+    if (this._session) {
+      this._disposeSession(this._session);
+      this._session = null;
+    }
   }
 }
 
-// public/js/app.js
+// public/js/ui/dom.js
+function esc(str) {
+  return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el)
+    return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+function bindImeInput(inputEl, onUpdate, { debounceMs = 0 } = {}) {
+  if (!inputEl)
+    return;
+  let timer = null;
+  const flush = (val) => {
+    clearTimeout(timer);
+    onUpdate(val);
+  };
+  inputEl.oninput = (e2) => {
+    const val = e2.target.value;
+    if (debounceMs > 0 && val.trim()) {
+      clearTimeout(timer);
+      timer = setTimeout(() => onUpdate(val), debounceMs);
+    } else {
+      flush(val);
+    }
+  };
+  inputEl.addEventListener("compositionend", (e2) => flush(e2.target.value));
+}
+var ICONS = {
+  cross: '<path d="M12 3v18M6.5 8.5h11"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a7 7 0 1 0 11 11Z"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5Z"/><path d="M4 19.5V5.5M8 7.5h8"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/>',
+  bookmark: '<path d="M6 3.5h12v17l-6-4-6 4Z"/>',
+  bookmarkFilled: '<path d="M6 3.5h12v17l-6-4-6 4Z" fill="currentColor"/>',
+  scroll: '<path d="M6 4h12v16H6z"/><path d="M9 8.5h6M9 12h6M9 15.5h4"/>',
+  music: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  shield: '<path d="M12 3 5 6v5.5c0 4.6 3 8.1 7 9.5 4-1.4 7-4.9 7-9.5V6Z"/>',
+  play: '<path d="M7 5v14l11-7Z" fill="currentColor" stroke="none"/>',
+  stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="1.8" fill="currentColor" stroke="none"/>',
+  chevronLeft: '<path d="m15 6-6 6 6 6"/>',
+  chevronRight: '<path d="m9 6 6 6-6 6"/>',
+  chevronDown: '<path d="m6 9 6 6 6-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  close: '<path d="M18 6 6 18M6 6l12 12"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  print: '<path d="M7 8V3h10v5M7 17H4v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6h-3"/><rect x="7" y="14" width="10" height="7"/>',
+  external: '<path d="M14 4h6v6M10 14 20 4M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>',
+  download: '<path d="M12 4v11m0 0-4-4m4 4 4-4M4 19h16"/>',
+  upload: '<path d="M12 16V5m0 0-4 4m4-4 4 4M4 19h16"/>',
+  sliders: '<path d="M4 7h10m4 0h2M4 17h4m4 0h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  volume: '<path d="M5 9v6h4l5 4V5L9 9ZM17.5 8.5a5 5 0 0 1 0 7M19.8 6.2a8.5 8.5 0 0 1 0 11.6"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  edit: '<path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17ZM13.5 6.5l4 4"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7"/>'
+};
+function icon(name4, size = 15) {
+  const paths = ICONS[name4] || "";
+  return `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+}
+
+// public/js/state.js
 var BASE_TABS = [
-  { id: "today", label: "오늘", icon: "☀️" },
-  { id: "bible", label: "성경", icon: "\uD83D\uDCD6" },
-  { id: "search", label: "검색", icon: "\uD83D\uDD0D" },
-  { id: "bookmarks", label: "북마크", icon: "\uD83D\uDD16" },
-  { id: "worship", label: "예배순서지", icon: "\uD83D\uDD4A️" },
-  { id: "hymns", label: "찬송가", icon: "\uD83C\uDFB5" }
+  { id: "today", label: "오늘", icon: "sun" },
+  { id: "bible", label: "성경", icon: "book" },
+  { id: "search", label: "검색", icon: "search" },
+  { id: "bookmarks", label: "북마크", icon: "bookmark" },
+  { id: "worship", label: "예배", icon: "scroll" },
+  { id: "hymns", label: "찬송", icon: "music" }
 ];
 var HYMN_RANGES = [
-  { label: "1~100", min: 1, max: 100 },
-  { label: "101~200", min: 101, max: 200 },
-  { label: "201~300", min: 201, max: 300 },
-  { label: "301~400", min: 301, max: 400 },
-  { label: "401~500", min: 401, max: 500 },
-  { label: "501~600", min: 501, max: 600 },
-  { label: "601~645", min: 601, max: 645 }
+  { label: "1~100", short: "1", min: 1, max: 100 },
+  { label: "101~200", short: "101", min: 101, max: 200 },
+  { label: "201~300", short: "201", min: 201, max: 300 },
+  { label: "301~400", short: "301", min: 301, max: 400 },
+  { label: "401~500", short: "401", min: 401, max: 500 },
+  { label: "501~600", short: "501", min: 501, max: 600 },
+  { label: "601~645", short: "601", min: 601, max: 645 }
 ];
 var audio = new AudioEngine;
-var cloud = new CloudUserStore(() => render());
 var state = {
   tab: "today",
   theme: "light",
@@ -57936,6 +58199,8 @@ var state = {
   draftMetaOverrides: {},
   activeOrderId: INITIAL_WORSHIP_ORDERS[0].id,
   worshipCategory: "ALL",
+  worshipEditOpen: false,
+  worshipImportTab: "search",
   liveSearchQuery: "추도예배 순서지",
   liveSearchResults: [],
   liveSearchStatus: "",
@@ -57948,6 +58213,7 @@ var state = {
   hymnSearchQuery: "",
   hymnFilterMode: "all",
   hymnRangeIdx: 0,
+  hymnSidebarOpen: false,
   showHymnLinkForm: false,
   playingHymnNumber: null,
   hymnViewMode: "both",
@@ -57957,151 +58223,35 @@ var state = {
   showAbcImporter: false,
   customAbcHymn: null
 };
-var currentHymnVisualObj = null;
-var searchDebounceTimer = null;
-function esc(str) {
-  return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-function showToast(msg) {
-  const el = document.getElementById("toast");
-  if (!el)
-    return;
-  el.textContent = msg;
-  el.classList.add("show");
-  clearTimeout(showToast._timer);
-  showToast._timer = setTimeout(() => el.classList.remove("show"), 2800);
+function createCloudStore(onChange) {
+  return new CloudUserStore(onChange);
 }
 function applyThemeAndFont() {
   document.documentElement.setAttribute("data-theme", state.theme);
   document.documentElement.style.setProperty("--scripture-size", `${state.fontSize}px`);
   const btn = document.getElementById("btn-theme-toggle");
   if (btn)
-    btn.textContent = state.theme === "dark" ? "☀️" : "\uD83C\uDF19";
+    btn.innerHTML = icon(state.theme === "dark" ? "sun" : "moon", 15);
 }
 function getBook(bookId) {
   return BIBLE_BOOKS.find((b2) => b2.id === bookId) || BIBLE_BOOKS[0];
 }
-function getAllWorshipOrders() {
+function getAllWorshipOrders(cloud) {
   return [...cloud.sharedOrders, ...cloud.savedOrders, ...INITIAL_WORSHIP_ORDERS];
 }
-function getActiveTabs() {
+function getActiveTabs(cloud) {
   if (!cloud.isAdmin())
     return BASE_TABS;
-  return [...BASE_TABS, { id: "admin", label: "권한관리", icon: "\uD83D\uDEE1️" }];
+  return [...BASE_TABS, { id: "admin", label: "관리", icon: "shield" }];
 }
-async function ensureSignedIn() {
-  if (auth2.currentUser)
-    return auth2.currentUser;
-  const res = await signInWithGoogle();
-  if (res.user) {
-    state.authBanner = null;
-    showToast(`${res.user.displayName || "성도"}님, 로그인되었습니다.`);
-    render();
-    return res.user;
-  }
-  if (res.needsExternalBrowser) {
-    state.authBanner = {
-      type: "external",
-      message: "브라우저 팝업이 차단되었거나 미리보기 창에서는 로그인이 제한됩니다. 새 브라우저 창에서 열어 Google 로그인을 진행해 주세요."
-    };
-    render();
-  } else if (res.errorMessage) {
-    showToast(res.errorMessage);
-  }
-  return null;
+function interpolateMeta(text, meta = {}) {
+  return String(text || "").replace(/\{\{honoree\}\}/g, meta.honoree || "고인/가정").replace(/\{\{occasion\}\}/g, meta.occasion || "예배").replace(/\{\{leader\}\}/g, meta.leader || "인도자").replace(/\{\{prayerPerson\}\}/g, meta.prayerPerson || "기도자");
 }
-async function ensureApprovedUser() {
-  const user = await ensureSignedIn();
-  if (!user)
-    return null;
-  if (cloud.isApprovedOrAdmin())
-    return user;
-  showToast("관리자 승인 후 이용 가능한 기능입니다. 승인 요청 정보를 입력해 주세요.");
-  openApprovalRequestModal();
-  return null;
+function getEffectiveMeta(order) {
+  return { ...order.meta || {}, ...state.draftMetaOverrides[order.id] || {} };
 }
-function renderRoleBadge(role) {
-  if (role === "admin")
-    return '<span class="badge badge-accent">\uD83D\uDEE1️ 관리자</span>';
-  if (role === "approved")
-    return '<span class="badge badge-success">✅ 승인된 사용자</span>';
-  if (role === "rejected")
-    return '<span class="badge" style="color:var(--danger);">⛔ 승인 거절</span>';
-  return '<span class="badge">⏳ 승인 대기</span>';
-}
-function renderAuthControls() {
-  const host = document.getElementById("auth-controls");
-  const banner = document.getElementById("auth-banner-slot");
-  if (!host)
-    return;
-  if (cloud.user) {
-    const label = esc(cloud.user.displayName || cloud.user.email || "내 계정");
-    const role = cloud.getRole();
-    host.innerHTML = `
-      <div style="display:flex;align-items:center;gap:6px;">
-        ${renderRoleBadge(role)}
-        <button class="btn btn-sm" id="btn-sign-out" title="${label} 로그아웃">로그아웃</button>
-      </div>
-    `;
-    document.getElementById("btn-sign-out").onclick = async () => {
-      await signOutUser();
-      if (state.tab === "admin")
-        state.tab = "today";
-      showToast("로그아웃되었습니다.");
-    };
-  } else {
-    host.innerHTML = `<button class="btn btn-sm btn-primary" id="btn-sign-in">Sign in with Google</button>`;
-    document.getElementById("btn-sign-in").onclick = () => ensureSignedIn();
-  }
-  if (banner) {
-    const parts = [];
-    if (state.authBanner) {
-      const standalone = getStandaloneUrl().toString();
-      parts.push(`
-        <div role="alert" class="card" style="margin-top:12px;margin-bottom:0;background:var(--accent-bg);border-color:var(--accent);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-          <span style="font-size:13px;">${esc(state.authBanner.message)}</span>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <a class="btn btn-sm btn-primary" href="${esc(standalone)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Open in Browser to Sign In</a>
-            <button class="btn btn-sm" id="btn-dismiss-auth-banner">닫기</button>
-          </div>
-        </div>
-      `);
-    }
-    if (cloud.user && cloud.profileLoaded && !cloud.isApprovedOrAdmin()) {
-      const role = cloud.getRole();
-      parts.push(`
-        <div role="status" class="card" style="margin-top:12px;margin-bottom:0;background:var(--surface-subtle);border-color:var(--accent);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;">
-          <div style="font-size:13px;">
-            <strong>${role === "rejected" ? "⛔ 사용 승인이 거절되었습니다." : "⏳ 관리자 승인 대기 중입니다."}</strong>
-            <span class="muted"> 성경·검색·찬송 열람은 가능하며, 북마크·형광펜·예배순서지 저장은 관리자 승인 후 활성화됩니다.</span>
-          </div>
-          <button class="btn btn-sm btn-primary" id="btn-open-approval-modal">승인 요청 정보 입력</button>
-        </div>
-      `);
-    }
-    if (cloud.lastError) {
-      parts.push(`
-        <div role="alert" class="card" style="margin-top:12px;margin-bottom:0;border-color:var(--danger);font-size:13px;color:var(--danger);">
-          데이터 동기화 중 오류가 발생했습니다: ${esc(cloud.lastError)}
-        </div>
-      `);
-    }
-    banner.innerHTML = parts.join("");
-    const dismissBtn = document.getElementById("btn-dismiss-auth-banner");
-    if (dismissBtn) {
-      dismissBtn.onclick = () => {
-        state.authBanner = null;
-        renderAuthControls();
-      };
-    }
-    const openApprovalBtn = document.getElementById("btn-open-approval-modal");
-    if (openApprovalBtn) {
-      openApprovalBtn.onclick = () => openApprovalRequestModal();
-    }
-  }
-}
-function buildWorshipSearchCorpus() {
-  return getAllWorshipOrders().map((o) => ({
+function buildWorshipSearchCorpus(cloud) {
+  return getAllWorshipOrders(cloud).map((o) => ({
     id: `worship:${o.id}`,
     type: "worship",
     title: o.title,
@@ -58120,22 +58270,20 @@ function searchAllHymnsForUnified(query2, limit = 30) {
     }
   }));
 }
-function runUnifiedSearch(query2, category = "all", limit = 50) {
+function runUnifiedSearch(cloud, query2, category = "all", limit = 50) {
   const trimmed = String(query2 || "").trim();
   if (!trimmed)
     return [];
-  if (category === "bible") {
+  if (category === "bible")
     return searchFullBible(trimmed, { limit });
-  }
-  if (category === "hymn") {
+  if (category === "hymn")
     return searchAllHymnsForUnified(trimmed, limit);
-  }
   if (category === "worship") {
-    return fuzzySearchItems(buildWorshipSearchCorpus(), trimmed, { category: "worship", limit });
+    return fuzzySearchItems(buildWorshipSearchCorpus(cloud), trimmed, { category: "worship", limit });
   }
   const bibleHits = searchFullBible(trimmed, { limit: 35 });
   const hymnHits = searchAllHymnsForUnified(trimmed, 18);
-  const worshipHits = fuzzySearchItems(buildWorshipSearchCorpus(), trimmed, { category: "worship", limit: 12 });
+  const worshipHits = fuzzySearchItems(buildWorshipSearchCorpus(cloud), trimmed, { category: "worship", limit: 12 });
   return [...bibleHits, ...hymnHits, ...worshipHits].sort((a, b2) => b2.score - a.score).slice(0, limit);
 }
 function resolveBookmarkNavigation(b2) {
@@ -58145,17 +58293,11 @@ function resolveBookmarkNavigation(b2) {
   if (b2.type === "hymn" || refKey.startsWith("hymn:")) {
     const numMatch = refKey.match(/^hymn:(\d+)/) || String(b2.title || "").match(/(\d+)\s*장/);
     const hymnNumber = numMatch ? parseInt(numMatch[1], 10) : HYMNS[0].number;
-    return {
-      label: "\uD83C\uDFB5 찬송가",
-      action: { tab: "hymns", hymnNumber }
-    };
+    return { label: "찬송", action: { tab: "hymns", hymnNumber } };
   }
   if (b2.type === "worship" || refKey.startsWith("worship:")) {
     const orderId = refKey.replace(/^worship:/, "");
-    return {
-      label: "\uD83D\uDD4A️ 예배순서지",
-      action: { tab: "worship", orderId, worshipCategory: "ALL" }
-    };
+    return { label: "예배", action: { tab: "worship", orderId, worshipCategory: "ALL" } };
   }
   let chapterKey = b2.chapterKey || "";
   let verse = b2.verse ? parseInt(b2.verse, 10) : null;
@@ -58168,1222 +58310,100 @@ function resolveBookmarkNavigation(b2) {
     }
   }
   if (chapterKey && hasChapterKey(chapterKey, state.customChapters)) {
-    return {
-      label: "\uD83D\uDCD6 성경",
-      action: { tab: "bible", chapterKey, verse }
-    };
+    return { label: "성경", action: { tab: "bible", chapterKey, verse } };
   }
   return null;
 }
-function navigateTo(action) {
-  if (!action)
-    return;
-  if (action.tab)
-    state.tab = action.tab;
-  if (action.chapterKey && hasChapterKey(action.chapterKey, state.customChapters)) {
-    state.activeChapterKey = action.chapterKey;
-    state.pickerBookId = parseChapterKey(action.chapterKey).bookId;
-    state.selectedVerse = action.verse || null;
-    state.showBookPicker = false;
-  }
-  if (action.hymnNumber) {
-    const num = Math.max(1, Math.min(645, Number(action.hymnNumber) || 1));
-    if (state.activeHymnNumber !== num || state.customAbcHymn) {
-      audio.stopHymn();
-      state.playingHymnNumber = null;
-      state.customAbcHymn = null;
+function createNavigator({ render }) {
+  return function navigateTo(action) {
+    if (!action)
+      return;
+    if (action.tab)
+      state.tab = action.tab;
+    if (action.chapterKey && hasChapterKey(action.chapterKey, state.customChapters)) {
+      state.activeChapterKey = action.chapterKey;
+      state.pickerBookId = parseChapterKey(action.chapterKey).bookId;
+      state.selectedVerse = action.verse || null;
+      state.showBookPicker = false;
     }
-    state.activeHymnNumber = num;
-    state.hymnRangeIdx = Math.min(HYMN_RANGES.length - 1, Math.floor((num - 1) / 100));
-    state.showHymnLinkForm = false;
-  }
-  if (action.worshipCategory)
-    state.worshipCategory = action.worshipCategory;
-  if (action.orderId)
-    state.activeOrderId = action.orderId;
-  render();
-  if (action.tab === "bible" && action.verse) {
-    requestAnimationFrame(() => {
-      const verseEl = document.querySelector(`[data-verse="${action.verse}"]`);
-      if (verseEl) {
-        verseEl.scrollIntoView({ behavior: "smooth", block: "center" });
-      } else {
-        window.scrollTo({ top: 0, behavior: "smooth" });
+    if (action.hymnNumber) {
+      const num = Math.max(1, Math.min(645, Number(action.hymnNumber) || 1));
+      if (state.activeHymnNumber !== num || state.customAbcHymn) {
+        audio.stopHymn();
+        state.playingHymnNumber = null;
+        state.customAbcHymn = null;
       }
-    });
-  } else {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-}
-function renderNavs() {
-  const desktopNav = document.getElementById("desktop-nav");
-  const bottomNav = document.getElementById("bottom-nav");
-  const tabs = getActiveTabs();
-  const bmCount = cloud.listBookmarks().length;
-  const pendingCount = cloud.allUsers.filter((u) => u.role === "pending").length;
-  bottomNav.style.setProperty("--nav-cols", String(tabs.length));
-  desktopNav.innerHTML = tabs.map((t) => {
-    let badge = "";
-    if (t.id === "bookmarks" && bmCount)
-      badge = ` (${bmCount})`;
-    if (t.id === "admin" && pendingCount)
-      badge = ` (${pendingCount})`;
-    return `
-        <button class="nav-pill ${state.tab === t.id ? "active" : ""}" data-tab="${t.id}">
-          ${t.icon} ${t.label}${badge}
-        </button>
-      `;
-  }).join("");
-  bottomNav.innerHTML = tabs.map((t) => {
-    const dot = t.id === "admin" && pendingCount ? ` (${pendingCount})` : "";
-    return `
-        <button class="bnav-btn ${state.tab === t.id ? "active" : ""}" data-tab="${t.id}">
-          <span class="bnav-icon">${t.icon}</span>
-          <span>${t.label}${dot}</span>
-        </button>
-      `;
-  }).join("");
-  document.querySelectorAll("[data-tab]").forEach((btn) => {
-    btn.onclick = () => {
-      state.tab = btn.dataset.tab;
-      render();
+      state.activeHymnNumber = num;
+      state.hymnRangeIdx = Math.min(HYMN_RANGES.length - 1, Math.floor((num - 1) / 100));
+      state.showHymnLinkForm = false;
+      state.hymnSidebarOpen = false;
+    }
+    if (action.worshipCategory)
+      state.worshipCategory = action.worshipCategory;
+    if (action.orderId)
+      state.activeOrderId = action.orderId;
+    render();
+    if (action.tab === "bible" && action.verse) {
+      requestAnimationFrame(() => {
+        const verseEl = document.querySelector(`[data-verse="${action.verse}"]`);
+        if (verseEl)
+          verseEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        else
+          window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    } else {
       window.scrollTo({ top: 0, behavior: "smooth" });
-    };
-  });
-}
-function renderToday() {
-  const dev = DAILY_DEVOTIONALS[state.devotionalIdx % DAILY_DEVOTIONALS.length];
-  const isBm = cloud.isBookmarked(`dev:${dev.id}`);
-  return `
-    <section class="card card-hero">
-      <div class="section-header" style="margin-bottom:8px;">
-        <span class="badge" style="background:rgba(255,255,255,0.18);color:#fff;">${esc(dev.dateLabel)}</span>
-        <div style="display:flex;gap:6px;">
-          <button class="btn btn-sm" style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.25);" id="btn-dev-next">다른 말씀 ↻</button>
-          <button class="btn btn-sm" style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.25);" id="btn-dev-bm">${isBm ? "\uD83D\uDD16 저장됨" : "\uD83D\uDD16 북마크"}</button>
-        </div>
-      </div>
-      <h1 style="font-size:21px;font-weight:700;margin-bottom:10px;line-height:1.35;">${esc(dev.title)}</h1>
-      <p class="scripture-font" style="color:rgba(255,255,255,0.95);margin-bottom:8px;">"${esc(dev.verseText)}"</p>
-      <div class="muted" style="font-size:13px;margin-bottom:14px;">— ${esc(dev.verseRef)} (개역한글)</div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;">
-        <button class="btn btn-sm" style="background:#fff;color:#1E3A5F;border:none;" id="btn-dev-open-bible">\uD83D\uDCD6 본문 전체 읽기</button>
-      </div>
-    </section>
-
-    <div class="card">
-      <div class="section-header">
-        <span class="section-title">성경 66권 전체 Fuzzy 통합 검색</span>
-        <span class="badge badge-accent">오타 · 초성 · 장절 검색</span>
-      </div>
-      <form id="today-search-form" style="display:flex;gap:8px;">
-        <input class="input" id="today-search-input" placeholder="예: 요 3:16, 요한복응, ㅇㅎㅂㅇ, 하나님 세상 사량, ㅊㄷㅇㅂ..." autocomplete="off" />
-        <button class="btn btn-primary" type="submit">검색</button>
-      </form>
-      <div class="chip-row" style="margin-top:10px;">
-        ${["요 3:16", "요한복응", "ㅇㅎㅂㅇ", "하나님 세상 사량", "여화와 목자", "추도애배"].map((q) => `<button class="chip quick-fuzzy-chip" data-q="${esc(q)}">"${esc(q)}"</button>`).join("")}
-      </div>
-    </div>
-
-    <div class="quick-grid" style="margin-bottom:14px;">
-      <button class="quick-tile" data-jump-tab="bible">
-        <div style="font-size:22px;">\uD83D\uDCD6</div>
-        <div class="quick-tile-title">성경 66권 전체</div>
-        <div class="quick-tile-desc">개역한글 · KJV 1,189장 내장</div>
-      </button>
-      <button class="quick-tile" data-jump-tab="hymns">
-        <div style="font-size:22px;">\uD83C\uDFB5</div>
-        <div class="quick-tile-title">찬송가 · 악보</div>
-        <div class="quick-tile-desc">4성부 악보 · 피아노 반주</div>
-      </button>
-      <button class="quick-tile" data-jump-tab="worship">
-        <div style="font-size:22px;">\uD83D\uDD4A️</div>
-        <div class="quick-tile-title">실시간 예배순서지</div>
-        <div class="quick-tile-desc">예장합동 검증 추도·가정예배</div>
-      </button>
-      <button class="quick-tile" data-jump-tab="bookmarks">
-        <div style="font-size:22px;">\uD83D\uDD16</div>
-        <div class="quick-tile-title">말씀 북마크 (${cloud.listBookmarks().length})</div>
-        <div class="quick-tile-desc">형광펜 · 태그 · 묵상 메모</div>
-      </button>
-    </div>
-
-    <div class="card">
-      <div class="section-title" style="margin-bottom:8px;">\uD83C\uDF3F 오늘의 묵상</div>
-      <p style="font-size:14px;line-height:1.8;color:var(--ink);">${esc(dev.meditation)}</p>
-      <div style="margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--surface-subtle);">
-        <div style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:4px;">\uD83D\uDE4F 오늘의 기도</div>
-        <p style="font-size:13.5px;line-height:1.75;color:var(--ink-muted);">${esc(dev.prayer)}</p>
-      </div>
-      <div style="margin-top:10px;font-size:13px;color:var(--accent);font-weight:600;">
-        ✝ 십자가 묵상: ${esc(dev.crossThought)}
-      </div>
-    </div>
-  `;
-}
-function renderBible() {
-  const ch = getChapterData(state.activeChapterKey, state.customChapters);
-  const book = getBook(ch.bookId);
-  const prevKey = getAdjacentChapterKey(state.activeChapterKey, -1);
-  const nextKey = getAdjacentChapterKey(state.activeChapterKey, 1);
-  const unit = book.id === "psa" ? "편" : "장";
-  const chLabel = `${book.name} ${ch.chapter}${unit}`;
-  const pickerBook = getBook(state.pickerBookId || ch.bookId);
-  const pickerUnit = pickerBook.id === "psa" ? "편" : "장";
-  const stats = getBibleStats();
-  const bookPickerHtml = state.showBookPicker ? `
-    <div class="card">
-      <div class="section-header">
-        <div>
-          <span class="section-title">성경 66권 전체 목차 (1,189장 내장)</span>
-          <div class="soft" style="font-size:11.5px;">권을 선택한 뒤 아래 장 번호를 누르면 바로 본문이 열립니다.</div>
-        </div>
-        <button class="btn btn-sm" id="btn-close-picker">닫기 ✕</button>
-      </div>
-      <div class="chip-row" style="margin-bottom:10px;">
-        <button class="chip ${state.bookTestamentFilter === "ALL" ? "active" : ""}" data-testament="ALL">전체 (66권)</button>
-        <button class="chip ${state.bookTestamentFilter === "OT" ? "active" : ""}" data-testament="OT">구약 (39권)</button>
-        <button class="chip ${state.bookTestamentFilter === "NT" ? "active" : ""}" data-testament="NT">신약 (27권)</button>
-      </div>
-      <div class="book-grid">
-        ${BIBLE_BOOKS.filter((b2) => {
-    if (state.bookTestamentFilter === "OT")
-      return b2.testament === "OT";
-    if (state.bookTestamentFilter === "NT")
-      return b2.testament === "NT";
-    return true;
-  }).map((b2) => {
-    const isActive = b2.id === pickerBook.id;
-    return `
-            <button class="book-btn has-text ${isActive ? "active" : ""}" data-book-id="${b2.id}">
-              <div style="font-weight:700;">${esc(b2.name)}</div>
-              <div style="font-size:11px;opacity:0.78;">${b2.chapters}${b2.id === "psa" ? "편" : "장"} · ${esc(b2.abbr)}</div>
-            </button>
-          `;
-  }).join("")}
-      </div>
-
-      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-          <strong style="font-size:14px;">\uD83D\uDCD6 ${esc(pickerBook.name)} 장 선택 (1 ~ ${pickerBook.chapters}${pickerUnit})</strong>
-          <span class="soft" style="font-size:11.5px;">${esc(pickerBook.summary)}</span>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;max-height:220px;overflow-y:auto;padding-right:2px;">
-          ${Array.from({ length: pickerBook.chapters }, (_2, i2) => {
-    const cNum = i2 + 1;
-    const cKey = `${pickerBook.id}:${cNum}`;
-    const isCur = cKey === state.activeChapterKey;
-    return `<button class="btn btn-sm ${isCur ? "btn-primary" : ""}" style="padding:6px 4px;justify-content:center;" data-chapter-key="${cKey}">${cNum}</button>`;
-  }).join("")}
-        </div>
-      </div>
-
-      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
-        <span class="soft" style="font-size:12px;">개역한글(1961) · KJV 66권 전체가 기본 내장되어 있습니다. 필요 시 별도 번역 JSON을 추가로 열 수 있습니다.</span>
-        <label class="btn btn-sm" style="cursor:pointer;">
-          \uD83D\uDCC2 추가 성경 JSON 열기
-          <input type="file" id="input-import-bible" accept=".json" style="display:none;" />
-        </label>
-      </div>
-    </div>
-  ` : "";
-  const chapterChipsHtml = `
-    <div class="chip-row" style="margin-bottom:12px;">
-      <span class="soft" style="font-size:12px;align-self:center;white-space:nowrap;">${esc(book.abbr)}:</span>
-      ${Array.from({ length: book.chapters }, (_2, i2) => {
-    const cNum = i2 + 1;
-    const k = `${book.id}:${cNum}`;
-    return `<button class="chip ${k === state.activeChapterKey ? "active" : ""}" data-chapter-key="${k}">${cNum}${unit}</button>`;
-  }).join("")}
-    </div>
-  `;
-  const selectedVerseObj = state.selectedVerse ? ch.verses.find((v2) => v2.v === state.selectedVerse) : null;
-  const verseActionBar = selectedVerseObj ? (() => {
-    const refKey = `${state.activeChapterKey}:${selectedVerseObj.v}`;
-    const isBm = cloud.isBookmarked(refKey);
-    const hl = cloud.getHighlight(refKey);
-    return `
-        <div class="card" style="position:sticky;top:66px;z-index:20;background:var(--surface-subtle);padding:12px 14px;">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-            <strong style="font-size:13px;">${esc(book.name)} ${ch.chapter}:${selectedVerseObj.v} 선택됨</strong>
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              ${HIGHLIGHT_COLORS.map((c) => `<button class="color-dot ${hl === c.id ? "active" : ""}" style="background:${c.hex};" data-hl-color="${c.id}" title="${c.label} 형광펜"></button>`).join("")}
-              <button class="btn btn-sm" data-hl-color="">지우기</button>
-              <button class="btn btn-sm btn-primary" id="btn-verse-bm">${isBm ? "\uD83D\uDD16 북마크 편집" : "\uD83D\uDD16 북마크 저장"}</button>
-              <button class="btn btn-sm" id="btn-verse-copy">\uD83D\uDCCB 복사</button>
-            </div>
-          </div>
-        </div>
-      `;
-  })() : "";
-  const studyHtml = ch.study ? `
-    <div class="card">
-      <div class="section-header">
-        <span class="section-title">\uD83D\uDCDA 성경 Study · 해설 · 묵상 · Q&A</span>
-        <div class="chip-row">
-          <button class="chip ${state.studyTab === "commentary" ? "active" : ""}" data-study-tab="commentary">해설·핵심</button>
-          <button class="chip ${state.studyTab === "meditation" ? "active" : ""}" data-study-tab="meditation">묵상</button>
-          <button class="chip ${state.studyTab === "qa" ? "active" : ""}" data-study-tab="qa">Q&A</button>
-        </div>
-      </div>
-      ${state.studyTab === "commentary" ? `<p style="font-size:13.5px;font-weight:600;margin-bottom:6px;color:var(--primary);">${esc(ch.study.summary)}</p>
-             <p style="font-size:14px;line-height:1.75;color:var(--ink-muted);">${esc(ch.study.commentary)}</p>` : state.studyTab === "meditation" ? `<p style="font-size:14px;line-height:1.8;color:var(--ink);">${esc(ch.study.meditation)}</p>` : (ch.study.qa || []).map((qa) => `
-              <div style="padding:10px 12px;border-radius:10px;background:var(--surface-subtle);margin-bottom:8px;">
-                <div style="font-weight:700;font-size:13.5px;margin-bottom:4px;">Q. ${esc(qa.q)}</div>
-                <div style="font-size:13.5px;color:var(--ink-muted);">A. ${esc(qa.a)}</div>
-              </div>
-            `).join("")}
-    </div>
-  ` : "";
-  return `
-    <div class="card" style="padding:14px 16px;">
-      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-primary" id="btn-toggle-picker">\uD83D\uDCD6 ${esc(chLabel)} ▾</button>
-          <button class="btn btn-sm" id="btn-toggle-en">${state.showEnglish ? "한영 대조 ON" : "한글만 보기"}</button>
-          <button class="btn btn-sm ${audio.speaking ? "btn-accent" : ""}" id="btn-tts-toggle">
-            ${audio.speaking ? "⏹ 낭독 중지" : "\uD83D\uDD0A 음성 낭독"}
-          </button>
-        </div>
-        <div style="display:flex;gap:6px;">
-          <button class="btn btn-sm" id="btn-prev-ch" ${!prevKey ? "disabled" : ""}>◀ 이전</button>
-          <button class="btn btn-sm" id="btn-next-ch" ${!nextKey ? "disabled" : ""}>다음 ▶</button>
-        </div>
-      </div>
-    </div>
-
-    ${bookPickerHtml}
-    ${chapterChipsHtml}
-    ${verseActionBar}
-
-    <article class="card">
-      <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);">
-        <div>
-          <div class="soft" style="font-size:12px;">${esc(book.en)} Chapter ${ch.chapter} · 개역한글(1961)${state.showEnglish ? " + KJV" : ""} · 총 ${ch.verses.length}절</div>
-          <h1 style="font-size:19px;font-weight:700;margin-top:2px;">${ch.title && ch.title !== chLabel ? `${esc(chLabel)} — ${esc(ch.title)}` : esc(chLabel)}</h1>
-        </div>
-        <span class="badge ${stats.loaded ? "badge-success" : "badge-accent"}">
-          ${stats.loaded ? "66권 · 1,189장 전체 내장" : "전체 본문 불러오는 중..."}
-        </span>
-      </div>
-      ${ch.loading ? `<div style="text-align:center;padding:34px 16px;" class="muted">\uD83D\uDCD6 성경 66권 전체 본문을 불러오는 중입니다...</div>` : `
-        <div id="verses-list">
-          ${ch.verses.map((v2) => {
-    const refKey = `${state.activeChapterKey}:${v2.v}`;
-    const hl = cloud.getHighlight(refKey);
-    const bm = cloud.getBookmarkByRefKey(refKey);
-    const isSel = state.selectedVerse === v2.v;
-    const isSpk = state.speakingVerse === v2.v;
-    return `
-              <div class="verse-row ${hl ? `hl-${hl}` : ""} ${isSel ? "selected" : ""} ${isSpk ? "speaking" : ""}" data-verse="${v2.v}">
-                <div class="scripture-font">
-                  <span class="verse-num">${v2.v}</span>${esc(v2.ko)}
-                  ${bm ? '<span title="북마크됨" style="margin-left:6px;font-size:13px;">\uD83D\uDD16</span>' : ""}
-                </div>
-                ${state.showEnglish && v2.en ? `<div class="verse-en">${esc(v2.en)}</div>` : ""}
-                ${bm && bm.note ? `<div style="margin-top:5px;padding-left:30px;font-size:12px;color:var(--accent);">\uD83D\uDCDD ${esc(bm.note)}</div>` : ""}
-              </div>
-            `;
-  }).join("")}
-        </div>
-      `}
-      <div class="soft" style="margin-top:12px;font-size:12px;">
-        \uD83D\uDCA1 원하는 구절을 터치하면 형광펜·북마크·묵상 메모·복사가 가능합니다.
-      </div>
-    </article>
-
-    ${studyHtml}
-  `;
-}
-var lastSearchResults = [];
-function renderSearchResultsHtml() {
-  const results = state.searchQuery.trim() ? runUnifiedSearch(state.searchQuery, state.searchCategory, 50) : [];
-  lastSearchResults = results;
-  const typeLabel = {
-    bible: "\uD83D\uDCD6 성경",
-    hymn: "\uD83C\uDFB5 찬송가",
-    worship: "\uD83D\uDD4A️ 예배순서지"
+    }
   };
-  if (!state.searchQuery.trim()) {
-    return `
-      <div class="card" style="text-align:center;padding:34px 20px;">
-        <div style="font-size:32px;margin-bottom:8px;">\uD83D\uDD0D</div>
-        <div style="font-weight:700;margin-bottom:6px;">성경 66권 전체(31,103절) · 새찬송가 645곡 · 예배순서지 통합 검색</div>
-        <p class="muted" style="font-size:13.5px;max-width:480px;margin:0 auto;">
-          장·절 직접 검색(요 3:16, 시 23, 계 21:4), 새찬송가·통일찬송가 장수(305, 통일405), 한글 자모 오타 보정(요한복응 → 요한복음, 여화와 목자 → 여호와 목자),
-          초성 검색(ㅇㅎㅂㅇ, ㅊㄷㅇㅂ), 다중 키워드 비연속 매칭을 모두 지원합니다.
-        </p>
-      </div>
-    `;
-  }
-  if (results.length === 0) {
-    return `
-      <div class="card" style="text-align:center;padding:32px 20px;">
-        <div style="font-weight:700;margin-bottom:4px;">"${esc(state.searchQuery)}"에 대한 유사 결과를 찾지 못했습니다.</div>
-        <div class="soft" style="font-size:13px;">다른 키워드나 초성, 성경 장·절(예: 요 3:16)로 다시 검색해 보세요.</div>
-      </div>
-    `;
-  }
-  return `
-    <div class="soft" style="font-size:13px;margin:0 0 10px 4px;">
-      총 <strong>${results.length}</strong>건 발견 (유사도 높은 순 정렬${isFullBibleLoaded() ? " · 성경 66권 전체 대상" : ""})
-    </div>
-    ${results.map((r, idx) => `
-      <div class="card search-result-card" data-result-idx="${idx}" style="cursor:pointer;padding:15px 16px;">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span class="badge">${typeLabel[r.item.type] || r.item.type}</span>
-            <span class="badge badge-accent">${esc(r.matchField)} · ${esc(r.matchReason)}</span>
-          </div>
-          <span class="badge badge-success">일치도 ${r.percent}%</span>
-        </div>
-        <div style="font-size:15.5px;font-weight:700;margin-bottom:4px;">
-          ${highlightText(r.item.title, r.matchedTerms)}
-        </div>
-        ${r.item.subtitle ? `<div class="soft" style="font-size:12px;margin-bottom:5px;">${highlightText(r.item.subtitle, r.matchedTerms)}</div>` : ""}
-        <div style="font-size:13.5px;color:var(--ink-muted);line-height:1.65;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">
-          ${highlightText(r.item.body.slice(0, 220), r.matchedTerms)}
-        </div>
-      </div>
-    `).join("")}
-  `;
 }
-function renderSearch() {
-  return `
-    <div class="card">
-      <div class="section-header">
-        <h1 class="section-title">통합 Fuzzy 검색 (성경 66권 · 찬송가 · 예배순서지)</h1>
-        <span class="badge badge-accent">초성 · 오타 · 장절 지원</span>
-      </div>
-      <div style="display:flex;gap:8px;margin-bottom:10px;">
-        <input
-          class="input"
-          id="fuzzy-search-input"
-          value="${esc(state.searchQuery)}"
-          placeholder="정확히 일치하지 않아도 검색됩니다 (예: 요 3:16, 요한복응, ㅇㅎㅂㅇ, 하나님 세상 사량)"
-          autocomplete="off"
-        />
-        <button class="btn" id="btn-clear-search" style="${state.searchQuery ? "" : "display:none;"}">지우기</button>
-      </div>
-      <div class="chip-row" style="margin-bottom:8px;">
-        ${[
-    ["all", "전체"],
-    ["bible", "성경 (66권)"],
-    ["hymn", "찬송가 (645곡)"],
-    ["worship", "예배순서지"]
-  ].map(([id, label]) => `<button class="chip ${state.searchCategory === id ? "active" : ""}" data-search-cat="${id}">${label}</button>`).join("")}
-      </div>
-      <div class="chip-row">
-        <span class="soft" style="font-size:12px;align-self:center;">추천 테스트:</span>
-        ${["요 3:16", "요한복응", "ㅇㅎㅂㅇ", "여화와 목자", "하나님 세상 사량", "ㅊㄷㅇㅂ", "sheperd"].map((q) => `<button class="chip sample-query-chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}
-      </div>
-    </div>
 
-    <div id="fuzzy-search-results">${renderSearchResultsHtml()}</div>
-  `;
+// public/js/ui/modals.js
+function closeModal() {
+  const container = document.getElementById("modal-container");
+  if (container)
+    container.innerHTML = "";
 }
-function renderBookmarks() {
-  if (!cloud.user) {
-    return `
-      <div class="card" style="text-align:center;padding:38px 20px;">
-        <div style="font-size:34px;margin-bottom:10px;">\uD83D\uDD16</div>
-        <h1 style="font-size:18px;font-weight:700;margin-bottom:6px;">성경 · 말씀 북마크 동기화</h1>
-        <p class="muted" style="font-size:13.5px;max-width:420px;margin:0 auto 16px;">
-          Google 로그인 후 관리자 승인을 받으면 성경 북마크, 형광펜, 묵상 메모, 교회 공용·개인 예배순서지를 모든 기기에서 동기화할 수 있습니다.
-        </p>
-        <button class="btn btn-primary" id="btn-bm-signin">Sign in with Google</button>
-      </div>
-    `;
-  }
-  if (!cloud.isApprovedOrAdmin()) {
-    const profile = cloud.userProfile || {};
-    const role = cloud.getRole();
-    return `
-      <div class="card" style="padding:24px 20px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-          <h1 style="font-size:18px;font-weight:700;">${role === "rejected" ? "⛔ 사용 승인이 제한된 계정입니다" : "⏳ 관리자 승인 대기 중"}</h1>
-          ${renderRoleBadge(role)}
-        </div>
-        <p class="muted" style="font-size:13.5px;margin-bottom:16px;">
-          북마크·형광펜·예배순서지 저장 및 교회 공용 예배순서지 열람은 <strong>관리자</strong> 또는 <strong>승인된 사용자</strong>만 이용할 수 있습니다. 아래 정보를 입력해 두시면 관리자가 빠르게 확인 후 승인해 드립니다.
-        </p>
-        <form id="inline-approval-form" style="display:flex;flex-direction:column;gap:10px;">
-          <div class="meta-grid">
-            <div>
-              <label class="soft" style="font-size:11.5px;">이름 / 표시명</label>
-              <input class="input" id="appr-name" maxlength="80" value="${esc(profile.displayName || cloud.user.displayName || "")}" required />
-            </div>
-            <div>
-              <label class="soft" style="font-size:11.5px;">소속 교회 (예: 분당우리교회)</label>
-              <input class="input" id="appr-church" maxlength="100" value="${esc(profile.churchName || "")}" placeholder="소속 교회명을 입력해 주세요" />
-            </div>
-          </div>
-          <div>
-            <label class="soft" style="font-size:11.5px;">승인 요청 메모 (직분 / 구역 / 안내사항)</label>
-            <textarea class="textarea" id="appr-note" maxlength="300" placeholder="관리자가 확인할 수 있도록 간단한 소개를 남겨 주세요.">${esc(profile.requestNote || "")}</textarea>
-          </div>
-          <div style="display:flex;justify-content:flex-end;">
-            <button class="btn btn-primary" type="submit">승인 요청 정보 저장</button>
-          </div>
-        </form>
-      </div>
-    `;
-  }
-  const all = cloud.listBookmarks();
-  const tags = cloud.allTags();
-  return `
-    <div class="card">
-      <div class="section-header">
-        <h1 class="section-title">성경 · 말씀 북마크 (${all.length})</h1>
-        <div style="display:flex;gap:6px;">
-          <button class="btn btn-sm" id="btn-bm-export">⬇ 백업</button>
-          <label class="btn btn-sm" style="cursor:pointer;">
-            ⬆ 복원
-            <input type="file" id="input-bm-import" accept=".json" style="display:none;" />
-          </label>
-        </div>
-      </div>
-      <input
-        class="input"
-        id="bm-search-input"
-        value="${esc(state.bookmarkQuery)}"
-        placeholder="북마크 내 Fuzzy 검색 (제목, 본문, 메모, 태그)..."
-        style="margin-bottom:10px;"
-        autocomplete="off"
-      />
-      <div class="chip-row">
-        <button class="chip ${state.bookmarkTag === "ALL" ? "active" : ""}" data-bm-tag="ALL">전체 (${all.length})</button>
-        ${tags.map((t) => {
-    const cnt = all.filter((b2) => (b2.tags || []).includes(t)).length;
-    return `<button class="chip ${state.bookmarkTag === t ? "active" : ""}" data-bm-tag="${esc(t)}">#${esc(t)} (${cnt})</button>`;
-  }).join("")}
-      </div>
-    </div>
-
-    <div id="bm-search-results">${renderBookmarkResultsHtml()}</div>
-  `;
-}
-function renderBookmarkResultsHtml() {
-  const all = cloud.listBookmarks();
-  let filtered = all.filter((b2) => state.bookmarkTag === "ALL" || (b2.tags || []).includes(state.bookmarkTag));
-  if (state.bookmarkQuery.trim()) {
-    const searchable = filtered.map((b2) => ({
-      id: b2.id,
-      type: "bookmark",
-      title: b2.title,
-      subtitle: (b2.tags || []).join(" "),
-      body: `${b2.content || ""} ${b2.note || ""}`,
-      tags: b2.tags || [],
-      raw: b2
-    }));
-    filtered = fuzzySearchItems(searchable, state.bookmarkQuery, { limit: 100 }).map((r) => r.item.raw);
-  }
-  if (filtered.length === 0) {
-    return `
-      <div class="card" style="text-align:center;padding:34px 20px;">
-        <div style="font-size:30px;margin-bottom:8px;">\uD83D\uDD16</div>
-        <div style="font-weight:700;margin-bottom:4px;">저장된 북마크가 없습니다</div>
-        <div class="soft" style="font-size:13px;">성경 구절, 오늘의 말씀, 찬송가, 예배순서지를 북마크하고 묵상 메모를 남겨보세요.</div>
-      </div>
-    `;
-  }
-  return filtered.map((b2) => {
-    const nav = resolveBookmarkNavigation(b2);
-    return `
-        <div class="card ${nav ? "bookmark-card-clickable" : ""}" ${nav ? `data-bm-open="${esc(b2.refKey)}" role="button" tabindex="0" title="${esc(nav.label)} 바로 이동"` : ""} style="border-left:4px solid ${HIGHLIGHT_COLORS.find((c) => c.id === b2.color)?.hex || "var(--accent)"};">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;">
-              ${nav ? `<span class="badge">${nav.label}</span>` : ""}
-              <strong style="font-size:15px;">${esc(b2.title)}</strong>
-            </div>
-            <div style="display:flex;gap:4px;flex-shrink:0;">
-              ${nav ? `<button class="btn btn-sm btn-primary" data-bm-goto="${esc(b2.refKey)}">이동 →</button>` : ""}
-              <button class="btn btn-sm" data-bm-edit="${esc(b2.refKey)}">메모</button>
-              <button class="btn btn-sm" style="color:var(--danger);" data-bm-del="${esc(b2.refKey)}">삭제</button>
-            </div>
-          </div>
-          <p class="scripture-font" style="font-size:15.5px;margin-bottom:8px;">${esc(b2.content)}</p>
-          ${b2.note ? `<div style="padding:8px 10px;border-radius:8px;background:var(--surface-subtle);font-size:13px;color:var(--ink-muted);margin-bottom:8px;">\uD83D\uDCDD ${esc(b2.note)}</div>` : ""}
-          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;">
-            <div style="display:flex;gap:5px;flex-wrap:wrap;">
-              ${(b2.tags || []).map((t) => `<span class="badge badge-accent">#${esc(t)}</span>`).join("")}
-            </div>
-            <span class="soft" style="font-size:11px;">${nav ? "클릭하여 바로 이동 · " : ""}${new Date(b2.createdAt).toLocaleDateString("ko-KR")}</span>
-          </div>
-        </div>
-      `;
-  }).join("");
-}
-function interpolateMeta(text, meta = {}) {
-  return String(text || "").replace(/\{\{honoree\}\}/g, meta.honoree || "고인/가정").replace(/\{\{occasion\}\}/g, meta.occasion || "예배").replace(/\{\{leader\}\}/g, meta.leader || "인도자").replace(/\{\{prayerPerson\}\}/g, meta.prayerPerson || "기도자");
-}
-function getEffectiveMeta(order) {
-  return { ...order.meta || {}, ...state.draftMetaOverrides[order.id] || {} };
-}
-function renderWorship() {
-  const allOrders = getAllWorshipOrders();
-  const categories = ["ALL", "추도예배", "명절예배", "주일예배", "감사예배", "특별예배", "가정예배"];
-  const filteredOrders = allOrders.filter((o) => state.worshipCategory === "ALL" || o.category === state.worshipCategory);
-  const activeOrder = allOrders.find((o) => o.id === state.activeOrderId) || filteredOrders[0] || allOrders[0];
-  const activeMeta = activeOrder ? getEffectiveMeta(activeOrder) : {};
-  const isBm = activeOrder && cloud.isBookmarked(`worship:${activeOrder.id}`);
-  const isOwnedPersonal = Boolean(activeOrder && !activeOrder.isShared && cloud.user && activeOrder.ownerId === cloud.user.uid);
-  const isShared = Boolean(activeOrder && activeOrder.isShared);
-  const liveImporterHtml = state.showLiveImporter ? `
-    <div class="card no-print" style="background:var(--surface-subtle);">
-      <div class="section-header">
-        <span class="section-title">\uD83C\uDF10 온라인 실시간 예배순서지 가져오기</span>
-        <button class="btn btn-sm" id="btn-close-importer">닫기 ✕</button>
-      </div>
-
-      <div style="padding:10px 12px;border-radius:10px;background:var(--success-bg);color:var(--success);font-size:12.5px;font-weight:600;margin-bottom:12px;">
-        \uD83D\uDEE1️ 필수 교단 검증 적용 중: <strong>대한예수교장로회(합동)</strong> 총회 및 소속 교회에서 발행한 예배순서지만 검증 통과 후 가져올 수 있습니다. (타 교단 및 교단 미확인 순서지는 자동 차단)
-      </div>
-
-      ${state.liveVerificationError ? `<div role="alert" style="padding:10px 12px;border-radius:10px;border:1px solid var(--danger);background:var(--surface);color:var(--danger);font-size:12.5px;font-weight:600;margin-bottom:12px;">
-              ⛔ 교단 검증 실패: ${esc(state.liveVerificationError)}
-            </div>` : ""}
-
-      <div style="margin-bottom:14px;">
-        <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">1) 실시간 온라인 예배순서지 검색 (대한예수교장로회 합동 전용)</label>
-        <form id="live-search-form" style="display:flex;gap:8px;">
-          <input class="input" id="live-search-input" value="${esc(state.liveSearchQuery)}" placeholder="예: 추도예배 순서지, 분당우리교회 추도예배, 사랑의교회 가정예배" />
-          <button class="btn btn-primary" type="submit" ${state.liveFetching ? "disabled" : ""}>
-            ${state.liveFetching ? "수집 중..." : "실시간 검색"}
-          </button>
-        </form>
-        <div class="chip-row" style="margin-top:6px;">
-          ${["추도예배 순서지", "명절 가정예배 순서지", "분당우리교회 추도예배", "사랑의교회 가정예배"].map((q) => `<button class="chip live-kw-chip" data-kw="${esc(q)}">${esc(q)}</button>`).join("")}
-        </div>
-        ${state.liveSearchStatus ? `<div class="soft" style="font-size:12px;margin-top:6px;">${esc(state.liveSearchStatus)}</div>` : ""}
-        ${state.liveSearchResults.length > 0 ? `
-          <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;">
-            ${state.liveSearchResults.map((item, idx) => `
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:9px;background:var(--surface);border:1px solid var(--border);">
-                <div style="min-width:0;">
-                  <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(item.title)}</div>
-                  <div class="soft" style="font-size:11px;">✅ ${esc(item.denomination || "대한예수교장로회(합동)")} · ${esc(item.source)}</div>
-                </div>
-                <button class="btn btn-sm btn-primary" data-fetch-result="${idx}">검증 후 가져오기</button>
-              </div>
-            `).join("")}
-          </div>
-        ` : ""}
-      </div>
-
-      <div style="margin-bottom:14px;padding-top:12px;border-top:1px solid var(--border);">
-        <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">2) 합동 소속 교회 홈페이지/JSON URL 직접 수집 (자동 교단 검증)</label>
-        <form id="live-url-form" style="display:flex;gap:8px;">
-          <input class="input" id="live-url-input" placeholder="https://www.woorichurch.org/... 또는 대한예수교장로회(합동) 표기 페이지 URL" />
-          <button class="btn btn-primary" type="submit" ${state.liveFetching ? "disabled" : ""}>검증·수집</button>
-        </form>
-      </div>
-
-      <div style="padding-top:12px;border-top:1px solid var(--border);">
-        <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">3) 예배순서지 텍스트 붙여넣기 → 교단 검증 및 자동 구조화</label>
-        <textarea class="textarea" id="paste-order-text" placeholder="예:&#10;[대한예수교장로회(합동) 분당우리교회] 어머니 3주기 추도예배 순서지&#10;1. 묵도: 다같이&#10;2. 사도신경&#10;3. 찬송 491장 저 높은 곳을 향하여&#10;4. 대표기도: 장남&#10;5. 성경봉독: 시편 23편 1-6절&#10;6. 말씀 및 회고&#10;7. 주기도문"></textarea>
-        <div style="margin-top:8px;display:flex;justify-content:flex-end;">
-          <button class="btn btn-primary" id="btn-parse-pasted">✨ 교단 검증 후 파싱·저장</button>
-        </div>
-      </div>
-    </div>
-  ` : "";
-  return `
-    <div class="card no-print">
-      <div class="section-header">
-        <div>
-          <h1 class="section-title">예배순서지 (추도 · 명절 · 가정예배)</h1>
-          <div class="soft" style="font-size:12px;">대한예수교장로회(합동) 검증 실시간 수집 · 교회 공용 배포 · 본문 성경·찬송 연동</div>
-        </div>
-        <button class="btn btn-primary btn-sm" id="btn-open-importer">\uD83C\uDF10 온라인 실시간 가져오기</button>
-      </div>
-      <div class="chip-row" style="margin-bottom:10px;">
-        ${categories.map((cat) => `<button class="chip ${state.worshipCategory === cat ? "active" : ""}" data-w-cat="${cat}">${cat === "ALL" ? "전체" : cat}</button>`).join("")}
-      </div>
-      <div class="chip-row">
-        ${filteredOrders.map((o) => `
-          <button class="chip ${activeOrder && o.id === activeOrder.id ? "active" : ""}" data-order-id="${esc(o.id)}">
-            ${o.isShared ? "\uD83C\uDFDB️ " : o.ownerId ? "☁️ " : ""}${o.isLiveFetched ? "\uD83C\uDF10 " : ""}${esc(o.title)}
-          </button>
-        `).join("")}
-      </div>
-    </div>
-
-    ${liveImporterHtml}
-
-    ${activeOrder ? `
-      <div class="card no-print" style="padding:14px 16px;">
-        <div class="section-header" style="margin-bottom:8px;">
-          <span style="font-size:12.5px;font-weight:700;color:var(--primary);">✏️ 예배 정보 맞춤 설정</span>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn btn-sm btn-primary" id="btn-save-order-cloud">\uD83D\uDCBE 내 계정에 저장</button>
-            ${cloud.isAdmin() ? '<button class="btn btn-sm btn-accent" id="btn-publish-shared-order">\uD83D\uDCE2 공용 순서지 배포</button>' : ""}
-          </div>
-        </div>
-        <div class="meta-grid">
-          <div>
-            <label class="soft" style="font-size:11px;">고인 / 대상</label>
-            <input class="input" data-meta-field="honoree" value="${esc(activeMeta.honoree || "")}" maxlength="120" />
-          </div>
-          <div>
-            <label class="soft" style="font-size:11px;">예배 명칭</label>
-            <input class="input" data-meta-field="occasion" value="${esc(activeMeta.occasion || "")}" maxlength="120" />
-          </div>
-          <div>
-            <label class="soft" style="font-size:11px;">인도자</label>
-            <input class="input" data-meta-field="leader" value="${esc(activeMeta.leader || "")}" maxlength="120" />
-          </div>
-          <div>
-            <label class="soft" style="font-size:11px;">대표기도자</label>
-            <input class="input" data-meta-field="prayerPerson" value="${esc(activeMeta.prayerPerson || "")}" maxlength="120" />
-          </div>
-        </div>
-      </div>
-
-      <article class="card">
-        <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--border);">
-          <div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-              <span class="badge badge-accent">${esc(activeOrder.category)}</span>
-              <span class="badge badge-success">✅ ${esc(activeOrder.denomination || "대한예수교장로회(합동)")} 검증됨</span>
-              ${isShared ? '<span class="badge badge-accent">\uD83C\uDFDB️ 교회 공용 순서지</span>' : ""}
-              ${activeOrder.isLiveFetched ? '<span class="badge">\uD83C\uDF10 온라인 실시간 수집</span>' : '<span class="badge">표준 예식</span>'}
-              ${isOwnedPersonal ? '<span class="badge">☁️ 내 저장 순서지</span>' : ""}
-            </div>
-            <h2 style="font-size:20px;font-weight:700;">${esc(activeOrder.title)}</h2>
-            <div class="muted" style="font-size:13px;margin-top:3px;">${esc(activeOrder.subtitle || "")}</div>
-            <div class="soft" style="font-size:11.5px;margin-top:4px;">
-              출처: ${esc(activeOrder.sourceName)}${activeOrder.verificationEvidence ? ` · ${esc(activeOrder.verificationEvidence)}` : ""} · 동기화: ${new Date(activeOrder.syncedAt).toLocaleString("ko-KR")}
-            </div>
-          </div>
-          <div class="no-print" style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn btn-sm" id="btn-order-bm">${isBm ? "\uD83D\uDD16 저장됨" : "\uD83D\uDD16 북마크"}</button>
-            <button class="btn btn-sm" id="btn-order-copy">\uD83D\uDCCB 순서지 복사</button>
-            <button class="btn btn-sm" id="btn-order-print">\uD83D\uDDA8 인쇄</button>
-            ${isOwnedPersonal ? '<button class="btn btn-sm" style="color:var(--danger);" id="btn-order-delete">삭제</button>' : ""}
-            ${isShared && cloud.isAdmin() ? '<button class="btn btn-sm" style="color:var(--danger);" id="btn-shared-order-delete">공용 삭제</button>' : ""}
-          </div>
-        </div>
-
-        <div>
-          ${(activeOrder.steps || []).map((s) => `
-            <div class="liturgy-step">
-              <div class="liturgy-num">${s.order}</div>
-              <div>
-                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;">
-                  <div>
-                    <span class="badge" style="margin-right:6px;">${esc(s.type)}</span>
-                    <strong style="font-size:15px;">${esc(interpolateMeta(s.title, activeMeta))}</strong>
-                  </div>
-                  <span class="soft" style="font-size:12px;">담당: ${esc(interpolateMeta(s.leader, activeMeta))}</span>
-                </div>
-                <div class="liturgy-content scripture-font" style="font-size:15px;">${esc(interpolateMeta(s.content, activeMeta))}</div>
-                <div class="no-print" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
-                  ${s.bibleRef && state.chapters[s.bibleRef.chapterKey] ? `<button class="btn btn-sm btn-accent" data-jump-bible="${esc(s.bibleRef.chapterKey)}">\uD83D\uDCD6 ${esc(s.bibleRef.label)} 바로 읽기 →</button>` : ""}
-                  ${s.hymnNumber && HYMNS.some((h) => h.number === s.hymnNumber) ? `<button class="btn btn-sm btn-accent" data-jump-hymn="${s.hymnNumber}">\uD83C\uDFB5 찬송가 ${s.hymnNumber}장 가사·반주 →</button>` : ""}
-                </div>
-              </div>
-            </div>
-          `).join("")}
-        </div>
-      </article>
-    ` : ""}
-  `;
-}
-function renderHymnCatalogListHtml() {
-  const query2 = state.hymnSearchQuery.trim();
-  const allEntries = getAllHymnEntries();
-  let list = [];
-  let summaryLabel = "";
-  if (query2) {
-    const hits = searchHymnCatalog(query2, { limit: 80 });
-    list = hits.map((r) => r.entry).filter((e2) => {
-      if (state.hymnFilterMode === "builtin")
-        return e2.hasBuiltInScore;
-      if (state.hymnFilterMode === "linked")
-        return Boolean(cloud.getHymnLink(e2.number));
-      return true;
-    });
-    summaryLabel = `"${query2}" 검색 결과 ${list.length}곡`;
-  } else if (state.hymnFilterMode === "builtin") {
-    list = allEntries.filter((e2) => e2.hasBuiltInScore);
-    summaryLabel = `악보·피아노 내장 찬송가 ${list.length}곡 (Public Domain)`;
-  } else if (state.hymnFilterMode === "linked") {
-    list = allEntries.filter((e2) => Boolean(cloud.getHymnLink(e2.number)));
-    summaryLabel = `관리자 공식 영상 연결 ${list.length}곡`;
-  } else {
-    const range = HYMN_RANGES[state.hymnRangeIdx] || HYMN_RANGES[0];
-    list = allEntries.filter((e2) => e2.number >= range.min && e2.number <= range.max);
-    summaryLabel = `새찬송가 ${range.label}장 (${list.length}곡)`;
-  }
-  if (list.length === 0) {
-    return `
-      <div class="soft" style="font-size:13px;padding:14px 6px;text-align:center;">
-        ${state.hymnFilterMode === "linked" && !query2 ? "아직 관리자가 연결한 공식 YouTube 영상이 없습니다. 전체 645곡에서 찬송가를 선택해 YouTube 검색 링크로 바로 감상할 수 있습니다." : "일치하는 찬송가가 없습니다. 장수(예: 305, 통일405)나 제목·초성으로 다시 검색해 보세요."}
-      </div>
-    `;
-  }
-  return `
-    <div class="soft" style="font-size:12px;margin:2px 0 8px 2px;">${esc(summaryLabel)}</div>
-    <div class="hymn-list-scroll">
-      <div class="hymn-catalog-grid">
-        ${list.map((e2) => {
-    const isActive = !state.customAbcHymn && e2.number === state.activeHymnNumber;
-    const hasLink = Boolean(cloud.getHymnLink(e2.number));
-    const icons = `${e2.hasBuiltInScore ? "\uD83C\uDFB9" : ""}${hasLink ? "▶" : ""}`;
-    return `
-              <button class="hymn-item-btn ${isActive ? "active" : ""}" data-hymn-num="${e2.number}" title="새찬송가 ${e2.number}장 ${esc(e2.title)}">
-                <div style="min-width:0;flex:1;">
-                  <div class="hymn-item-title">${e2.number}장 ${esc(e2.title)}</div>
-                  <div class="hymn-item-meta">${e2.oldNumber ? `통일 ${e2.oldNumber}장 · ` : ""}${esc(e2.category)}</div>
-                </div>
-                ${icons ? `<span style="font-size:12px;flex-shrink:0;" title="${e2.hasBuiltInScore ? "4성부 악보·피아노 내장" : ""}${hasLink ? " 공식 영상 연결됨" : ""}">${icons}</span>` : ""}
-              </button>
-            `;
-  }).join("")}
-      </div>
-    </div>
-  `;
-}
-function renderHymns() {
-  const indexStatus = getHymnIndexStatus();
-  const entry = getHymnEntry(state.activeHymnNumber) || getHymnEntry(HYMNS[0].number);
-  const builtInHymn = entry.builtIn || null;
-  const scoreData = state.customAbcHymn ? { tune: "사용자 불러온 ABC 악보 (OpenHymnal 호환)", abc: state.customAbcHymn.abc, meter: "" } : getHymnScore(entry.number);
-  const hasBuiltInOrCustomScore = Boolean(scoreData?.abc);
-  const activePlayId = state.customAbcHymn ? "custom-abc" : entry.number;
-  const isPlaying = state.playingHymnNumber === activePlayId;
-  const isBm = !state.customAbcHymn && cloud.isBookmarked(`hymn:${entry.number}`);
-  const linkedVideo = !state.customAbcHymn ? cloud.getHymnLink(entry.number) : null;
-  const embedUrl = linkedVideo ? buildYoutubeEmbedUrl(linkedVideo.youtubeId) : null;
-  const watchUrl = linkedVideo ? buildYoutubeWatchUrl(linkedVideo.youtubeId) : null;
-  const linkedCount = cloud.getHymnLinkCount();
-  const displayTitle = state.customAbcHymn ? state.customAbcHymn.title : `새찬송가 ${entry.number}장. ${entry.title}`;
-  const tempoPct = Math.round(state.hymnTempoScale * 100);
-  const transposeLabel = state.hymnTranspose === 0 ? "원키" : state.hymnTranspose > 0 ? `+${state.hymnTranspose} 반음` : `${state.hymnTranspose} 반음`;
-  const ytSheetUrl = buildYoutubeSearchUrl(entry, "sheet_piano");
-  const ytMrUrl = buildYoutubeSearchUrl(entry, "piano_mr");
-  const ytWorshipUrl = buildYoutubeSearchUrl(entry, "lyrics_worship");
-  return `
-      <div class="card no-print">
-        <div class="section-header">
-          <div>
-            <h1 class="section-title">\uD83C\uDFB5 21세기 새찬송가 (${indexStatus.count}곡)</h1>
-            <div class="soft" style="font-size:12px;">
-              1~645장 전체 색인 · YouTube 악보/반주 연동 · 퍼블릭 도메인 ${HYMNS.length}곡 4성부 악보/피아노 내장
-            </div>
-          </div>
-          <button class="btn btn-sm btn-accent" id="btn-toggle-abc-importer">\uD83C\uDFBC 무료 ABC 악보 불러오기</button>
-        </div>
-
-        <div style="display:flex;gap:8px;margin-bottom:10px;">
-          <input
-            class="input"
-            id="hymn-search-input"
-            value="${esc(state.hymnSearchQuery)}"
-            placeholder="장수(305), 통일찬송가(통일405), 제목·초성·오타 검색 (예: 나같은, ㄴㄱㅇ, 은혜)"
-            autocomplete="off"
-          />
-          <button class="btn" id="btn-clear-hymn-search" style="${state.hymnSearchQuery ? "" : "display:none;"}">지우기</button>
-        </div>
-
-        <div class="chip-row" style="margin-bottom:8px;">
-          <button class="chip ${state.hymnFilterMode === "all" ? "active" : ""}" data-hymn-filter="all">전체 (${indexStatus.count})</button>
-          <button class="chip ${state.hymnFilterMode === "builtin" ? "active" : ""}" data-hymn-filter="builtin">\uD83C\uDFB9 악보·피아노 내장 (${HYMNS.length})</button>
-          <button class="chip ${state.hymnFilterMode === "linked" ? "active" : ""}" data-hymn-filter="linked">▶ 공식 영상 연결 (${linkedCount})</button>
-        </div>
-
-        ${state.hymnFilterMode === "all" && !state.hymnSearchQuery.trim() ? `
-          <div class="chip-row" style="margin-bottom:8px;">
-            ${HYMN_RANGES.map((r, idx) => `<button class="chip ${state.hymnRangeIdx === idx ? "active" : ""}" data-hymn-range="${idx}">${r.label}장</button>`).join("")}
-          </div>
-        ` : ""}
-
-        <div id="hymn-list-results">${renderHymnCatalogListHtml()}</div>
-      </div>
-
-      ${state.showAbcImporter ? `
-        <div class="card no-print" style="background:var(--surface-subtle);">
-          <div class="section-header">
-            <span class="section-title">\uD83C\uDFBC OpenHymnal 등 무료 공개 ABC 악보 불러오기</span>
-            <button class="btn btn-sm" id="btn-close-abc-importer">닫기 ✕</button>
-          </div>
-          <p class="muted" style="font-size:12.5px;margin-bottom:8px;">
-            <a href="https://openhymnal.org/" target="_blank" rel="noopener noreferrer" style="color:var(--primary);font-weight:600;">The Open Hymnal Project</a> 등의 퍼블릭 도메인 <code>.abc</code> 악보 파일을 열거나 텍스트를 붙여넣으면 즉시 대보표 악보로 표시하고 피아노 반주로 재생합니다.
-          </p>
-          <div style="margin-bottom:8px;">
-            <label class="btn btn-sm" style="cursor:pointer;">
-              \uD83D\uDCC2 .abc 파일 선택
-              <input type="file" id="input-abc-file" accept=".abc,.txt" style="display:none;" />
-            </label>
-          </div>
-          <textarea class="textarea" id="textarea-abc-input" placeholder="X:1&#10;T:Amazing Grace&#10;M:3/4&#10;L:1/4&#10;K:G&#10;D | G2 B/G/ | B2 A | G2 E | D2 D |"></textarea>
-          <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px;">
-            ${state.customAbcHymn ? '<button class="btn btn-sm" id="btn-reset-abc">기본 찬송가로 돌아가기</button>' : ""}
-            <button class="btn btn-sm btn-primary" id="btn-apply-abc">악보 표시 및 피아노 준비</button>
-          </div>
-        </div>
-      ` : ""}
-
-      <article class="card">
-        <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border);">
-          <div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
-              ${state.customAbcHymn ? '<span class="badge badge-success">\uD83C\uDFBC 불러온 ABC 악보</span>' : `
-                    <span class="badge badge-accent">${esc(entry.category)}${builtInHymn?.key ? ` · ${esc(builtInHymn.key)}` : ""}</span>
-                    ${entry.oldNumber ? `<span class="badge">통일 ${entry.oldNumber}장</span>` : ""}
-                    ${hasBuiltInOrCustomScore ? '<span class="badge badge-success">\uD83C\uDFB9 4성부 악보·피아노 내장</span>' : ""}
-                    ${embedUrl ? '<span class="badge badge-accent">▶ 공식 영상 연결됨</span>' : ""}
-                  `}
-            </div>
-            <h2 style="font-size:20px;font-weight:700;">${esc(displayTitle)}</h2>
-            ${scoreData?.tune || builtInHymn?.enTitle ? `<div class="soft" style="font-size:12px;margin-top:2px;">${esc(scoreData?.tune || builtInHymn?.enTitle || "")}</div>` : ""}
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            ${hasBuiltInOrCustomScore ? `<button class="btn ${isPlaying ? "btn-accent" : "btn-primary"}" id="btn-play-hymn">
-                    ${isPlaying ? "⏹ 피아노 정지" : "\uD83C\uDFB9 피아노 반주 재생"}
-                  </button>` : ""}
-            ${!state.customAbcHymn ? `<button class="btn" id="btn-hymn-bm">${isBm ? "\uD83D\uDD16 저장됨" : "\uD83D\uDD16 북마크"}</button>` : ""}
-            ${hasBuiltInOrCustomScore ? `<button class="btn btn-sm" id="btn-print-sheet">\uD83D\uDDA8 악보 인쇄</button>` : ""}
-          </div>
-        </div>
-
-        ${!state.customAbcHymn ? `
-          <!-- External YouTube Search Redirects & Official Korean Hymnal Society Link -->
-          <div class="hymn-redirect-box no-print">
-            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;">
-              <strong style="font-size:13.5px;">\uD83D\uDCFA YouTube 악보 · 가사 · 피아노 반주 바로가기</strong>
-              <span class="badge">1~645장 전체 지원</span>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:7px;">
-              <a class="btn btn-sm btn-primary" href="${esc(ytSheetUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
-                ▶ YouTube 악보·피아노 검색 ↗
-              </a>
-              <a class="btn btn-sm" href="${esc(ytMrUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
-                \uD83C\uDFB9 YouTube 피아노 반주(MR) ↗
-              </a>
-              <a class="btn btn-sm" href="${esc(ytWorshipUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
-                \uD83C\uDFB6 찬양·가사 영상 검색 ↗
-              </a>
-              <a class="btn btn-sm" href="${esc(OFFICIAL_HYMN_KOREA_URL)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
-                \uD83C\uDFDB️ 한국찬송가공회 공식 듣기 ↗
-              </a>
-            </div>
-            <div class="soft" style="font-size:11.5px;margin-top:8px;line-height:1.5;">
-              (재)한국찬송가공회 저작권 보호를 위해 새찬송가 가사·악보를 무단 복제하지 않고 공식 페이지 및 YouTube 검색으로 안전하게 연결합니다.
-            </div>
-          </div>
-
-          ${embedUrl ? `
-            <!-- Admin-curated Official YouTube Privacy-Enhanced Embed -->
-            <div class="no-print" style="margin:12px 0;">
-              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;">
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <strong style="font-size:14px;">▶ 공식 승인 YouTube 영상</strong>
-                  <span class="badge badge-success">${esc(linkedVideo.channelName)}</span>
-                </div>
-                ${watchUrl ? `<a class="btn btn-sm" href="${esc(watchUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">YouTube에서 크게 보기 ↗</a>` : ""}
-              </div>
-              ${linkedVideo.videoTitle ? `<div class="muted" style="font-size:12.5px;margin-top:4px;">${esc(linkedVideo.videoTitle)}</div>` : ""}
-              <div class="yt-embed-wrap">
-                <iframe
-                  src="${esc(embedUrl)}"
-                  title="${esc(linkedVideo.videoTitle || displayTitle)}"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  referrerpolicy="strict-origin-when-cross-origin"
-                  allowfullscreen
-                ></iframe>
-              </div>
-              <div class="soft" style="font-size:11.5px;margin-top:6px;">
-                \uD83D\uDEE1️ 저작권 확인 메모: ${esc(linkedVideo.licenseNote)}
-              </div>
-            </div>
-          ` : ""}
-
-          ${cloud.isAdmin() ? `
-            <!-- Admin-Only Official YouTube Link Manager -->
-            <div class="no-print" style="margin:12px 0;padding:11px 13px;border-radius:10px;border:1px dashed var(--border);background:var(--bg);">
-              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-                <span style="font-size:12.5px;font-weight:700;">\uD83D\uDEE1️ 관리자 전용: 이 찬송가(${entry.number}장)에 공식 승인 YouTube 영상 연결</span>
-                <button class="btn btn-sm" id="btn-toggle-hymn-link-form">
-                  ${state.showHymnLinkForm ? "닫기 ✕" : linkedVideo ? "공식 영상 수정/삭제" : "+ 공식 영상 연결"}
-                </button>
-              </div>
-              ${state.showHymnLinkForm ? `
-                <form id="hymn-link-form" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
-                  <div class="soft" style="font-size:11.5px;line-height:1.5;">
-                    공식 채널(교회 자체 제작, 한국찬송가공회 허락 채널, 퍼블릭 도메인 연주 등) 영상만 등록해 주세요. 등록 시 승인된 모든 사용자에게 앱 내 플레이어로 공유됩니다.
-                  </div>
-                  <div>
-                    <label class="soft" style="font-size:11.5px;">YouTube URL 또는 11자리 영상 ID *</label>
-                    <input class="input" id="input-hymn-yt-url" value="${esc(linkedVideo ? `https://www.youtube.com/watch?v=${linkedVideo.youtubeId}` : "")}" placeholder="예: https://www.youtube.com/watch?v=dQw4w9WgXcQ 또는 youtu.be/..." required />
-                  </div>
-                  <div class="meta-grid">
-                    <div>
-                      <label class="soft" style="font-size:11.5px;">공식 채널 / 출처명 *</label>
-                      <input class="input" id="input-hymn-yt-channel" maxlength="100" value="${esc(linkedVideo?.channelName || "")}" placeholder="예: 대한예수교장로회 OO교회 찬양대" required />
-                    </div>
-                    <div>
-                      <label class="soft" style="font-size:11.5px;">영상 제목 (선택)</label>
-                      <input class="input" id="input-hymn-yt-title" maxlength="160" value="${esc(linkedVideo?.videoTitle || "")}" placeholder="예: 새찬송가 ${entry.number}장 4성부 피아노 반주" />
-                    </div>
-                  </div>
-                  <div>
-                    <label class="soft" style="font-size:11.5px;">저작권·공식 채널 확인 메모 *</label>
-                    <input class="input" id="input-hymn-yt-license" maxlength="240" value="${esc(linkedVideo?.licenseNote || "")}" placeholder="예: 본 교회 자체 연주/녹음 영상 또는 저작권 허락 공식 채널 확인" required />
-                  </div>
-                  <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:2px;">
-                    ${linkedVideo ? '<button class="btn btn-sm" type="button" id="btn-delete-hymn-link" style="color:var(--danger);">연결 해제</button>' : ""}
-                    <button class="btn btn-sm btn-primary" type="submit">공식 영상 저장</button>
-                  </div>
-                </form>
-              ` : ""}
-            </div>
-          ` : ""}
-        ` : ""}
-
-        ${hasBuiltInOrCustomScore ? `
-          <!-- Piano Accompaniment Control Bar -->
-          <div class="piano-bar no-print">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <span class="soft" style="font-size:12px;font-weight:700;">따라부르기 모드:</span>
-              ${[
-    ["melodyLead", "\uD83C\uDFA4 멜로디 강조 (따라부르기)"],
-    ["melodyOnly", "\uD83C\uDFB5 주선율만 (음정 익히기)"],
-    ["chord", "\uD83C\uDFB9 4성부 반주 + 멜로디"],
-    ["arpeggio", "✨ 아르페지오 + 멜로디"]
-  ].map(([id, lbl]) => `<button class="chip ${state.hymnPianoStyle === id ? "active" : ""}" data-piano-style="${id}">${lbl}</button>`).join("")}
-            </div>
-
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;">
-              <div style="display:flex;align-items:center;gap:4px;">
-                <span class="soft" style="font-size:12px;">조옮김:</span>
-                <button class="btn btn-sm" id="btn-trans-down">-1</button>
-                <span class="badge" style="min-width:56px;justify-content:center;">${transposeLabel}</span>
-                <button class="btn btn-sm" id="btn-trans-up">+1</button>
-              </div>
-              <div style="display:flex;align-items:center;gap:4px;">
-                <span class="soft" style="font-size:12px;">템포:</span>
-                <button class="btn btn-sm" id="btn-tempo-down">느리게</button>
-                <span class="badge" style="min-width:44px;justify-content:center;">${tempoPct}%</span>
-                <button class="btn btn-sm" id="btn-tempo-up">빠르게</button>
-              </div>
-            </div>
-
-            <div style="width:100%;">
-              <div style="display:flex;justify-content:space-between;font-size:11px;" class="soft">
-                <span id="piano-status-text">${isPlaying ? state.hymnPianoStyle === "melodyOnly" ? "\uD83C\uDFB5 따라부르는 주선율(소프라노 멜로디)만 또렷하게 재생 중..." : "\uD83C\uDFA4 따라부르기 쉬운 주선율 강조 피아노 반주 재생 중..." : "사람이 따라부르기 쉽도록 주선율(소프라노 멜로디)을 또렷하게 앞세워 연주합니다"}</span>
-                <span id="piano-time-text">0:00 / 0:00</span>
-              </div>
-              <div class="piano-progress-track">
-                <div class="piano-progress-fill" id="piano-progress-fill"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- View Mode Tabs -->
-          <div class="chip-row no-print" style="margin-bottom:12px;">
-            <button class="chip ${state.hymnViewMode === "both" ? "active" : ""}" data-hymn-view="both">\uD83C\uDFBC 악보 + 가사</button>
-            <button class="chip ${state.hymnViewMode === "sheet" ? "active" : ""}" data-hymn-view="sheet">\uD83C\uDFBC 악보만 크게</button>
-            <button class="chip ${state.hymnViewMode === "lyrics" ? "active" : ""}" data-hymn-view="lyrics">\uD83D\uDCDD 가사만</button>
-          </div>
-
-          ${state.hymnViewMode !== "lyrics" ? `
-            <div style="margin-bottom:16px;">
-              <div class="hymn-sheet-paper" id="hymn-sheet-canvas" aria-label="찬송가 4성부 피아노 악보"></div>
-            </div>
-          ` : ""}
-
-          ${state.hymnViewMode !== "sheet" && !state.customAbcHymn && builtInHymn ? `
-            <div style="margin-top:8px;display:flex;flex-direction:column;gap:14px;">
-              ${builtInHymn.lyrics.map((stanza) => `<p class="scripture-font" style="white-space:pre-line;">${esc(stanza)}</p>`).join("")}
-            </div>
-          ` : ""}
-        ` : `
-          <div style="padding:16px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--border);margin-top:10px;">
-            <div style="font-weight:700;font-size:14px;margin-bottom:4px;">\uD83C\uDFBC 앱 내 4성부 악보·가사 안내</div>
-            <p class="muted" style="font-size:13px;line-height:1.65;">
-              이 곡(새찬송가 ${entry.number}장)은 저작권 보호 대상이거나 아직 내장되지 않은 곡입니다.
-              위 <strong>YouTube 악보·피아노 검색</strong> 버튼 또는 <strong>한국찬송가공회 공식 듣기</strong>로 바로 악보와 반주를 확인하시거나,
-              퍼블릭 도메인 <code>.abc</code> 파일이 있다면 상단의 <strong>\uD83C\uDFBC 무료 ABC 악보 불러오기</strong>로 직접 악보 표시와 피아노 반주를 재생할 수 있습니다.
-            </p>
-          </div>
-        `}
-      </article>
-  `;
-}
-function renderAdminUsersHtml() {
-  const users = cloud.allUsers;
-  let filtered = users.filter((u) => state.adminRoleFilter === "ALL" || u.role === state.adminRoleFilter);
-  if (state.adminSearchQuery.trim()) {
-    const searchable = filtered.map((u) => ({
-      id: u.uid,
-      type: "user",
-      title: `${u.displayName || ""} ${u.churchName || ""}`,
-      subtitle: u.email || "",
-      body: `${u.requestNote || ""} ${u.role || ""}`,
-      tags: [u.role],
-      raw: u
-    }));
-    filtered = fuzzySearchItems(searchable, state.adminSearchQuery, { limit: 100 }).map((r) => r.item.raw);
-  }
-  if (filtered.length === 0) {
-    return `
-      <div class="card" style="text-align:center;padding:30px 20px;">
-        <div style="font-weight:700;margin-bottom:4px;">표시할 사용자 계정이 없습니다.</div>
-        <div class="soft" style="font-size:13px;">새 사용자가 Google 로그인하면 자동으로 승인 대기 목록에 등록됩니다.</div>
-      </div>
-    `;
-  }
-  return filtered.map((u) => {
-    const isSelf = u.uid === cloud.user?.uid;
-    return `
-        <div class="card">
-          <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px;">
-            <div style="min-width:0;">
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-                <strong style="font-size:15.5px;">${esc(u.displayName || "이름 없음")}</strong>
-                ${renderRoleBadge(u.role)}
-                ${isSelf ? '<span class="badge">본인</span>' : ""}
-              </div>
-              <div class="muted" style="font-size:13px;">${esc(u.email)}</div>
-              ${u.churchName ? `<div style="font-size:13px;margin-top:4px;">⛪ 소속 교회: <strong>${esc(u.churchName)}</strong></div>` : ""}
-              ${u.requestNote ? `<div style="margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--surface-subtle);font-size:13px;color:var(--ink-muted);">\uD83D\uDCAC ${esc(u.requestNote)}</div>` : ""}
-              <div class="soft" style="font-size:11.5px;margin-top:6px;">
-                가입일: ${u.createdAt ? new Date(u.createdAt).toLocaleString("ko-KR") : "-"}
-                ${u.approvedAt ? ` · 처리일: ${new Date(u.approvedAt).toLocaleString("ko-KR")}` : ""}
-              </div>
-            </div>
-            ${isSelf ? "" : `
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                ${u.role !== "approved" ? `<button class="btn btn-sm btn-primary" data-set-role="approved" data-uid="${esc(u.uid)}">✅ 승인</button>` : ""}
-                ${u.role !== "pending" ? `<button class="btn btn-sm" data-set-role="pending" data-uid="${esc(u.uid)}">⏸ 대기 전환</button>` : ""}
-                ${u.role !== "rejected" ? `<button class="btn btn-sm" style="color:var(--danger);" data-set-role="rejected" data-uid="${esc(u.uid)}">⛔ 거절</button>` : ""}
-                <button class="btn btn-sm" style="color:var(--danger);" data-del-user="${esc(u.uid)}">삭제</button>
-              </div>
-            `}
-          </div>
-        </div>
-      `;
-  }).join("");
-}
-function renderAdmin() {
-  if (!cloud.isAdmin()) {
-    return `
-      <div class="card" style="text-align:center;padding:36px 20px;">
-        <div style="font-size:32px;margin-bottom:8px;">\uD83D\uDD12</div>
-        <div style="font-weight:700;margin-bottom:4px;">관리자 전용 메뉴입니다</div>
-        <div class="soft" style="font-size:13px;">관리자 계정으로 로그인해야 사용자 승인 관리 화면에 접근할 수 있습니다.</div>
-      </div>
-    `;
-  }
-  const users = cloud.allUsers;
-  const counts = {
-    all: users.length,
-    pending: users.filter((u) => u.role === "pending").length,
-    approved: users.filter((u) => u.role === "approved").length,
-    rejected: users.filter((u) => u.role === "rejected").length,
-    admin: users.filter((u) => u.role === "admin").length
-  };
-  return `
-    <div class="card">
-      <div class="section-header">
-        <div>
-          <h1 class="section-title">\uD83D\uDEE1️ 권한 관리 (관리자 / 승인된 사용자)</h1>
-          <div class="soft" style="font-size:12px;">신규 가입자의 사용 승인을 검토하고 권한을 부여하거나 회수합니다.</div>
-        </div>
-        <span class="badge badge-accent">관리자 전용</span>
-      </div>
-
-      <div class="quick-grid" style="margin-bottom:14px;">
-        <div class="quick-tile" style="cursor:default;">
-          <div class="soft" style="font-size:12px;">전체 계정</div>
-          <div style="font-size:20px;font-weight:700;margin-top:2px;">${counts.all}</div>
-        </div>
-        <div class="quick-tile" style="cursor:default;">
-          <div class="soft" style="font-size:12px;">⏳ 승인 대기</div>
-          <div style="font-size:20px;font-weight:700;color:var(--accent);margin-top:2px;">${counts.pending}</div>
-        </div>
-        <div class="quick-tile" style="cursor:default;">
-          <div class="soft" style="font-size:12px;">✅ 승인된 사용자</div>
-          <div style="font-size:20px;font-weight:700;color:var(--success);margin-top:2px;">${counts.approved}</div>
-        </div>
-        <div class="quick-tile" style="cursor:default;">
-          <div class="soft" style="font-size:12px;">\uD83C\uDFDB️ 공용 순서지</div>
-          <div style="font-size:20px;font-weight:700;margin-top:2px;">${cloud.sharedOrders.length}</div>
-        </div>
-      </div>
-
-      <input
-        class="input"
-        id="admin-user-search"
-        value="${esc(state.adminSearchQuery)}"
-        placeholder="이름, 이메일, 소속 교회명, 요청 메모 Fuzzy 검색..."
-        style="margin-bottom:10px;"
-        autocomplete="off"
-      />
-
-      <div class="chip-row">
-        <button class="chip ${state.adminRoleFilter === "ALL" ? "active" : ""}" data-admin-filter="ALL">전체 (${counts.all})</button>
-        <button class="chip ${state.adminRoleFilter === "pending" ? "active" : ""}" data-admin-filter="pending">⏳ 승인 대기 (${counts.pending})</button>
-        <button class="chip ${state.adminRoleFilter === "approved" ? "active" : ""}" data-admin-filter="approved">✅ 승인된 사용자 (${counts.approved})</button>
-        <button class="chip ${state.adminRoleFilter === "rejected" ? "active" : ""}" data-admin-filter="rejected">⛔ 거절됨 (${counts.rejected})</button>
-        <button class="chip ${state.adminRoleFilter === "admin" ? "active" : ""}" data-admin-filter="admin">\uD83D\uDEE1️ 관리자 (${counts.admin})</button>
-      </div>
-    </div>
-
-    <div id="admin-user-results">${renderAdminUsersHtml()}</div>
-
-    <div class="card">
-      <div class="section-header">
-        <span class="section-title">\uD83C\uDFDB️ 교회 공용 예배순서지 (${cloud.sharedOrders.length})</span>
-        <button class="btn btn-sm btn-primary" id="btn-admin-goto-worship">예배순서지 탭에서 배포 →</button>
-      </div>
-      <p class="soft" style="font-size:13px;">
-        예배순서지 탭에서 검증된 대한예수교장로회(합동) 순서지의 <strong>"\uD83D\uDCE2 공용 순서지 배포"</strong> 버튼을 누르면 모든 승인된 사용자에게 실시간으로 배포됩니다.
-      </p>
-    </div>
-  `;
-}
-function openApprovalRequestModal() {
+function openApprovalRequestModal(ctx) {
+  const { cloud } = ctx;
   if (!cloud.user)
     return;
   const profile = cloud.userProfile || {};
   const container = document.getElementById("modal-container");
+  if (!container)
+    return;
   container.innerHTML = `
     <div class="modal-backdrop" id="appr-modal-bg">
-      <div class="modal-card">
-        <div class="section-header">
-          <span class="section-title">⏳ 사용 승인 요청 정보</span>
-          <button class="btn btn-sm" id="appr-modal-close">닫기</button>
+      <div class="modal-card" role="dialog" aria-modal="true">
+        <div class="modal-head">
+          <h2>승인 요청</h2>
+          <button class="icon-btn" id="appr-modal-close" aria-label="닫기">${icon("close", 16)}</button>
         </div>
-        <p class="muted" style="font-size:13px;margin-bottom:12px;">
-          관리자 승인 후 북마크·형광펜·예배순서지 저장 기능을 사용할 수 있습니다. 소속 교회와 안내 메모를 입력해 주세요.
-        </p>
-        <form id="modal-approval-form" style="display:flex;flex-direction:column;gap:10px;">
-          <div>
-            <label class="soft" style="font-size:11.5px;">이름 / 표시명</label>
+        <form id="modal-approval-form" class="stack-sm">
+          <div class="field">
+            <label for="m-appr-name">이름</label>
             <input class="input" id="m-appr-name" maxlength="80" value="${esc(profile.displayName || cloud.user.displayName || "")}" required />
           </div>
-          <div>
-            <label class="soft" style="font-size:11.5px;">소속 교회</label>
-            <input class="input" id="m-appr-church" maxlength="100" value="${esc(profile.churchName || "")}" placeholder="예: 대한예수교장로회 합동 OO교회" />
+          <div class="field">
+            <label for="m-appr-church">소속 교회</label>
+            <input class="input" id="m-appr-church" maxlength="100" value="${esc(profile.churchName || "")}" placeholder="OO교회" />
           </div>
-          <div>
-            <label class="soft" style="font-size:11.5px;">요청 메모</label>
-            <textarea class="textarea" id="m-appr-note" maxlength="300" placeholder="직분 또는 확인 메모를 남겨 주세요...">${esc(profile.requestNote || "")}</textarea>
+          <div class="field">
+            <label for="m-appr-note">요청 메모</label>
+            <textarea class="textarea" id="m-appr-note" maxlength="300">${esc(profile.requestNote || "")}</textarea>
           </div>
-          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
-            <button class="btn btn-primary" type="submit">요청 정보 저장</button>
+          <div class="modal-foot">
+            <button class="btn" type="button" id="appr-modal-cancel">취소</button>
+            <button class="btn btn-primary" type="submit">저장</button>
           </div>
         </form>
       </div>
     </div>
   `;
-  container.querySelector("#appr-modal-close").onclick = () => container.innerHTML = "";
+  container.querySelector("#appr-modal-close").onclick = closeModal;
+  container.querySelector("#appr-modal-cancel").onclick = closeModal;
   container.querySelector("#appr-modal-bg").onclick = (e2) => {
     if (e2.target.id === "appr-modal-bg")
-      container.innerHTML = "";
+      closeModal();
   };
   container.querySelector("#modal-approval-form").onsubmit = async (e2) => {
     e2.preventDefault();
@@ -59393,14 +58413,15 @@ function openApprovalRequestModal() {
         churchName: container.querySelector("#m-appr-church").value,
         requestNote: container.querySelector("#m-appr-note").value
       });
-      container.innerHTML = "";
-      showToast("승인 요청 정보가 저장되었습니다. 관리자 승인을 기다려 주세요.");
+      closeModal();
+      showToast("요청이 저장되었습니다.");
     } catch {
-      showToast("승인 요청 정보 저장 중 오류가 발생했습니다.");
+      showToast("저장에 실패했습니다.");
     }
   };
 }
-function openBookmarkModal(entry) {
+function openBookmarkModal(ctx, entry) {
+  const { cloud, ensureApprovedUser } = ctx;
   const existing = cloud.getBookmarkByRefKey(entry.refKey) || {
     ...entry,
     tags: entry.tags || ["위로"],
@@ -59411,59 +58432,64 @@ function openBookmarkModal(entry) {
   const selectedTags = new Set(existing.tags || []);
   let selectedColor = existing.color || "yellow";
   const container = document.getElementById("modal-container");
+  if (!container)
+    return;
   const drawModal = () => {
-    const saveLabel = !auth2.currentUser ? "Google 로그인 후 저장" : !cloud.isApprovedOrAdmin() ? "승인 필요 (요청하기)" : "저장하기";
+    const saveLabel = !auth2.currentUser ? "로그인 후 저장" : !cloud.isApprovedOrAdmin() ? "승인 요청" : "저장";
     container.innerHTML = `
       <div class="modal-backdrop" id="bm-modal-bg">
-        <div class="modal-card">
-          <div class="section-header">
-            <span class="section-title">\uD83D\uDD16 북마크 · 묵상 메모</span>
-            <button class="btn btn-sm" id="bm-modal-close">닫기</button>
-          </div>
-          <div style="padding:10px 12px;border-radius:10px;background:var(--surface-subtle);margin-bottom:12px;">
-            <div style="font-weight:700;font-size:14px;">${esc(existing.title)}</div>
-            <div class="scripture-font" style="font-size:14px;margin-top:4px;">${esc(existing.content)}</div>
+        <div class="modal-card" role="dialog" aria-modal="true">
+          <div class="modal-head">
+            <h2>${esc(existing.title)}</h2>
+            <button class="icon-btn" id="bm-modal-close" aria-label="닫기">${icon("close", 16)}</button>
           </div>
 
-          <div style="margin-bottom:12px;">
-            <label class="soft" style="font-size:12px;display:block;margin-bottom:6px;">형광펜 색상</label>
-            <div style="display:flex;gap:8px;">
-              ${HIGHLIGHT_COLORS.map((c) => `<button class="color-dot ${selectedColor === c.id ? "active" : ""}" style="background:${c.hex};" data-modal-color="${c.id}" title="${c.label}"></button>`).join("")}
+          <p class="modal-excerpt scripture-font">${esc(existing.content)}</p>
+
+          <div class="stack-sm">
+            <div class="field">
+              <label>색상</label>
+              <div class="color-row">
+                ${HIGHLIGHT_COLORS.map((c) => `<button type="button" class="color-dot ${selectedColor === c.id ? "active" : ""}" style="background:${c.hex};" data-modal-color="${c.id}" aria-label="${c.label}"></button>`).join("")}
+              </div>
+            </div>
+
+            <div class="field">
+              <label>태그</label>
+              <div class="pill-row">
+                ${allTags.map((t) => `<button type="button" class="chip ${selectedTags.has(t) ? "active" : ""}" data-modal-tag="${esc(t)}">${esc(t)}</button>`).join("")}
+              </div>
+              <div class="inline-row" style="margin-top:6px;">
+                <input class="input" id="bm-new-tag" maxlength="30" placeholder="새 태그" />
+                <button type="button" class="btn btn-sm" id="bm-add-tag">추가</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="bm-note-input">메모</label>
+              <textarea class="textarea" id="bm-note-input" maxlength="2000">${esc(existing.note || "")}</textarea>
             </div>
           </div>
 
-          <div style="margin-bottom:12px;">
-            <label class="soft" style="font-size:12px;display:block;margin-bottom:6px;">태그 / 폴더</label>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
-              ${allTags.map((t) => `<button class="chip ${selectedTags.has(t) ? "active" : ""}" data-modal-tag="${esc(t)}">#${esc(t)}</button>`).join("")}
-            </div>
-            <div style="display:flex;gap:6px;">
-              <input class="input" id="bm-new-tag" maxlength="30" placeholder="새 태그 추가 (예: 주일설교)" />
-              <button class="btn btn-sm" id="bm-add-tag">추가</button>
-            </div>
-          </div>
-
-          <div style="margin-bottom:14px;">
-            <label class="soft" style="font-size:12px;display:block;margin-bottom:6px;">묵상 메모</label>
-            <textarea class="textarea" id="bm-note-input" maxlength="2000" placeholder="받은 은혜나 기도 제목을 기록해 보세요...">${esc(existing.note || "")}</textarea>
-          </div>
-
-          <div style="display:flex;justify-content:space-between;gap:8px;">
-            ${cloud.isBookmarked(existing.refKey) ? '<button class="btn" style="color:var(--danger);" id="bm-modal-delete">북마크 해제</button>' : "<span></span>"}
+          <div class="modal-foot between">
+            ${cloud.isBookmarked(existing.refKey) ? '<button class="btn btn-danger-ghost" id="bm-modal-delete">삭제</button>' : "<span></span>"}
             <button class="btn btn-primary" id="bm-modal-save">${saveLabel}</button>
           </div>
         </div>
       </div>
     `;
-    container.querySelector("#bm-modal-close").onclick = () => container.innerHTML = "";
+    const captureNote = () => {
+      existing.note = container.querySelector("#bm-note-input")?.value || "";
+    };
+    container.querySelector("#bm-modal-close").onclick = closeModal;
     container.querySelector("#bm-modal-bg").onclick = (e2) => {
       if (e2.target.id === "bm-modal-bg")
-        container.innerHTML = "";
+        closeModal();
     };
     container.querySelectorAll("[data-modal-color]").forEach((el) => {
       el.onclick = () => {
         selectedColor = el.dataset.modalColor;
-        existing.note = container.querySelector("#bm-note-input").value;
+        captureNote();
         drawModal();
       };
     });
@@ -59474,19 +58500,19 @@ function openBookmarkModal(entry) {
           selectedTags.delete(t);
         else
           selectedTags.add(t);
-        existing.note = container.querySelector("#bm-note-input").value;
+        captureNote();
         drawModal();
       };
     });
     container.querySelector("#bm-add-tag").onclick = () => {
       const val = container.querySelector("#bm-new-tag").value.trim().slice(0, 30);
-      if (val) {
-        if (!allTags.includes(val))
-          allTags.push(val);
-        selectedTags.add(val);
-        existing.note = container.querySelector("#bm-note-input").value;
-        drawModal();
-      }
+      if (!val)
+        return;
+      if (!allTags.includes(val))
+        allTags.push(val);
+      selectedTags.add(val);
+      captureNote();
+      drawModal();
     };
     const delBtn = container.querySelector("#bm-modal-delete");
     if (delBtn) {
@@ -59496,10 +58522,10 @@ function openBookmarkModal(entry) {
           return;
         try {
           await cloud.removeBookmark(existing.refKey);
-          container.innerHTML = "";
-          showToast("북마크가 삭제되었습니다.");
+          closeModal();
+          showToast("삭제되었습니다.");
         } catch {
-          showToast("북마크 삭제 중 오류가 발생했습니다.");
+          showToast("삭제에 실패했습니다.");
         }
       };
     }
@@ -59514,208 +58540,337 @@ function openBookmarkModal(entry) {
           note: container.querySelector("#bm-note-input").value.trim(),
           color: selectedColor
         });
-        container.innerHTML = "";
-        showToast("북마크가 안전하게 저장되었습니다.");
+        closeModal();
+        showToast("저장되었습니다.");
       } catch {
-        showToast("북마크 저장 중 오류가 발생했습니다.");
+        showToast("저장에 실패했습니다.");
       }
     };
   };
   drawModal();
 }
-async function performLiveWorshipSearch(query2) {
-  state.liveSearchQuery = query2;
-  state.liveFetching = true;
-  state.liveSearchStatus = "대한예수교장로회(합동) 온라인 예배순서지를 실시간으로 검색하고 있습니다...";
-  render();
-  try {
-    const res = await fetch(`/api/worship-orders/search?q=${encodeURIComponent(query2)}`);
-    const data = await res.json();
-    state.liveSearchResults = data.results || [];
-    state.liveSearchStatus = data.message || `실시간 검색 완료 (${state.liveSearchResults.length}건)`;
-  } catch (err) {
-    state.liveSearchStatus = `검색 중 오류가 발생했습니다 (${err.message}). 아래 텍스트 자동 파싱을 이용하세요.`;
-  } finally {
-    state.liveFetching = false;
-    render();
+
+// public/js/views/admin.js
+var ROLE_LABEL = {
+  admin: "관리자",
+  approved: "승인",
+  rejected: "거절",
+  pending: "대기"
+};
+function renderUsersHtml(ctx) {
+  const { state: state2, cloud } = ctx;
+  let filtered = cloud.allUsers.filter((u) => state2.adminRoleFilter === "ALL" || u.role === state2.adminRoleFilter);
+  if (state2.adminSearchQuery.trim()) {
+    const corpus = filtered.map((u) => ({
+      id: u.uid,
+      type: "user",
+      title: `${u.displayName || ""} ${u.churchName || ""}`,
+      subtitle: u.email || "",
+      body: `${u.requestNote || ""} ${u.role || ""}`,
+      tags: [u.role],
+      raw: u
+    }));
+    filtered = fuzzySearchItems(corpus, state2.adminSearchQuery, { limit: 100 }).map((r) => r.item.raw);
   }
-}
-async function fetchWorshipOrderFromUrl(url, title = "") {
-  state.liveFetching = true;
-  state.liveVerificationError = "";
-  state.liveSearchStatus = "대한예수교장로회(합동) 소속 여부 확인 및 예배순서지 분석 중...";
-  render();
-  try {
-    const res = await fetch("/api/worship-orders/fetch-url", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url, title })
-    });
-    const data = await res.json();
-    if (!res.ok || !data.order) {
-      if (res.status === 422) {
-        state.liveVerificationError = data.error || "대한예수교장로회(합동) 소속 교회 검증에 실패했습니다.";
-        state.liveSearchStatus = "";
-        showToast("⛔ 대한예수교장로회(합동) 검증 실패 — 가져오기가 차단되었습니다.");
-        return;
-      }
-      throw new Error(data.error || "가져오기 실패");
-    }
-    const user = await ensureApprovedUser();
-    if (!user) {
-      state.liveFetching = false;
-      render();
-      return;
-    }
-    const saved = await cloud.saveWorshipOrder(data.order);
-    state.activeOrderId = saved.id;
-    state.worshipCategory = "ALL";
-    state.showLiveImporter = false;
-    state.liveVerificationError = "";
-    showToast(`✅ 대한예수교장로회(합동) 검증 완료! "${saved.title}" 순서지를 저장했습니다.`);
-  } catch (err) {
-    state.liveSearchStatus = err.message;
-    showToast("URL 실시간 수집 실패 — 합동 소속 교회 순서지 텍스트를 붙여넣어 파싱할 수 있습니다.");
-  } finally {
-    state.liveFetching = false;
-    render();
+  if (!filtered.length) {
+    return `<div class="empty-state"><span>표시할 사용자가 없습니다</span></div>`;
   }
+  return `
+    <div class="list-stack">
+      ${filtered.map((u) => {
+    const isSelf = u.uid === cloud.user?.uid;
+    const dateStr = u.createdAt ? new Date(u.createdAt).toLocaleDateString("ko-KR") : "";
+    return `
+            <div class="list-row">
+              <div class="list-row-main">
+                <div class="inline-row" style="gap:6px;flex-wrap:wrap;">
+                  <span class="list-row-title">${esc(u.displayName || "이름 없음")}</span>
+                  <span class="badge-subtle">${ROLE_LABEL[u.role] || esc(u.role)}</span>
+                  ${isSelf ? '<span class="soft" style="font-size:11px;">본인</span>' : ""}
+                </div>
+                <div class="list-row-meta">${esc(u.email)}${u.churchName ? ` · ${esc(u.churchName)}` : ""}${dateStr ? ` · ${esc(dateStr)}` : ""}</div>
+                ${u.requestNote ? `<div class="list-row-snippet">${esc(u.requestNote)}</div>` : ""}
+              </div>
+              ${isSelf ? "" : `<div class="list-row-actions" style="flex-wrap:wrap;justify-content:flex-end;">
+                      ${u.role !== "approved" ? `<button type="button" class="btn btn-sm btn-primary" data-set-role="approved" data-uid="${esc(u.uid)}">승인</button>` : ""}
+                      ${u.role !== "pending" ? `<button type="button" class="btn btn-sm btn-ghost" data-set-role="pending" data-uid="${esc(u.uid)}">대기</button>` : ""}
+                      ${u.role !== "rejected" ? `<button type="button" class="btn btn-sm btn-danger-ghost" data-set-role="rejected" data-uid="${esc(u.uid)}">거절</button>` : ""}
+                      <button type="button" class="icon-btn" data-del-user="${esc(u.uid)}" aria-label="삭제" title="삭제">${icon("trash", 14)}</button>
+                    </div>`}
+            </div>`;
+  }).join("")}
+    </div>
+  `;
 }
-function bindEvents() {
-  const bmSignIn = document.getElementById("btn-bm-signin");
-  if (bmSignIn)
-    bmSignIn.onclick = () => ensureSignedIn();
-  const inlineApprForm = document.getElementById("inline-approval-form");
-  if (inlineApprForm) {
-    inlineApprForm.onsubmit = async (e2) => {
-      e2.preventDefault();
+function bindUserRows(ctx, scope) {
+  if (!scope)
+    return;
+  const { cloud } = ctx;
+  scope.querySelectorAll("[data-set-role]").forEach((el) => {
+    el.onclick = async () => {
       try {
-        await cloud.updateOwnApprovalRequest({
-          displayName: document.getElementById("appr-name").value,
-          churchName: document.getElementById("appr-church").value,
-          requestNote: document.getElementById("appr-note").value
-        });
-        showToast("승인 요청 정보가 저장되었습니다. 관리자 승인 후 바로 이용하실 수 있습니다.");
+        await cloud.setUserRole(el.dataset.uid, el.dataset.setRole);
+        showToast(`${ROLE_LABEL[el.dataset.setRole] || el.dataset.setRole} 처리되었습니다.`);
       } catch {
-        showToast("승인 요청 정보 저장 중 오류가 발생했습니다.");
+        showToast("변경에 실패했습니다.");
       }
     };
+  });
+  scope.querySelectorAll("[data-del-user]").forEach((el) => {
+    el.onclick = async () => {
+      try {
+        await cloud.deleteUserRecord(el.dataset.delUser);
+        showToast("삭제되었습니다.");
+      } catch {
+        showToast("삭제에 실패했습니다.");
+      }
+    };
+  });
+}
+function renderAdmin(ctx) {
+  const { state: state2, cloud } = ctx;
+  if (!cloud.isAdmin()) {
+    return `<div class="reading-col empty-state">${icon("shield", 22)}<h1>관리자 전용</h1></div>`;
   }
-  const bindAdminUserEvents = (scope = document) => {
-    scope.querySelectorAll("[data-set-role]").forEach((el) => {
-      el.onclick = async () => {
-        const uid = el.dataset.uid;
-        const role = el.dataset.setRole;
-        try {
-          await cloud.setUserRole(uid, role);
-          const label = role === "approved" ? "승인된 사용자" : role === "rejected" ? "승인 거절" : "승인 대기";
-          showToast(`사용자 권한을 "${label}"(으)로 변경했습니다.`);
-        } catch {
-          showToast("권한 변경 중 오류가 발생했습니다.");
-        }
-      };
-    });
-    scope.querySelectorAll("[data-del-user]").forEach((el) => {
-      el.onclick = async () => {
-        try {
-          await cloud.deleteUserRecord(el.dataset.delUser);
-          showToast("사용자 기록을 삭제했습니다.");
-        } catch {
-          showToast("사용자 삭제 중 오류가 발생했습니다.");
-        }
-      };
-    });
+  const users = cloud.allUsers;
+  const counts = {
+    all: users.length,
+    pending: users.filter((u) => u.role === "pending").length,
+    approved: users.filter((u) => u.role === "approved").length,
+    rejected: users.filter((u) => u.role === "rejected").length,
+    admin: users.filter((u) => u.role === "admin").length
   };
-  const adminSearch = document.getElementById("admin-user-search");
-  if (adminSearch) {
-    const updateAdminResults = (value) => {
-      state.adminSearchQuery = value;
-      const resultsEl = document.getElementById("admin-user-results");
-      if (resultsEl) {
-        resultsEl.innerHTML = renderAdminUsersHtml();
-        bindAdminUserEvents(resultsEl);
-      }
-    };
-    adminSearch.oninput = (e2) => updateAdminResults(e2.target.value);
-    adminSearch.addEventListener("compositionend", (e2) => updateAdminResults(e2.target.value));
-  }
+  return `
+    <div class="reading-col stack-md">
+      <div class="toolbar">
+        <h1 style="font-size:18px;font-weight:600;letter-spacing:-0.02em;">권한 관리</h1>
+        <span class="soft" style="font-size:12px;">공용 순서지 ${cloud.sharedOrders.length}</span>
+      </div>
+
+      <div class="stack-sm">
+        <div class="search-field">
+          <span class="search-icon">${icon("search", 15)}</span>
+          <input
+            class="input"
+            id="admin-user-search"
+            value="${esc(state2.adminSearchQuery)}"
+            placeholder="이름, 이메일, 교회 검색"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="segmented">
+          ${[
+    ["ALL", `전체 ${counts.all}`],
+    ["pending", `대기 ${counts.pending}`],
+    ["approved", `승인 ${counts.approved}`],
+    ["rejected", `거절 ${counts.rejected}`],
+    ["admin", `관리자 ${counts.admin}`]
+  ].map(([id, lbl]) => `<button type="button" class="${state2.adminRoleFilter === id ? "active" : ""}" data-admin-filter="${id}">${lbl}</button>`).join("")}
+        </div>
+      </div>
+
+      <div id="admin-user-results">${renderUsersHtml(ctx)}</div>
+    </div>
+  `;
+}
+function mountAdmin(ctx) {
+  const { state: state2, render } = ctx;
+  const input = document.getElementById("admin-user-search");
+  bindImeInput(input, (value) => {
+    state2.adminSearchQuery = value;
+    const resultsEl = document.getElementById("admin-user-results");
+    if (resultsEl) {
+      resultsEl.innerHTML = renderUsersHtml(ctx);
+      bindUserRows(ctx, resultsEl);
+    }
+  });
   document.querySelectorAll("[data-admin-filter]").forEach((el) => {
     el.onclick = () => {
-      state.adminRoleFilter = el.dataset.adminFilter;
+      state2.adminRoleFilter = el.dataset.adminFilter;
       render();
     };
   });
-  bindAdminUserEvents(document.getElementById("admin-user-results") || document);
-  const adminGotoWorship = document.getElementById("btn-admin-goto-worship");
-  if (adminGotoWorship)
-    adminGotoWorship.onclick = () => navigateTo({ tab: "worship" });
-  const devNext = document.getElementById("btn-dev-next");
-  if (devNext) {
-    devNext.onclick = () => {
-      state.devotionalIdx = (state.devotionalIdx + 1) % DAILY_DEVOTIONALS.length;
-      render();
-    };
-  }
-  const devBm = document.getElementById("btn-dev-bm");
-  if (devBm) {
-    devBm.onclick = () => {
-      const dev = DAILY_DEVOTIONALS[state.devotionalIdx % DAILY_DEVOTIONALS.length];
-      openBookmarkModal({
-        type: "devotional",
-        refKey: `dev:${dev.id}`,
-        chapterKey: dev.chapterKey,
-        title: `${dev.verseRef} — ${dev.title}`,
-        content: dev.verseText,
-        tags: ["위로", "감사"]
-      });
-    };
-  }
-  const devBible = document.getElementById("btn-dev-open-bible");
-  if (devBible) {
-    devBible.onclick = () => {
-      const dev = DAILY_DEVOTIONALS[state.devotionalIdx % DAILY_DEVOTIONALS.length];
-      navigateTo({ tab: "bible", chapterKey: dev.chapterKey });
-    };
-  }
-  const todayForm = document.getElementById("today-search-form");
-  if (todayForm) {
-    todayForm.onsubmit = (e2) => {
-      e2.preventDefault();
-      state.searchQuery = document.getElementById("today-search-input").value;
-      state.tab = "search";
-      render();
-    };
-  }
-  document.querySelectorAll(".quick-fuzzy-chip").forEach((el) => {
-    el.onclick = () => {
-      state.searchQuery = el.dataset.q;
-      state.tab = "search";
-      render();
-    };
+  bindUserRows(ctx, document.getElementById("admin-user-results"));
+}
+
+// public/js/views/bible.js
+function renderPicker(state2, pickerBook) {
+  const books = BIBLE_BOOKS.filter((b2) => {
+    if (state2.bookTestamentFilter === "OT")
+      return b2.testament === "OT";
+    if (state2.bookTestamentFilter === "NT")
+      return b2.testament === "NT";
+    return true;
   });
-  document.querySelectorAll("[data-jump-tab]").forEach((el) => {
-    el.onclick = () => navigateTo({ tab: el.dataset.jumpTab });
-  });
+  return `
+    <div class="surface no-print">
+      <div class="toolbar">
+        <div class="segmented" role="tablist">
+          ${[
+    ["ALL", "전체"],
+    ["OT", "구약"],
+    ["NT", "신약"]
+  ].map(([id, lbl]) => `<button type="button" class="${state2.bookTestamentFilter === id ? "active" : ""}" data-testament="${id}">${lbl}</button>`).join("")}
+        </div>
+        <div class="inline-row">
+          <label class="btn btn-sm btn-ghost" style="cursor:pointer;" title="성경 JSON 가져오기">
+            ${icon("upload", 14)} JSON
+            <input type="file" id="input-import-bible" accept=".json" hidden />
+          </label>
+          <button class="icon-btn" id="btn-close-picker" type="button" aria-label="닫기">${icon("close", 15)}</button>
+        </div>
+      </div>
+
+      <div class="picker-grid">
+        <div class="picker-books">
+          ${books.map((b2) => `
+              <button type="button" class="picker-book-btn ${b2.id === pickerBook.id ? "active" : ""}" data-book-id="${b2.id}">
+                <span>${esc(b2.name)}</span>
+                <span class="soft" style="font-size:11px;">${b2.chapters}</span>
+              </button>`).join("")}
+        </div>
+        <div class="picker-chapters">
+          ${Array.from({ length: pickerBook.chapters }, (_2, i2) => {
+    const cNum = i2 + 1;
+    const cKey = `${pickerBook.id}:${cNum}`;
+    return `<button type="button" class="picker-ch-btn ${cKey === state2.activeChapterKey ? "active" : ""}" data-chapter-key="${cKey}">${cNum}</button>`;
+  }).join("")}
+        </div>
+      </div>
+    </div>
+  `;
+}
+function renderVerseBar(ctx, book, ch, vObj) {
+  const { state: state2, cloud } = ctx;
+  const refKey = `${state2.activeChapterKey}:${vObj.v}`;
+  const isBm = cloud.isBookmarked(refKey);
+  const hl = cloud.getHighlight(refKey);
+  return `
+    <div class="floating-bar no-print">
+      <strong style="font-size:12.5px;white-space:nowrap;">${esc(book.name)} ${ch.chapter}:${vObj.v}</strong>
+      <div class="pill-row">
+        <div class="color-row">
+          ${HIGHLIGHT_COLORS.map((c) => `<button type="button" class="color-dot ${hl === c.id ? "active" : ""}" style="background:${c.hex};" data-hl-color="${c.id}" aria-label="${c.label}"></button>`).join("")}
+        </div>
+        ${hl ? `<button type="button" class="btn btn-sm btn-ghost" data-hl-color="">지우기</button>` : ""}
+        <button type="button" class="btn btn-sm btn-primary" id="btn-verse-bm">
+          ${icon(isBm ? "bookmarkFilled" : "bookmark", 13)} 북마크
+        </button>
+        <button type="button" class="btn btn-sm" id="btn-verse-copy">
+          ${icon("copy", 13)} 복사
+        </button>
+        <button type="button" class="icon-btn" id="btn-verse-close" aria-label="선택 해제">${icon("close", 14)}</button>
+      </div>
+    </div>
+  `;
+}
+function renderStudy(state2, study) {
+  if (!study)
+    return "";
+  return `
+    <section class="sheet-paper study-section no-print">
+      <div class="toolbar" style="margin-bottom:12px;">
+        <div class="segmented" role="tablist">
+          ${[
+    ["commentary", "해설"],
+    ["meditation", "묵상"],
+    ["qa", "Q&A"]
+  ].map(([id, lbl]) => `<button type="button" class="${state2.studyTab === id ? "active" : ""}" data-study-tab="${id}">${lbl}</button>`).join("")}
+        </div>
+      </div>
+      ${state2.studyTab === "commentary" ? `<div class="stack-sm">
+               <p style="font-size:13.5px;font-weight:600;">${esc(study.summary)}</p>
+               <p class="dev-body">${esc(study.commentary)}</p>
+             </div>` : state2.studyTab === "meditation" ? `<p class="dev-body">${esc(study.meditation)}</p>` : (study.qa || []).map((qa) => `
+                <div class="study-qa">
+                  <div style="font-weight:600;font-size:13.5px;margin-bottom:4px;">${esc(qa.q)}</div>
+                  <div class="muted" style="font-size:13px;line-height:1.65;">${esc(qa.a)}</div>
+                </div>`).join("")}
+    </section>
+  `;
+}
+function renderBible(ctx) {
+  const { state: state2, cloud, audio: audio2 } = ctx;
+  const ch = getChapterData(state2.activeChapterKey, state2.customChapters);
+  const book = getBook(ch.bookId);
+  const prevKey = getAdjacentChapterKey(state2.activeChapterKey, -1);
+  const nextKey = getAdjacentChapterKey(state2.activeChapterKey, 1);
+  const unit = book.id === "psa" ? "편" : "장";
+  const chLabel = `${book.name} ${ch.chapter}${unit}`;
+  const pickerBook = getBook(state2.pickerBookId || ch.bookId);
+  const selectedVerseObj = state2.selectedVerse ? ch.verses.find((v2) => v2.v === state2.selectedVerse) : null;
+  return `
+    <div class="reading-col stack-md">
+      <div class="toolbar no-print">
+        <button class="btn" id="btn-toggle-picker" type="button">
+          ${esc(chLabel)} ${icon("chevronDown", 14)}
+        </button>
+        <div class="inline-row">
+          <button class="btn btn-sm ${state2.showEnglish ? "active" : ""}" id="btn-toggle-en" type="button">한영</button>
+          <button class="icon-btn ${audio2.speaking ? "active" : ""}" id="btn-tts-toggle" type="button" aria-label="${audio2.speaking ? "낭독 중지" : "음성 낭독"}" title="${audio2.speaking ? "낭독 중지" : "음성 낭독"}">
+            ${icon(audio2.speaking ? "stop" : "volume", 15)}
+          </button>
+          <button class="icon-btn" id="btn-prev-ch" type="button" ${!prevKey ? "disabled" : ""} aria-label="이전 장">${icon("chevronLeft", 16)}</button>
+          <button class="icon-btn" id="btn-next-ch" type="button" ${!nextKey ? "disabled" : ""} aria-label="다음 장">${icon("chevronRight", 16)}</button>
+        </div>
+      </div>
+
+      ${state2.showBookPicker ? renderPicker(state2, pickerBook) : ""}
+      ${selectedVerseObj ? renderVerseBar(ctx, book, ch, selectedVerseObj) : ""}
+
+      <article class="sheet-paper">
+        <div class="chapter-head">
+          <h1>${ch.title && ch.title !== chLabel ? `${esc(chLabel)} · ${esc(ch.title)}` : esc(chLabel)}</h1>
+          ${state2.showEnglish ? `<span class="soft" style="font-size:12px;">${esc(book.en)} ${ch.chapter}</span>` : ""}
+        </div>
+
+        ${ch.loading ? `<div class="empty-state">불러오는 중...</div>` : `<div id="verses-list">
+                ${ch.verses.map((v2) => {
+    const refKey = `${state2.activeChapterKey}:${v2.v}`;
+    const hl = cloud.getHighlight(refKey);
+    const bm = cloud.getBookmarkByRefKey(refKey);
+    const isSel = state2.selectedVerse === v2.v;
+    const isSpk = state2.speakingVerse === v2.v;
+    return `
+                      <div class="verse-row ${hl ? `hl-${hl}` : ""} ${isSel ? "selected" : ""} ${isSpk ? "speaking" : ""}" data-verse="${v2.v}">
+                        <div class="scripture-font">
+                          <span class="verse-num">${v2.v}</span>${esc(v2.ko)}
+                          ${bm ? `<span class="soft" style="margin-left:5px;vertical-align:middle;" title="북마크">${icon("bookmarkFilled", 12)}</span>` : ""}
+                        </div>
+                        ${state2.showEnglish && v2.en ? `<div class="verse-en">${esc(v2.en)}</div>` : ""}
+                        ${bm?.note ? `<div class="verse-note">${esc(bm.note)}</div>` : ""}
+                      </div>`;
+  }).join("")}
+              </div>`}
+      </article>
+
+      ${renderStudy(state2, ch.study)}
+    </div>
+  `;
+}
+function mountBible(ctx) {
+  const { state: state2, cloud, audio: audio2, render, navigateTo, ensureApprovedUser, openBookmarkModal: openBookmarkModal2 } = ctx;
   const togglePicker = document.getElementById("btn-toggle-picker");
   if (togglePicker) {
     togglePicker.onclick = () => {
-      state.showBookPicker = !state.showBookPicker;
-      if (state.showBookPicker)
-        state.pickerBookId = parseChapterKey(state.activeChapterKey).bookId;
+      state2.showBookPicker = !state2.showBookPicker;
+      if (state2.showBookPicker)
+        state2.pickerBookId = parseChapterKey(state2.activeChapterKey).bookId;
       render();
     };
   }
   const closePicker = document.getElementById("btn-close-picker");
   if (closePicker)
     closePicker.onclick = () => {
-      state.showBookPicker = false;
+      state2.showBookPicker = false;
       render();
     };
   const toggleEn = document.getElementById("btn-toggle-en");
   if (toggleEn) {
     toggleEn.onclick = () => {
-      state.showEnglish = !state.showEnglish;
-      if (state.showEnglish && !isKjvLoaded()) {
+      state2.showEnglish = !state2.showEnglish;
+      if (state2.showEnglish && !isKjvLoaded()) {
         ensureKjvLoaded(() => render()).catch(() => {});
       }
       render();
@@ -59724,28 +58879,28 @@ function bindEvents() {
   const ttsBtn = document.getElementById("btn-tts-toggle");
   if (ttsBtn) {
     ttsBtn.onclick = () => {
-      if (audio.speaking) {
-        audio.stopSpeech();
-        state.speakingVerse = null;
+      if (audio2.speaking) {
+        audio2.stopSpeech();
+        state2.speakingVerse = null;
         render();
-      } else {
-        const ch = getChapterData(state.activeChapterKey, state.customChapters);
-        if (!ch.verses.length)
-          return showToast("성경 본문을 불러오는 중입니다.");
-        audio.speakScripture(ch.verses, "ko", state.speechRate, (vNum) => {
-          state.speakingVerse = vNum;
-          render();
-        }, (errMsg) => {
-          state.speakingVerse = null;
-          if (errMsg)
-            showToast(errMsg);
-          render();
-        });
+        return;
       }
+      const ch = getChapterData(state2.activeChapterKey, state2.customChapters);
+      if (!ch.verses.length)
+        return showToast("성경 본문을 불러오는 중입니다.");
+      audio2.speakScripture(ch.verses, "ko", state2.speechRate, (vNum) => {
+        state2.speakingVerse = vNum;
+        render();
+      }, (errMsg) => {
+        state2.speakingVerse = null;
+        if (errMsg)
+          showToast(errMsg);
+        render();
+      });
     };
   }
-  const prevKey = getAdjacentChapterKey(state.activeChapterKey, -1);
-  const nextKey = getAdjacentChapterKey(state.activeChapterKey, 1);
+  const prevKey = getAdjacentChapterKey(state2.activeChapterKey, -1);
+  const nextKey = getAdjacentChapterKey(state2.activeChapterKey, 1);
   const prevCh = document.getElementById("btn-prev-ch");
   if (prevCh)
     prevCh.onclick = () => {
@@ -59760,20 +58915,18 @@ function bindEvents() {
     };
   document.querySelectorAll("[data-testament]").forEach((el) => {
     el.onclick = () => {
-      state.bookTestamentFilter = el.dataset.testament;
+      state2.bookTestamentFilter = el.dataset.testament;
       render();
     };
   });
   document.querySelectorAll("[data-book-id]").forEach((el) => {
     el.onclick = () => {
       const bId = el.dataset.bookId;
-      const b2 = getBook(bId);
-      state.pickerBookId = bId;
-      if (b2.chapters === 1) {
+      state2.pickerBookId = bId;
+      if (getBook(bId).chapters === 1)
         navigateTo({ tab: "bible", chapterKey: `${bId}:1` });
-      } else {
+      else
         render();
-      }
     };
   });
   document.querySelectorAll("[data-chapter-key]").forEach((el) => {
@@ -59782,59 +58935,64 @@ function bindEvents() {
   document.querySelectorAll("[data-verse]").forEach((el) => {
     el.onclick = () => {
       const v2 = parseInt(el.dataset.verse, 10);
-      state.selectedVerse = state.selectedVerse === v2 ? null : v2;
+      state2.selectedVerse = state2.selectedVerse === v2 ? null : v2;
       render();
     };
   });
   document.querySelectorAll("[data-hl-color]").forEach((el) => {
     el.onclick = async () => {
-      if (!state.selectedVerse)
+      if (!state2.selectedVerse)
         return;
       const user = await ensureApprovedUser();
       if (!user)
         return;
-      const refKey = `${state.activeChapterKey}:${state.selectedVerse}`;
+      const refKey = `${state2.activeChapterKey}:${state2.selectedVerse}`;
       try {
-        await cloud.setHighlight(refKey, state.activeChapterKey, state.selectedVerse, el.dataset.hlColor || null);
+        await cloud.setHighlight(refKey, state2.activeChapterKey, state2.selectedVerse, el.dataset.hlColor || null);
       } catch {
-        showToast("형광펜 저장 중 오류가 발생했습니다.");
+        showToast("형광펜 저장에 실패했습니다.");
       }
     };
   });
-  const verseBmBtn = document.getElementById("btn-verse-bm");
-  if (verseBmBtn && state.selectedVerse) {
-    verseBmBtn.onclick = () => {
-      const ch = getChapterData(state.activeChapterKey, state.customChapters);
+  const verseClose = document.getElementById("btn-verse-close");
+  if (verseClose)
+    verseClose.onclick = () => {
+      state2.selectedVerse = null;
+      render();
+    };
+  const verseBm = document.getElementById("btn-verse-bm");
+  if (verseBm && state2.selectedVerse) {
+    verseBm.onclick = () => {
+      const ch = getChapterData(state2.activeChapterKey, state2.customChapters);
       const book = getBook(ch.bookId);
-      const vObj = ch.verses.find((v2) => v2.v === state.selectedVerse);
+      const vObj = ch.verses.find((v2) => v2.v === state2.selectedVerse);
       if (!vObj)
         return;
-      openBookmarkModal({
+      openBookmarkModal2({
         type: "bible",
-        refKey: `${state.activeChapterKey}:${vObj.v}`,
-        chapterKey: state.activeChapterKey,
+        refKey: `${state2.activeChapterKey}:${vObj.v}`,
+        chapterKey: state2.activeChapterKey,
         verse: vObj.v,
         title: `${book.name} ${ch.chapter}:${vObj.v}`,
         content: vObj.ko
       });
     };
   }
-  const verseCopyBtn = document.getElementById("btn-verse-copy");
-  if (verseCopyBtn && state.selectedVerse) {
-    verseCopyBtn.onclick = () => {
-      const ch = getChapterData(state.activeChapterKey, state.customChapters);
+  const verseCopy = document.getElementById("btn-verse-copy");
+  if (verseCopy && state2.selectedVerse) {
+    verseCopy.onclick = () => {
+      const ch = getChapterData(state2.activeChapterKey, state2.customChapters);
       const book = getBook(ch.bookId);
-      const vObj = ch.verses.find((v2) => v2.v === state.selectedVerse);
+      const vObj = ch.verses.find((v2) => v2.v === state2.selectedVerse);
       if (!vObj)
         return;
-      const text = `"${vObj.ko}" — ${book.name} ${ch.chapter}:${vObj.v}`;
-      navigator.clipboard?.writeText(text).catch(() => {});
-      showToast("성경 구절이 복사되었습니다.");
+      navigator.clipboard?.writeText(`"${vObj.ko}" — ${book.name} ${ch.chapter}:${vObj.v}`).catch(() => {});
+      showToast("복사되었습니다.");
     };
   }
   document.querySelectorAll("[data-study-tab]").forEach((el) => {
     el.onclick = () => {
-      state.studyTab = el.dataset.studyTab;
+      state2.studyTab = el.dataset.studyTab;
       render();
     };
   });
@@ -59847,141 +59005,234 @@ function bindEvents() {
       try {
         const parsed = JSON.parse(await file.text());
         if (parsed && typeof parsed === "object") {
-          state.customChapters = { ...state.customChapters, ...parsed };
-          showToast(`${Object.keys(parsed).length}개 추가 성경 장 데이터를 열었습니다.`);
+          state2.customChapters = { ...state2.customChapters, ...parsed };
+          showToast(`${Object.keys(parsed).length}장 불러왔습니다.`);
           render();
         }
       } catch {
-        showToast("성경 JSON 형식을 확인해 주세요.");
+        showToast("JSON 형식을 확인해 주세요.");
       }
     };
   }
-  const bindSearchResultEvents = (scope = document) => {
-    scope.querySelectorAll("[data-result-idx]").forEach((el) => {
-      el.onclick = () => {
-        const r = lastSearchResults[parseInt(el.dataset.resultIdx, 10)];
-        if (r?.item?.action)
-          navigateTo(r.item.action);
-      };
-    });
-  };
-  const fuzzyInput = document.getElementById("fuzzy-search-input");
-  const clearSearch = document.getElementById("btn-clear-search");
-  const runFuzzySearchUpdate = (value) => {
-    state.searchQuery = value;
-    if (clearSearch)
-      clearSearch.style.display = value ? "" : "none";
-    const resultsEl = document.getElementById("fuzzy-search-results");
-    if (resultsEl) {
-      resultsEl.innerHTML = renderSearchResultsHtml();
-      bindSearchResultEvents(resultsEl);
-    }
-  };
-  const scheduleFuzzySearchUpdate = (value, immediate = false) => {
-    state.searchQuery = value;
-    if (clearSearch)
-      clearSearch.style.display = value ? "" : "none";
-    clearTimeout(searchDebounceTimer);
-    if (immediate || !value.trim()) {
-      runFuzzySearchUpdate(value);
-    } else {
-      searchDebounceTimer = setTimeout(() => runFuzzySearchUpdate(value), 80);
-    }
-  };
-  if (fuzzyInput) {
-    fuzzyInput.oninput = (e2) => scheduleFuzzySearchUpdate(e2.target.value, false);
-    fuzzyInput.addEventListener("compositionend", (e2) => scheduleFuzzySearchUpdate(e2.target.value, true));
+}
+
+// public/js/views/bookmarks.js
+function renderBookmarkResultsHtml(ctx) {
+  const { state: state2, cloud } = ctx;
+  const all = cloud.listBookmarks();
+  let filtered = all.filter((b2) => state2.bookmarkTag === "ALL" || (b2.tags || []).includes(state2.bookmarkTag));
+  if (state2.bookmarkQuery.trim()) {
+    const corpus = filtered.map((b2) => ({
+      id: b2.id,
+      type: "bookmark",
+      title: b2.title,
+      subtitle: (b2.tags || []).join(" "),
+      body: `${b2.content || ""} ${b2.note || ""}`,
+      tags: b2.tags || [],
+      raw: b2
+    }));
+    filtered = fuzzySearchItems(corpus, state2.bookmarkQuery, { limit: 100 }).map((r) => r.item.raw);
   }
-  if (clearSearch) {
-    clearSearch.onclick = () => {
-      if (fuzzyInput)
-        fuzzyInput.value = "";
-      scheduleFuzzySearchUpdate("", true);
-      if (fuzzyInput)
-        fuzzyInput.focus();
+  if (filtered.length === 0) {
+    return `<div class="empty-state">${icon("bookmark", 22)}<span>저장된 북마크가 없습니다</span></div>`;
+  }
+  return `
+    <div class="list-stack">
+      ${filtered.map((b2) => {
+    const nav = resolveBookmarkNavigation(b2);
+    const hex = HIGHLIGHT_COLORS.find((c) => c.id === b2.color)?.hex || "var(--accent)";
+    const dateStr = b2.createdAt ? new Date(b2.createdAt).toLocaleDateString("ko-KR") : "";
+    return `
+            <div class="list-row" ${nav ? `data-bm-open="${esc(b2.refKey)}" role="button" tabindex="0"` : ""}>
+              <div class="list-row-main">
+                <div class="inline-row" style="gap:7px;">
+                  <span class="dot" style="background:${hex};"></span>
+                  ${nav ? `<span class="badge-subtle">${esc(nav.label)}</span>` : ""}
+                  <span class="list-row-title">${esc(b2.title)}</span>
+                </div>
+                <div class="list-row-snippet">${esc(b2.content)}</div>
+                ${b2.note ? `<div class="verse-note" style="padding-left:0;">${esc(b2.note)}</div>` : ""}
+                <div class="pill-row" style="margin-top:6px;">
+                  ${(b2.tags || []).map((t) => `<span class="badge-subtle">#${esc(t)}</span>`).join("")}
+                  ${dateStr ? `<span class="soft" style="font-size:11px;">${esc(dateStr)}</span>` : ""}
+                </div>
+              </div>
+              <div class="list-row-actions">
+                <button type="button" class="icon-btn" data-bm-edit="${esc(b2.refKey)}" aria-label="메모 편집" title="메모">${icon("edit", 14)}</button>
+                <button type="button" class="icon-btn" data-bm-del="${esc(b2.refKey)}" aria-label="삭제" title="삭제">${icon("trash", 14)}</button>
+              </div>
+            </div>`;
+  }).join("")}
+    </div>
+  `;
+}
+function bindBookmarkResults(ctx, scope) {
+  if (!scope)
+    return;
+  const { cloud, navigateTo, ensureApprovedUser, openBookmarkModal: openBookmarkModal2 } = ctx;
+  const openTarget = (refKey) => {
+    const entry = cloud.getBookmarkByRefKey(refKey);
+    const nav = resolveBookmarkNavigation(entry);
+    if (nav?.action)
+      navigateTo(nav.action);
+  };
+  scope.querySelectorAll("[data-bm-open]").forEach((el) => {
+    el.onclick = (e2) => {
+      if (e2.target.closest("button"))
+        return;
+      openTarget(el.dataset.bmOpen);
     };
-  }
-  document.querySelectorAll("[data-search-cat]").forEach((el) => {
-    el.onclick = () => {
-      state.searchCategory = el.dataset.searchCat;
-      render();
+    el.onkeydown = (e2) => {
+      if ((e2.key === "Enter" || e2.key === " ") && !e2.target.closest("button")) {
+        e2.preventDefault();
+        openTarget(el.dataset.bmOpen);
+      }
     };
   });
-  document.querySelectorAll(".sample-query-chip").forEach((el) => {
-    el.onclick = () => {
-      state.searchQuery = el.dataset.q;
-      render();
+  scope.querySelectorAll("[data-bm-edit]").forEach((el) => {
+    el.onclick = (e2) => {
+      e2.stopPropagation();
+      const entry = cloud.getBookmarkByRefKey(el.dataset.bmEdit);
+      if (entry)
+        openBookmarkModal2(entry);
     };
   });
-  bindSearchResultEvents(document.getElementById("fuzzy-search-results") || document);
-  const bindBookmarkResultEvents = (scope = document) => {
-    const openBookmarkTarget = (refKey) => {
-      const entry = cloud.getBookmarkByRefKey(refKey);
-      const nav = resolveBookmarkNavigation(entry);
-      if (nav?.action)
-        navigateTo(nav.action);
-    };
-    scope.querySelectorAll("[data-bm-open]").forEach((el) => {
-      el.onclick = (e2) => {
-        if (e2.target.closest("button"))
-          return;
-        openBookmarkTarget(el.dataset.bmOpen);
-      };
-      el.onkeydown = (e2) => {
-        if ((e2.key === "Enter" || e2.key === " ") && !e2.target.closest("button")) {
-          e2.preventDefault();
-          openBookmarkTarget(el.dataset.bmOpen);
-        }
-      };
-    });
-    scope.querySelectorAll("[data-bm-goto]").forEach((el) => {
-      el.onclick = (e2) => {
-        e2.stopPropagation();
-        openBookmarkTarget(el.dataset.bmGoto);
-      };
-    });
-    scope.querySelectorAll("[data-bm-edit]").forEach((el) => {
-      el.onclick = (e2) => {
-        e2.stopPropagation();
-        const entry = cloud.getBookmarkByRefKey(el.dataset.bmEdit);
-        if (entry)
-          openBookmarkModal(entry);
-      };
-    });
-    scope.querySelectorAll("[data-bm-del]").forEach((el) => {
-      el.onclick = async (e2) => {
-        e2.stopPropagation();
-        const user = await ensureApprovedUser();
-        if (!user)
-          return;
+  scope.querySelectorAll("[data-bm-del]").forEach((el) => {
+    el.onclick = async (e2) => {
+      e2.stopPropagation();
+      const user = await ensureApprovedUser();
+      if (!user)
+        return;
+      try {
         await cloud.removeBookmark(el.dataset.bmDel);
-        showToast("북마크를 삭제했습니다.");
-      };
-    });
-  };
-  const bmInput = document.getElementById("bm-search-input");
-  if (bmInput) {
-    const updateBookmarkResults = (value) => {
-      state.bookmarkQuery = value;
-      const resultsEl = document.getElementById("bm-search-results");
-      if (resultsEl) {
-        resultsEl.innerHTML = renderBookmarkResultsHtml();
-        bindBookmarkResultEvents(resultsEl);
+        showToast("삭제되었습니다.");
+      } catch {
+        showToast("삭제에 실패했습니다.");
       }
     };
-    bmInput.oninput = (e2) => updateBookmarkResults(e2.target.value);
-    bmInput.addEventListener("compositionend", (e2) => updateBookmarkResults(e2.target.value));
+  });
+}
+function renderBookmarks(ctx) {
+  const { state: state2, cloud } = ctx;
+  if (!cloud.user) {
+    return `
+      <div class="reading-col empty-state">
+        ${icon("bookmark", 24)}
+        <h1>북마크</h1>
+        <button class="btn btn-primary" id="btn-bm-signin" type="button">Google 로그인</button>
+      </div>
+    `;
   }
+  if (!cloud.isApprovedOrAdmin()) {
+    const profile = cloud.userProfile || {};
+    const role = cloud.getRole();
+    return `
+      <div class="reading-col sheet-paper stack-md">
+        <div class="between">
+          <h1 style="font-size:18px;font-weight:600;">${role === "rejected" ? "승인 거절" : "승인 대기"}</h1>
+          <span class="badge-subtle">${role === "rejected" ? "거절" : "대기"}</span>
+        </div>
+        <form id="inline-approval-form" class="stack-sm">
+          <div class="meta-grid">
+            <div class="field">
+              <label for="appr-name">이름</label>
+              <input class="input" id="appr-name" maxlength="80" value="${esc(profile.displayName || cloud.user.displayName || "")}" required />
+            </div>
+            <div class="field">
+              <label for="appr-church">소속 교회</label>
+              <input class="input" id="appr-church" maxlength="100" value="${esc(profile.churchName || "")}" placeholder="OO교회" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="appr-note">요청 메모</label>
+            <textarea class="textarea" id="appr-note" maxlength="300">${esc(profile.requestNote || "")}</textarea>
+          </div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button class="btn btn-primary" type="submit">저장</button>
+          </div>
+        </form>
+      </div>
+    `;
+  }
+  const all = cloud.listBookmarks();
+  const tags = cloud.allTags();
+  return `
+    <div class="reading-col stack-md">
+      <div class="toolbar">
+        <div class="inline-row">
+          <h1 style="font-size:18px;font-weight:600;letter-spacing:-0.02em;">북마크</h1>
+          <span class="soft" style="font-size:12.5px;">${all.length}</span>
+        </div>
+        <div class="inline-row">
+          <button class="icon-btn" id="btn-bm-export" type="button" title="백업" aria-label="백업">${icon("download", 15)}</button>
+          <label class="icon-btn" style="cursor:pointer;" title="복원" aria-label="복원">
+            ${icon("upload", 15)}
+            <input type="file" id="input-bm-import" accept=".json" hidden />
+          </label>
+        </div>
+      </div>
+
+      <div class="stack-sm">
+        <div class="search-field">
+          <span class="search-icon">${icon("search", 15)}</span>
+          <input
+            class="input"
+            id="bm-search-input"
+            value="${esc(state2.bookmarkQuery)}"
+            placeholder="북마크 검색"
+            autocomplete="off"
+          />
+        </div>
+        <div class="pill-row">
+          <button type="button" class="chip ${state2.bookmarkTag === "ALL" ? "active" : ""}" data-bm-tag="ALL">전체</button>
+          ${tags.map((t) => `<button type="button" class="chip ${state2.bookmarkTag === t ? "active" : ""}" data-bm-tag="${esc(t)}">#${esc(t)}</button>`).join("")}
+        </div>
+      </div>
+
+      <div id="bm-search-results">${renderBookmarkResultsHtml(ctx)}</div>
+    </div>
+  `;
+}
+function mountBookmarks(ctx) {
+  const { state: state2, cloud, render, ensureSignedIn, ensureApprovedUser } = ctx;
+  const signInBtn = document.getElementById("btn-bm-signin");
+  if (signInBtn)
+    signInBtn.onclick = () => ensureSignedIn();
+  const apprForm = document.getElementById("inline-approval-form");
+  if (apprForm) {
+    apprForm.onsubmit = async (e2) => {
+      e2.preventDefault();
+      try {
+        await cloud.updateOwnApprovalRequest({
+          displayName: document.getElementById("appr-name").value,
+          churchName: document.getElementById("appr-church").value,
+          requestNote: document.getElementById("appr-note").value
+        });
+        showToast("요청이 저장되었습니다.");
+      } catch {
+        showToast("저장에 실패했습니다.");
+      }
+    };
+  }
+  const input = document.getElementById("bm-search-input");
+  bindImeInput(input, (value) => {
+    state2.bookmarkQuery = value;
+    const resultsEl = document.getElementById("bm-search-results");
+    if (resultsEl) {
+      resultsEl.innerHTML = renderBookmarkResultsHtml(ctx);
+      bindBookmarkResults(ctx, resultsEl);
+    }
+  });
   document.querySelectorAll("[data-bm-tag]").forEach((el) => {
     el.onclick = () => {
-      state.bookmarkTag = el.dataset.bmTag;
+      state2.bookmarkTag = el.dataset.bmTag;
       render();
     };
   });
-  bindBookmarkResultEvents(document.getElementById("bm-search-results") || document);
-  const bmExport = document.getElementById("btn-bm-export");
-  if (bmExport) {
-    bmExport.onclick = () => {
+  bindBookmarkResults(ctx, document.getElementById("bm-search-results"));
+  const exportBtn = document.getElementById("btn-bm-export");
+  if (exportBtn) {
+    exportBtn.onclick = () => {
       const blob = new Blob([cloud.exportJSON()], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -59989,12 +59240,12 @@ function bindEvents() {
       a.download = `bible25-bookmarks-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast("북마크 백업 JSON을 다운로드했습니다.");
+      showToast("백업되었습니다.");
     };
   }
-  const bmImport = document.getElementById("input-bm-import");
-  if (bmImport) {
-    bmImport.onchange = async (e2) => {
+  const importIn = document.getElementById("input-bm-import");
+  if (importIn) {
+    importIn.onchange = async (e2) => {
       const file = e2.target.files?.[0];
       if (!file)
         return;
@@ -60003,82 +59254,917 @@ function bindEvents() {
         return;
       try {
         const count = await cloud.importJSON(await file.text());
-        showToast(`북마크 ${count}건을 복원했습니다.`);
+        showToast(`${count}건 복원되었습니다.`);
       } catch {
-        showToast("올바른 백업 JSON 파일이 아닙니다.");
+        showToast("JSON 형식을 확인해 주세요.");
       }
     };
   }
-  const openImporter = document.getElementById("btn-open-importer");
-  if (openImporter) {
-    openImporter.onclick = () => {
-      state.showLiveImporter = !state.showLiveImporter;
-      render();
-      if (state.showLiveImporter && state.liveSearchResults.length === 0) {
-        performLiveWorshipSearch(state.liveSearchQuery);
+}
+
+// public/js/ui/hymnSheet.js
+var import_abcjs = __toESM(require_abcjs(), 1);
+var currentHymnVisualObj = null;
+var noteElemByKey = new Map;
+var noteElemByStart = new Map;
+var activeHighlightedEls = [];
+var formatSec = (s) => {
+  const total = Math.max(0, Math.floor(s || 0));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+};
+function indexVisualObjNoteElements(visualObj) {
+  noteElemByKey = new Map;
+  noteElemByStart = new Map;
+  if (!visualObj?.lines)
+    return;
+  const push = (map, key, els) => {
+    if (!els?.length)
+      return;
+    if (!map.has(key))
+      map.set(key, []);
+    const bucket = map.get(key);
+    for (const el of els)
+      if (el && !bucket.includes(el))
+        bucket.push(el);
+  };
+  for (const line of visualObj.lines) {
+    for (const staff of line.staff || []) {
+      for (const voice of staff.voices || []) {
+        for (const item of voice || []) {
+          if (item?.el_type !== "note" || typeof item.startChar !== "number")
+            continue;
+          const els = item.abselem?.elemset || [];
+          push(noteElemByKey, `${item.startChar}:${typeof item.endChar === "number" ? item.endChar : ""}`, els);
+          push(noteElemByStart, item.startChar, els);
+        }
       }
+    }
+  }
+}
+function applySheetNoteHighlight(activeSpans = []) {
+  for (const el of activeHighlightedEls) {
+    try {
+      el.classList.remove("abcjs-note-playing");
+    } catch {}
+  }
+  activeHighlightedEls = [];
+  if (!Array.isArray(activeSpans) || !activeSpans.length)
+    return;
+  const sheetEl = document.getElementById("hymn-sheet-canvas");
+  if (sheetEl) {
+    sheetEl.querySelectorAll(".abcjs-note_selected").forEach((n) => n.classList.remove("abcjs-note_selected"));
+  }
+  for (const sp of activeSpans) {
+    const els = noteElemByKey.get(sp.key) || noteElemByStart.get(sp.startChar) || [];
+    for (const el of els) {
+      try {
+        el.classList.add("abcjs-note-playing");
+        activeHighlightedEls.push(el);
+      } catch {}
+    }
+  }
+}
+function mountHymnSheet(ctx, { builtIn, playId, scoreData }) {
+  const { state: state2, audio: audio2 } = ctx;
+  const syncPianoButtonUi = (playingId) => {
+    const active = playingId !== null && playingId === playId;
+    const btn = document.getElementById("btn-play-hymn");
+    if (btn) {
+      btn.className = `btn btn-sm ${active ? "active" : "btn-primary"}`;
+      btn.innerHTML = `${icon(active ? "stop" : "play", 13)} ${active ? "정지" : "재생"}`;
+    }
+    if (!active) {
+      applySheetNoteHighlight([]);
+      const fill = document.getElementById("piano-progress-fill");
+      const timeEl = document.getElementById("piano-time-text");
+      if (fill)
+        fill.style.width = "0%";
+      if (timeEl)
+        timeEl.textContent = "0:00 / 0:00";
+    }
+  };
+  const startHymnPlayback = (startOffsetSec = 0, forcePlay = false) => {
+    const onStateChange = (id) => {
+      state2.playingHymnNumber = id;
+      syncPianoButtonUi(id);
+    };
+    const onProgress = (elapsed, total) => {
+      const fill = document.getElementById("piano-progress-fill");
+      const timeEl = document.getElementById("piano-time-text");
+      if (fill)
+        fill.style.width = total > 0 ? `${Math.min(100, elapsed / total * 100)}%` : "0%";
+      if (timeEl)
+        timeEl.textContent = `${formatSec(elapsed)} / ${formatSec(total)}`;
+    };
+    if (!forcePlay && (audio2.playingHymnId === playId || state2.playingHymnNumber === playId)) {
+      audio2.stopHymn();
+      onStateChange(null);
+      return;
+    }
+    if (!currentHymnVisualObj && scoreData?.abc) {
+      try {
+        currentHymnVisualObj = import_abcjs.default.parseOnly(scoreData.abc)?.[0] || null;
+      } catch {
+        currentHymnVisualObj = null;
+      }
+    }
+    if (currentHymnVisualObj) {
+      audio2.playHymnFromAbc(playId, currentHymnVisualObj, {
+        tempoScale: state2.hymnTempoScale,
+        transpose: state2.hymnTranspose,
+        style: state2.hymnPianoStyle,
+        baseBpm: state2.customAbcHymn ? 86 : builtIn?.tempo || 86,
+        startOffsetSec,
+        forcePlay,
+        onStateChange,
+        onProgress,
+        onHighlightKeys: applySheetNoteHighlight
+      });
+    } else if (builtIn) {
+      audio2.playHymn(builtIn, onStateChange);
+    }
+  };
+  currentHymnVisualObj = null;
+  if (scoreData?.abc) {
+    const sheetEl = document.getElementById("hymn-sheet-canvas");
+    try {
+      if (sheetEl) {
+        const rendered = import_abcjs.default.renderAbc(sheetEl, scoreData.abc, {
+          responsive: "resize",
+          visualTranspose: state2.hymnTranspose,
+          staffwidth: 680,
+          paddingtop: 8,
+          paddingbottom: 10,
+          paddingleft: 6,
+          paddingright: 6,
+          add_classes: true,
+          clickListener: (abcelem) => {
+            if (!abcelem || abcelem.el_type !== "note" || !currentHymnVisualObj)
+              return;
+            const info = resolveClickedNoteTiming(currentHymnVisualObj, abcelem, {
+              tempoScale: state2.hymnTempoScale,
+              transpose: state2.hymnTranspose,
+              baseBpm: state2.customAbcHymn ? 86 : builtIn?.tempo || 86
+            });
+            if (!info)
+              return;
+            const selBar = document.getElementById("piano-selection-bar");
+            const isActive = audio2.playingHymnId === playId || state2.playingHymnNumber === playId;
+            if (isActive) {
+              startHymnPlayback(info.startSec, true);
+              if (selBar)
+                selBar.innerHTML = `<span>${esc(formatSec(info.startSec))} · ${esc(info.label)}</span>`;
+            } else {
+              audio2.playPreviewNotes(info.pitches, { melodyOnly: state2.hymnPianoStyle === "melodyOnly" });
+              if (selBar) {
+                selBar.innerHTML = `<span>${esc(info.label)} · ${esc(formatSec(info.startSec))}</span><button type="button" class="btn btn-sm btn-primary" id="btn-play-from-note">${icon("play", 12)} 여기부터</button>`;
+                const fromBtn = document.getElementById("btn-play-from-note");
+                if (fromBtn)
+                  fromBtn.onclick = () => {
+                    startHymnPlayback(info.startSec, true);
+                    selBar.innerHTML = `<span>${esc(formatSec(info.startSec))} · ${esc(info.label)}</span>`;
+                  };
+              }
+            }
+          }
+        });
+        currentHymnVisualObj = rendered?.[0] || null;
+        indexVisualObjNoteElements(currentHymnVisualObj);
+      } else {
+        currentHymnVisualObj = import_abcjs.default.parseOnly(scoreData.abc)?.[0] || null;
+      }
+    } catch (err) {
+      if (sheetEl)
+        sheetEl.innerHTML = `<div style="padding:12px;font-size:13px;color:var(--danger);">${esc(err.message)}</div>`;
+    }
+  }
+  const playBtn = document.getElementById("btn-play-hymn");
+  if (playBtn)
+    playBtn.onclick = () => startHymnPlayback(0, false);
+}
+
+// public/js/views/hymns.js
+function renderCatalogHtml(ctx) {
+  const { state: state2, cloud } = ctx;
+  const query2 = state2.hymnSearchQuery.trim();
+  const all = getAllHymnEntries();
+  let list;
+  if (query2) {
+    list = searchHymnCatalog(query2, { limit: 80 }).map((r) => r.entry).filter((e2) => {
+      if (state2.hymnFilterMode === "builtin")
+        return e2.hasBuiltInScore;
+      if (state2.hymnFilterMode === "linked")
+        return Boolean(cloud.getHymnLink(e2.number));
+      return true;
+    });
+  } else if (state2.hymnFilterMode === "builtin") {
+    list = all.filter((e2) => e2.hasBuiltInScore);
+  } else if (state2.hymnFilterMode === "linked") {
+    list = all.filter((e2) => Boolean(cloud.getHymnLink(e2.number)));
+  } else {
+    const r = HYMN_RANGES[state2.hymnRangeIdx] || HYMN_RANGES[0];
+    list = all.filter((e2) => e2.number >= r.min && e2.number <= r.max);
+  }
+  if (!list.length) {
+    return `<div class="soft" style="padding:18px 8px;text-align:center;font-size:12.5px;">결과 없음</div>`;
+  }
+  return `
+    <div class="list-stack split-list">
+      ${list.map((e2) => {
+    const isActive = !state2.customAbcHymn && e2.number === state2.activeHymnNumber;
+    const hasLink = Boolean(cloud.getHymnLink(e2.number));
+    const marks = `${e2.hasBuiltInScore ? "♪" : ""}${hasLink ? " ▶" : ""}`.trim();
+    return `
+            <button type="button" class="list-row ${isActive ? "active" : ""}" data-hymn-num="${e2.number}" style="padding:8px 11px;">
+              <div class="list-row-main">
+                <div class="list-row-title">${e2.number}장 ${esc(e2.title)}</div>
+              </div>
+              ${marks ? `<span class="soft" style="font-size:11px;flex-shrink:0;">${marks}</span>` : ""}
+            </button>`;
+  }).join("")}
+    </div>
+  `;
+}
+function bindHymnItems(ctx, scope) {
+  if (!scope)
+    return;
+  const { state: state2, audio: audio2, render } = ctx;
+  scope.querySelectorAll("[data-hymn-num]").forEach((el) => {
+    el.onclick = () => {
+      const num = parseInt(el.dataset.hymnNum, 10);
+      if (!Number.isInteger(num))
+        return;
+      audio2.stopHymn();
+      state2.playingHymnNumber = null;
+      state2.customAbcHymn = null;
+      state2.activeHymnNumber = num;
+      state2.hymnRangeIdx = Math.min(HYMN_RANGES.length - 1, Math.floor((num - 1) / 100));
+      state2.showHymnLinkForm = false;
+      render();
+    };
+  });
+}
+function refreshHymnList(ctx) {
+  const listEl = document.getElementById("hymn-list-results");
+  if (!listEl)
+    return;
+  listEl.innerHTML = renderCatalogHtml(ctx);
+  bindHymnItems(ctx, listEl);
+}
+function renderHymns(ctx) {
+  const { state: state2, cloud } = ctx;
+  const entry = getHymnEntry(state2.activeHymnNumber) || getHymnEntry(HYMNS[0].number);
+  const builtIn = entry.builtIn || null;
+  const scoreData = state2.customAbcHymn ? { tune: "ABC", abc: state2.customAbcHymn.abc } : getHymnScore(entry.number);
+  const hasScore = Boolean(scoreData?.abc);
+  const playId = state2.customAbcHymn ? "custom-abc" : entry.number;
+  const isPlaying = state2.playingHymnNumber === playId;
+  const isBm = !state2.customAbcHymn && cloud.isBookmarked(`hymn:${entry.number}`);
+  const linked = !state2.customAbcHymn ? cloud.getHymnLink(entry.number) : null;
+  const embedUrl = linked ? buildYoutubeEmbedUrl(linked.youtubeId) : null;
+  const watchUrl = linked ? buildYoutubeWatchUrl(linked.youtubeId) : null;
+  const linkedCount = cloud.getHymnLinkCount();
+  const titleText = state2.customAbcHymn ? state2.customAbcHymn.title : `${entry.number}장 ${entry.title}`;
+  const metaParts = state2.customAbcHymn ? ["ABC 악보"] : [entry.category, entry.oldNumber ? `통일 ${entry.oldNumber}장` : "", scoreData?.tune || ""].filter(Boolean);
+  const transLbl = state2.hymnTranspose === 0 ? "원키" : state2.hymnTranspose > 0 ? `+${state2.hymnTranspose}` : `${state2.hymnTranspose}`;
+  const tempoPct = Math.round(state2.hymnTempoScale * 100);
+  return `
+    <div class="split-pane">
+      <aside class="split-sidebar no-print">
+        <div class="search-field">
+          <span class="search-icon">${icon("search", 15)}</span>
+          <input class="input" id="hymn-search-input" value="${esc(state2.hymnSearchQuery)}" placeholder="장수, 제목 검색" autocomplete="off" />
+          <span class="search-trailing">
+            <button type="button" class="icon-btn" id="btn-clear-hymn-search" aria-label="지우기" style="${state2.hymnSearchQuery ? "" : "display:none;"}">${icon("close", 14)}</button>
+          </span>
+        </div>
+
+        <div class="segmented" style="width:100%;justify-content:space-between;">
+          <button type="button" class="${state2.hymnFilterMode === "all" ? "active" : ""}" data-hymn-filter="all" style="flex:1;">전체</button>
+          <button type="button" class="${state2.hymnFilterMode === "builtin" ? "active" : ""}" data-hymn-filter="builtin" style="flex:1;">악보 ${BUILT_IN_SCORE_COUNT}</button>
+          <button type="button" class="${state2.hymnFilterMode === "linked" ? "active" : ""}" data-hymn-filter="linked" style="flex:1;">영상 ${linkedCount}</button>
+        </div>
+
+        ${state2.hymnFilterMode === "all" && !state2.hymnSearchQuery.trim() ? `<div class="pill-row">${HYMN_RANGES.map((r, i2) => `<button type="button" class="chip ${state2.hymnRangeIdx === i2 ? "active" : ""}" data-hymn-range="${i2}">${r.short}</button>`).join("")}</div>` : ""}
+
+        <div id="hymn-list-results">${renderCatalogHtml(ctx)}</div>
+      </aside>
+
+      <div class="stack-md">
+        ${state2.showAbcImporter ? `<div class="surface no-print stack-sm">
+                <div class="between">
+                  <strong style="font-size:13.5px;">ABC 악보 불러오기</strong>
+                  <button type="button" class="icon-btn" id="btn-close-abc-importer" aria-label="닫기">${icon("close", 15)}</button>
+                </div>
+                <label class="btn btn-sm" style="align-self:flex-start;cursor:pointer;">${icon("upload", 13)} .abc 파일<input type="file" id="input-abc-file" accept=".abc,.txt" hidden /></label>
+                <textarea class="textarea" id="textarea-abc-input" placeholder="X:1&#10;T:Title&#10;M:4/4&#10;K:G&#10;..."></textarea>
+                <div class="inline-row" style="justify-content:flex-end;">
+                  ${state2.customAbcHymn ? '<button type="button" class="btn btn-sm" id="btn-reset-abc">기본 곡</button>' : ""}
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-apply-abc">적용</button>
+                </div>
+              </div>` : ""}
+
+        <article class="sheet-paper stack-md">
+          <div class="sheet-head" style="padding-bottom:14px;">
+            <div style="min-width:0;flex:1;">
+              <h1>${esc(titleText)}</h1>
+              <div class="sheet-meta">${esc(metaParts.join(" · "))}</div>
+            </div>
+            <div class="inline-row no-print" style="gap:4px;">
+              ${hasScore ? `<button type="button" class="btn btn-sm ${isPlaying ? "active" : "btn-primary"}" id="btn-play-hymn">${icon(isPlaying ? "stop" : "play", 13)} ${isPlaying ? "정지" : "재생"}</button>` : ""}
+              ${!state2.customAbcHymn ? `<button type="button" class="icon-btn" id="btn-hymn-bm" aria-label="북마크" title="북마크">${icon(isBm ? "bookmarkFilled" : "bookmark", 15)}</button>` : ""}
+              ${hasScore ? `<button type="button" class="icon-btn" id="btn-print-sheet" aria-label="인쇄" title="인쇄">${icon("print", 15)}</button>` : ""}
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-toggle-abc-importer">ABC</button>
+            </div>
+          </div>
+
+          ${!state2.customAbcHymn ? `<div class="hymn-links no-print">
+                  <a class="btn btn-sm btn-ghost" href="${esc(buildYoutubeSearchUrl(entry, "sheet_piano"))}" target="_blank" rel="noopener noreferrer">YouTube 악보 ${icon("external", 12)}</a>
+                  <a class="btn btn-sm btn-ghost" href="${esc(buildYoutubeSearchUrl(entry, "piano_mr"))}" target="_blank" rel="noopener noreferrer">피아노 MR ${icon("external", 12)}</a>
+                  <a class="btn btn-sm btn-ghost" href="${esc(buildYoutubeSearchUrl(entry, "lyrics_worship"))}" target="_blank" rel="noopener noreferrer">찬양 ${icon("external", 12)}</a>
+                  <a class="btn btn-sm btn-ghost" href="${esc(OFFICIAL_HYMN_KOREA_URL)}" target="_blank" rel="noopener noreferrer">찬송가공회 ${icon("external", 12)}</a>
+                  ${cloud.isAdmin() ? `<button type="button" class="btn btn-sm btn-ghost" id="btn-toggle-hymn-link-form">${linked ? "영상 수정" : "영상 연결"}</button>` : ""}
+                </div>` : ""}
+
+          ${cloud.isAdmin() && state2.showHymnLinkForm && !state2.customAbcHymn ? `<form id="hymn-link-form" class="surface no-print stack-sm" style="background:var(--surface-2);">
+                  <div class="field"><label>YouTube URL 또는 ID</label><input class="input" id="input-hymn-yt-url" value="${esc(linked ? `https://www.youtube.com/watch?v=${linked.youtubeId}` : "")}" required /></div>
+                  <div class="meta-grid">
+                    <div class="field"><label>채널명</label><input class="input" id="input-hymn-yt-channel" maxlength="100" value="${esc(linked?.channelName || "")}" required /></div>
+                    <div class="field"><label>제목</label><input class="input" id="input-hymn-yt-title" maxlength="160" value="${esc(linked?.videoTitle || "")}" /></div>
+                  </div>
+                  <div class="field"><label>저작권 메모</label><input class="input" id="input-hymn-yt-license" maxlength="240" value="${esc(linked?.licenseNote || "")}" required /></div>
+                  <div class="inline-row" style="justify-content:flex-end;">
+                    ${linked ? '<button type="button" class="btn btn-sm btn-danger-ghost" id="btn-delete-hymn-link">해제</button>' : ""}
+                    <button type="submit" class="btn btn-sm btn-primary">저장</button>
+                  </div>
+                </form>` : ""}
+
+          ${embedUrl ? `<div class="stack-sm no-print">
+                  <div class="between">
+                    <span class="soft" style="font-size:12px;">${esc(linked.channelName)}${linked.videoTitle ? ` · ${esc(linked.videoTitle)}` : ""}</span>
+                    ${watchUrl ? `<a class="btn btn-sm btn-ghost" href="${esc(watchUrl)}" target="_blank" rel="noopener noreferrer">YouTube ${icon("external", 12)}</a>` : ""}
+                  </div>
+                  <div class="yt-embed-wrap"><iframe src="${esc(embedUrl)}" title="${esc(linked.videoTitle || titleText)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+                </div>` : ""}
+
+          ${hasScore ? `
+              <div class="transport-bar no-print">
+                <div class="toolbar">
+                  <div class="segmented">
+                    ${[
+    ["melodyLead", "멜로디"],
+    ["melodyOnly", "주선율"],
+    ["chord", "4성부"],
+    ["arpeggio", "아르페지오"]
+  ].map(([id, lbl]) => `<button type="button" class="${state2.hymnPianoStyle === id ? "active" : ""}" data-piano-style="${id}">${lbl}</button>`).join("")}
+                  </div>
+                  <div class="inline-row" style="flex-wrap:wrap;gap:6px;">
+                    <div class="stepper"><button type="button" id="btn-trans-down" aria-label="반음 내림">-</button><span>${transLbl}</span><button type="button" id="btn-trans-up" aria-label="반음 올림">+</button></div>
+                    <div class="stepper"><button type="button" id="btn-tempo-down" aria-label="느리게">-</button><span>${tempoPct}%</span><button type="button" id="btn-tempo-up" aria-label="빠르게">+</button></div>
+                    <div class="segmented">
+                      ${[["both", "악보+가사"], ["sheet", "악보"], ["lyrics", "가사"]].map(([id, lbl]) => `<button type="button" class="${state2.hymnViewMode === id ? "active" : ""}" data-hymn-view="${id}">${lbl}</button>`).join("")}
+                    </div>
+                  </div>
+                </div>
+                <div class="inline-row" style="gap:10px;">
+                  <div class="piano-progress-track" style="flex:1;"><div class="piano-progress-fill" id="piano-progress-fill"></div></div>
+                  <span class="soft" id="piano-time-text" style="font-size:11px;white-space:nowrap;">0:00 / 0:00</span>
+                </div>
+                <div class="piano-sel-bar" id="piano-selection-bar"></div>
+              </div>
+
+              ${state2.hymnViewMode !== "lyrics" ? `<div class="hymn-sheet-paper" id="hymn-sheet-canvas" aria-label="찬송가 악보"></div>` : ""}
+              ${state2.hymnViewMode !== "sheet" && !state2.customAbcHymn && builtIn ? `<div class="hymn-lyrics">${builtIn.lyrics.map((s) => `<p class="scripture-font">${esc(s)}</p>`).join("")}</div>` : ""}
+            ` : `<p class="soft" style="font-size:13px;">내장 악보가 없는 곡입니다. 위 YouTube·찬송가공회 링크나 ABC 불러오기를 이용해 주세요.</p>`}
+        </article>
+      </div>
+    </div>
+  `;
+}
+function mountHymns(ctx) {
+  const { state: state2, cloud, audio: audio2, render, openBookmarkModal: openBookmarkModal2 } = ctx;
+  const entry = getHymnEntry(state2.activeHymnNumber) || getHymnEntry(HYMNS[0].number);
+  const builtIn = entry.builtIn || null;
+  const playId = state2.customAbcHymn ? "custom-abc" : entry.number;
+  const scoreData = state2.customAbcHymn ? { abc: state2.customAbcHymn.abc } : getHymnScore(entry.number);
+  const searchIn = document.getElementById("hymn-search-input");
+  const clearBtn = document.getElementById("btn-clear-hymn-search");
+  bindImeInput(searchIn, (value) => {
+    state2.hymnSearchQuery = value;
+    if (clearBtn)
+      clearBtn.style.display = value ? "" : "none";
+    refreshHymnList(ctx);
+  });
+  if (clearBtn) {
+    clearBtn.onclick = () => {
+      state2.hymnSearchQuery = "";
+      render();
+      document.getElementById("hymn-search-input")?.focus();
     };
   }
-  const closeImporter = document.getElementById("btn-close-importer");
-  if (closeImporter)
-    closeImporter.onclick = () => {
-      state.showLiveImporter = false;
-      render();
-    };
-  document.querySelectorAll("[data-w-cat]").forEach((el) => {
+  bindHymnItems(ctx, document.getElementById("hymn-list-results"));
+  document.querySelectorAll("[data-hymn-filter]").forEach((el) => {
     el.onclick = () => {
-      state.worshipCategory = el.dataset.wCat;
+      state2.hymnFilterMode = el.dataset.hymnFilter;
       render();
     };
   });
-  document.querySelectorAll("[data-order-id]").forEach((el) => {
+  document.querySelectorAll("[data-hymn-range]").forEach((el) => {
     el.onclick = () => {
-      state.activeOrderId = el.dataset.orderId;
+      state2.hymnRangeIdx = parseInt(el.dataset.hymnRange, 10) || 0;
       render();
     };
   });
-  document.querySelectorAll(".live-kw-chip").forEach((el) => {
-    el.onclick = () => performLiveWorshipSearch(el.dataset.kw);
+  mountHymnSheet(ctx, { builtIn, playId, scoreData });
+  const stopAndRender = (fn2) => {
+    audio2.stopHymn();
+    state2.playingHymnNumber = null;
+    fn2();
+    render();
+  };
+  const bindId = (id, fn2) => {
+    const el = document.getElementById(id);
+    if (el)
+      el.onclick = fn2;
+  };
+  document.querySelectorAll("[data-piano-style]").forEach((el) => {
+    el.onclick = () => stopAndRender(() => {
+      state2.hymnPianoStyle = el.dataset.pianoStyle;
+    });
   });
-  const liveSearchForm = document.getElementById("live-search-form");
-  if (liveSearchForm) {
-    liveSearchForm.onsubmit = (e2) => {
+  document.querySelectorAll("[data-hymn-view]").forEach((el) => {
+    el.onclick = () => {
+      state2.hymnViewMode = el.dataset.hymnView;
+      render();
+    };
+  });
+  bindId("btn-trans-down", () => stopAndRender(() => {
+    state2.hymnTranspose = Math.max(-4, state2.hymnTranspose - 1);
+  }));
+  bindId("btn-trans-up", () => stopAndRender(() => {
+    state2.hymnTranspose = Math.min(4, state2.hymnTranspose + 1);
+  }));
+  bindId("btn-tempo-down", () => stopAndRender(() => {
+    state2.hymnTempoScale = Math.max(0.75, Number((state2.hymnTempoScale - 0.05).toFixed(2)));
+  }));
+  bindId("btn-tempo-up", () => stopAndRender(() => {
+    state2.hymnTempoScale = Math.min(1.25, Number((state2.hymnTempoScale + 0.05).toFixed(2)));
+  }));
+  bindId("btn-print-sheet", () => window.print());
+  bindId("btn-toggle-abc-importer", () => {
+    state2.showAbcImporter = !state2.showAbcImporter;
+    render();
+  });
+  bindId("btn-close-abc-importer", () => {
+    state2.showAbcImporter = false;
+    render();
+  });
+  bindId("btn-reset-abc", () => stopAndRender(() => {
+    state2.customAbcHymn = null;
+    state2.showAbcImporter = false;
+  }));
+  bindId("btn-toggle-hymn-link-form", () => {
+    state2.showHymnLinkForm = !state2.showHymnLinkForm;
+    render();
+  });
+  const abcFileIn = document.getElementById("input-abc-file");
+  if (abcFileIn) {
+    abcFileIn.onchange = async (e2) => {
+      const f2 = e2.target.files?.[0];
+      if (!f2)
+        return;
+      const ta2 = document.getElementById("textarea-abc-input");
+      if (ta2)
+        ta2.value = await f2.text();
+    };
+  }
+  bindId("btn-apply-abc", () => {
+    const raw = document.getElementById("textarea-abc-input")?.value?.trim();
+    if (!raw)
+      return showToast("ABC 악보를 입력해 주세요.");
+    const title = raw.match(/^T:\s*(.+)$/m)?.[1]?.trim() || "불러온 악보";
+    stopAndRender(() => {
+      state2.customAbcHymn = { title, abc: raw };
+      state2.showAbcImporter = false;
+      state2.hymnViewMode = "both";
+    });
+    showToast(`"${title}" 불러옴`);
+  });
+  bindId("btn-hymn-bm", () => {
+    openBookmarkModal2({
+      type: "hymn",
+      refKey: `hymn:${entry.number}`,
+      title: `새찬송가 ${entry.number}장 — ${entry.title}`,
+      content: builtIn?.lyrics?.[0] || `${entry.number}장 ${entry.title}`,
+      tags: ["감사"]
+    });
+  });
+  const linkForm = document.getElementById("hymn-link-form");
+  if (linkForm) {
+    linkForm.onsubmit = async (e2) => {
       e2.preventDefault();
-      performLiveWorshipSearch(document.getElementById("live-search-input").value);
+      if (!cloud.isAdmin())
+        return;
+      const rawUrl = document.getElementById("input-hymn-yt-url")?.value?.trim() || "";
+      const channelName = document.getElementById("input-hymn-yt-channel")?.value?.trim() || "";
+      const videoTitle = document.getElementById("input-hymn-yt-title")?.value?.trim() || "";
+      const licenseNote = document.getElementById("input-hymn-yt-license")?.value?.trim() || "";
+      if (!extractYoutubeVideoId(rawUrl))
+        return showToast("YouTube URL을 확인해 주세요.");
+      try {
+        await cloud.saveHymnLink({ hymnNumber: state2.activeHymnNumber, youtubeUrlOrId: rawUrl, videoTitle, channelName, licenseNote });
+        state2.showHymnLinkForm = false;
+        showToast("저장되었습니다.");
+        render();
+      } catch (err) {
+        showToast(err?.message || "저장에 실패했습니다.");
+      }
+    };
+  }
+  bindId("btn-delete-hymn-link", async () => {
+    if (!cloud.isAdmin())
+      return;
+    try {
+      await cloud.deleteHymnLink(state2.activeHymnNumber);
+      state2.showHymnLinkForm = false;
+      showToast("해제되었습니다.");
+      render();
+    } catch {
+      showToast("해제에 실패했습니다.");
+    }
+  });
+}
+
+// public/js/views/search.js
+var lastSearchResults = [];
+var TYPE_LABEL = {
+  bible: "성경",
+  hymn: "찬송",
+  worship: "예배"
+};
+function renderResultsHtml(ctx) {
+  const { state: state2, cloud } = ctx;
+  const query2 = state2.searchQuery.trim();
+  if (!query2) {
+    lastSearchResults = [];
+    return `<div class="empty-state">${icon("search", 22)}<span>검색어를 입력하세요</span></div>`;
+  }
+  const results = runUnifiedSearch(cloud, query2, state2.searchCategory, 50);
+  lastSearchResults = results;
+  if (results.length === 0) {
+    return `<div class="empty-state"><span>"${esc(query2)}" 결과 없음</span></div>`;
+  }
+  return `
+    <div class="soft" style="font-size:12px;margin-bottom:8px;">${results.length}건</div>
+    <div class="list-stack">
+      ${results.map((r, idx) => `
+          <button type="button" class="list-row" data-result-idx="${idx}">
+            <div class="list-row-main">
+              <div class="inline-row" style="gap:6px;">
+                <span class="badge-subtle">${TYPE_LABEL[r.item.type] || esc(r.item.type)}</span>
+                <span class="list-row-title">${highlightText(r.item.title, r.matchedTerms)}</span>
+              </div>
+              ${r.item.subtitle ? `<div class="list-row-meta">${highlightText(r.item.subtitle, r.matchedTerms)}</div>` : ""}
+              <div class="list-row-snippet">${highlightText((r.item.body || "").slice(0, 220), r.matchedTerms)}</div>
+            </div>
+          </button>`).join("")}
+    </div>
+  `;
+}
+function bindResultEvents(ctx, scope) {
+  if (!scope)
+    return;
+  scope.querySelectorAll("[data-result-idx]").forEach((el) => {
+    el.onclick = () => {
+      const r = lastSearchResults[parseInt(el.dataset.resultIdx, 10)];
+      if (r?.item?.action)
+        ctx.navigateTo(r.item.action);
+    };
+  });
+}
+function refreshSearchResults(ctx) {
+  const resultsEl = document.getElementById("fuzzy-search-results");
+  if (!resultsEl)
+    return;
+  resultsEl.innerHTML = renderResultsHtml(ctx);
+  bindResultEvents(ctx, resultsEl);
+}
+function renderSearch(ctx) {
+  const { state: state2 } = ctx;
+  return `
+    <div class="reading-col stack-md">
+      <div class="stack-sm">
+        <div class="search-field">
+          <span class="search-icon">${icon("search", 15)}</span>
+          <input
+            class="input"
+            id="fuzzy-search-input"
+            value="${esc(state2.searchQuery)}"
+            placeholder="성경, 찬송가, 예배순서지 (예: 요 3:16, ㅇㅎㅂㅇ)"
+            autocomplete="off"
+          />
+          <span class="search-trailing">
+            <button type="button" class="icon-btn" id="btn-clear-search" aria-label="지우기" style="${state2.searchQuery ? "" : "display:none;"}">
+              ${icon("close", 14)}
+            </button>
+          </span>
+        </div>
+
+        <div class="segmented" role="tablist">
+          ${[
+    ["all", "전체"],
+    ["bible", "성경"],
+    ["hymn", "찬송가"],
+    ["worship", "예배"]
+  ].map(([id, lbl]) => `<button type="button" class="${state2.searchCategory === id ? "active" : ""}" data-search-cat="${id}">${lbl}</button>`).join("")}
+        </div>
+      </div>
+
+      <div id="fuzzy-search-results">${renderResultsHtml(ctx)}</div>
+    </div>
+  `;
+}
+function mountSearch(ctx) {
+  const { state: state2, render } = ctx;
+  const input = document.getElementById("fuzzy-search-input");
+  const clearBtn = document.getElementById("btn-clear-search");
+  bindImeInput(input, (value) => {
+    state2.searchQuery = value;
+    if (clearBtn)
+      clearBtn.style.display = value ? "" : "none";
+    refreshSearchResults(ctx);
+  }, { debounceMs: 80 });
+  if (clearBtn) {
+    clearBtn.onclick = () => {
+      if (input)
+        input.value = "";
+      state2.searchQuery = "";
+      clearBtn.style.display = "none";
+      refreshSearchResults(ctx);
+      input?.focus();
+    };
+  }
+  document.querySelectorAll("[data-search-cat]").forEach((el) => {
+    el.onclick = () => {
+      state2.searchCategory = el.dataset.searchCat;
+      render();
+    };
+  });
+  bindResultEvents(ctx, document.getElementById("fuzzy-search-results"));
+}
+
+// public/js/views/today.js
+function renderToday(ctx) {
+  const { state: state2, cloud } = ctx;
+  const dev = DAILY_DEVOTIONALS[state2.devotionalIdx % DAILY_DEVOTIONALS.length];
+  const isBm = cloud.isBookmarked(`dev:${dev.id}`);
+  return `
+    <div class="reading-col stack-md">
+      <form id="today-search-form" class="search-field" role="search">
+        <span class="search-icon">${icon("search", 15)}</span>
+        <input
+          class="input"
+          id="today-search-input"
+          placeholder="성경, 찬송가, 예배순서지 검색"
+          autocomplete="off"
+        />
+        <span class="search-trailing"><kbd class="kbd">⌘K</kbd></span>
+      </form>
+
+      <article class="sheet-paper">
+        <div class="toolbar">
+          <div class="inline-row">
+            <span class="badge-subtle">${esc(dev.verseRef)}</span>
+            <span class="soft" style="font-size:12px;">${esc(dev.dateLabel)}</span>
+          </div>
+          <div class="inline-row">
+            <button class="btn btn-sm btn-ghost" id="btn-dev-open-bible" type="button">본문</button>
+            <button class="icon-btn" id="btn-dev-bm" type="button" aria-label="${isBm ? "북마크 편집" : "북마크"}" title="${isBm ? "북마크 편집" : "북마크"}">
+              ${icon(isBm ? "bookmarkFilled" : "bookmark", 15)}
+            </button>
+            <button class="btn btn-sm btn-ghost" id="btn-dev-next" type="button">
+              다음 ${icon("chevronRight", 13)}
+            </button>
+          </div>
+        </div>
+
+        <h1 class="dev-title">${esc(dev.title)}</h1>
+        <blockquote class="dev-quote scripture-font">${esc(dev.verseText)}</blockquote>
+
+        <div class="dev-section">
+          <div class="dev-label">묵상</div>
+          <p class="dev-body">${esc(dev.meditation)}</p>
+        </div>
+        <div class="dev-section">
+          <div class="dev-label">기도</div>
+          <p class="dev-body">${esc(dev.prayer)}</p>
+        </div>
+        <div class="dev-section">
+          <div class="dev-label">십자가</div>
+          <p class="dev-body">${esc(dev.crossThought)}</p>
+        </div>
+      </article>
+    </div>
+  `;
+}
+function mountToday(ctx) {
+  const { state: state2, render, navigateTo, openBookmarkModal: openBookmarkModal2 } = ctx;
+  const dev = DAILY_DEVOTIONALS[state2.devotionalIdx % DAILY_DEVOTIONALS.length];
+  const form = document.getElementById("today-search-form");
+  if (form) {
+    form.onsubmit = (e2) => {
+      e2.preventDefault();
+      state2.searchQuery = document.getElementById("today-search-input")?.value || "";
+      state2.tab = "search";
+      render();
+      requestAnimationFrame(() => document.getElementById("fuzzy-search-input")?.focus());
+    };
+  }
+  const openBible = document.getElementById("btn-dev-open-bible");
+  if (openBible) {
+    openBible.onclick = () => navigateTo({ tab: "bible", chapterKey: dev.chapterKey });
+  }
+  const bmBtn = document.getElementById("btn-dev-bm");
+  if (bmBtn) {
+    bmBtn.onclick = () => {
+      openBookmarkModal2({
+        type: "devotional",
+        refKey: `dev:${dev.id}`,
+        chapterKey: dev.chapterKey,
+        title: `${dev.verseRef} — ${dev.title}`,
+        content: dev.verseText,
+        tags: ["위로", "감사"]
+      });
+    };
+  }
+  const nextBtn = document.getElementById("btn-dev-next");
+  if (nextBtn) {
+    nextBtn.onclick = () => {
+      state2.devotionalIdx = (state2.devotionalIdx + 1) % DAILY_DEVOTIONALS.length;
+      render();
+    };
+  }
+}
+
+// public/js/ui/worshipImporter.js
+async function performLiveWorshipSearch(ctx, query2) {
+  const { state: state2, render } = ctx;
+  state2.liveSearchQuery = query2;
+  state2.liveFetching = true;
+  state2.liveSearchStatus = "검색 중...";
+  render();
+  try {
+    const res = await fetch(`/api/worship-orders/search?q=${encodeURIComponent(query2)}`);
+    const data = await res.json();
+    state2.liveSearchResults = data.results || [];
+    state2.liveSearchStatus = data.message || `${state2.liveSearchResults.length}건`;
+  } catch (err) {
+    state2.liveSearchStatus = err.message || "검색 오류";
+  } finally {
+    state2.liveFetching = false;
+    render();
+  }
+}
+async function fetchWorshipOrderFromUrl(ctx, url, title = "") {
+  const { state: state2, cloud, render, ensureApprovedUser } = ctx;
+  state2.liveFetching = true;
+  state2.liveVerificationError = "";
+  state2.liveSearchStatus = "검증 중...";
+  render();
+  try {
+    const res = await fetch("/api/worship-orders/fetch-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, title })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.order) {
+      if (res.status === 422) {
+        state2.liveVerificationError = data.error || "예장합동 소속 검증에 실패했습니다.";
+        state2.liveSearchStatus = "";
+        showToast("교단 검증 실패");
+        return;
+      }
+      throw new Error(data.error || "가져오기 실패");
+    }
+    const user = await ensureApprovedUser();
+    if (!user)
+      return;
+    const saved = await cloud.saveWorshipOrder(data.order);
+    state2.activeOrderId = saved.id;
+    state2.worshipCategory = "ALL";
+    state2.showLiveImporter = false;
+    state2.liveVerificationError = "";
+    showToast(`"${saved.title}" 저장됨`);
+  } catch (err) {
+    state2.liveSearchStatus = err.message || "수집 실패";
+    showToast("수집에 실패했습니다.");
+  } finally {
+    state2.liveFetching = false;
+    render();
+  }
+}
+function renderWorshipImporter(state2) {
+  const tab = state2.worshipImportTab || "search";
+  return `
+    <div class="surface no-print stack-sm">
+      <div class="between">
+        <div class="inline-row">
+          <strong style="font-size:13.5px;">순서지 가져오기</strong>
+          <span class="badge-subtle">예장합동 전용</span>
+        </div>
+        <button type="button" class="icon-btn" id="btn-close-importer" aria-label="닫기">${icon("close", 15)}</button>
+      </div>
+
+      <div class="segmented" role="tablist">
+        ${[
+    ["search", "검색"],
+    ["url", "URL"],
+    ["text", "붙여넣기"]
+  ].map(([id, lbl]) => `<button type="button" class="${tab === id ? "active" : ""}" data-import-tab="${id}">${lbl}</button>`).join("")}
+      </div>
+
+      ${state2.liveVerificationError ? `<div role="alert" class="banner banner-danger" style="margin-top:0;">${esc(state2.liveVerificationError)}</div>` : ""}
+
+      ${tab === "search" ? `
+            <form id="live-search-form" class="inline-row">
+              <input class="input" id="live-search-input" value="${esc(state2.liveSearchQuery)}" placeholder="추도예배, 분당우리교회" />
+              <button class="btn btn-primary" type="submit" ${state2.liveFetching ? "disabled" : ""}>${state2.liveFetching ? "..." : "검색"}</button>
+            </form>
+            ${state2.liveSearchStatus ? `<div class="soft" style="font-size:12px;">${esc(state2.liveSearchStatus)}</div>` : ""}
+            ${state2.liveSearchResults.length ? `<div class="list-stack" style="max-height:220px;overflow-y:auto;">
+                    ${state2.liveSearchResults.map((item, idx) => `
+                        <div class="list-row" style="align-items:center;">
+                          <div class="list-row-main">
+                            <div class="list-row-title">${esc(item.title)}</div>
+                            <div class="list-row-meta">${esc(item.source)}</div>
+                          </div>
+                          <button type="button" class="btn btn-sm" data-fetch-result="${idx}">가져오기</button>
+                        </div>`).join("")}
+                  </div>` : ""}
+          ` : tab === "url" ? `
+            <form id="live-url-form" class="inline-row">
+              <input class="input" id="live-url-input" placeholder="https://..." />
+              <button class="btn btn-primary" type="submit" ${state2.liveFetching ? "disabled" : ""}>수집</button>
+            </form>
+          ` : `
+            <textarea class="textarea" id="paste-order-text" placeholder="대한예수교장로회(합동) 교회 예배순서지 본문"></textarea>
+            <div style="display:flex;justify-content:flex-end;">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-parse-pasted">검증·저장</button>
+            </div>
+          `}
+    </div>
+  `;
+}
+function mountWorshipImporter(ctx) {
+  const { state: state2, cloud, render, ensureApprovedUser } = ctx;
+  const closeImp = document.getElementById("btn-close-importer");
+  if (closeImp)
+    closeImp.onclick = () => {
+      state2.showLiveImporter = false;
+      render();
+    };
+  document.querySelectorAll("[data-import-tab]").forEach((el) => {
+    el.onclick = () => {
+      state2.worshipImportTab = el.dataset.importTab;
+      render();
+    };
+  });
+  const searchForm = document.getElementById("live-search-form");
+  if (searchForm) {
+    searchForm.onsubmit = (e2) => {
+      e2.preventDefault();
+      performLiveWorshipSearch(ctx, document.getElementById("live-search-input").value);
     };
   }
   document.querySelectorAll("[data-fetch-result]").forEach((el) => {
     el.onclick = () => {
-      const item = state.liveSearchResults[parseInt(el.dataset.fetchResult, 10)];
+      const item = state2.liveSearchResults[parseInt(el.dataset.fetchResult, 10)];
       if (item)
-        fetchWorshipOrderFromUrl(item.link, item.title);
+        fetchWorshipOrderFromUrl(ctx, item.link, item.title);
     };
   });
-  const liveUrlForm = document.getElementById("live-url-form");
-  if (liveUrlForm) {
-    liveUrlForm.onsubmit = (e2) => {
+  const urlForm = document.getElementById("live-url-form");
+  if (urlForm) {
+    urlForm.onsubmit = (e2) => {
       e2.preventDefault();
       const url = document.getElementById("live-url-input").value.trim();
       if (url)
-        fetchWorshipOrderFromUrl(url);
+        fetchWorshipOrderFromUrl(ctx, url);
     };
   }
-  const parsePastedBtn = document.getElementById("btn-parse-pasted");
-  if (parsePastedBtn) {
-    parsePastedBtn.onclick = async () => {
-      const raw = document.getElementById("paste-order-text").value.trim();
+  const parseBtn = document.getElementById("btn-parse-pasted");
+  if (parseBtn) {
+    parseBtn.onclick = async () => {
+      const raw = document.getElementById("paste-order-text")?.value.trim();
       if (!raw)
-        return showToast("예배순서지 본문을 붙여넣어 주세요.");
-      state.liveVerificationError = "";
+        return showToast("본문을 붙여넣어 주세요.");
+      state2.liveVerificationError = "";
       let order;
       try {
-        order = parseWorshipOrderText(raw, {
-          sourceName: "직접 붙여넣기 자동 파싱",
-          requireHapdong: true
-        });
+        order = parseWorshipOrderText(raw, { sourceName: "직접 붙여넣기", requireHapdong: true });
       } catch (err) {
-        state.liveVerificationError = err.message;
-        showToast("⛔ 대한예수교장로회(합동) 소속 교회 확인이 필요합니다.");
+        state2.liveVerificationError = err.message;
         render();
         return;
       }
@@ -60087,27 +60173,165 @@ function bindEvents() {
         return;
       try {
         const saved = await cloud.saveWorshipOrder(order);
-        state.activeOrderId = saved.id;
-        state.worshipCategory = "ALL";
-        state.showLiveImporter = false;
-        state.liveVerificationError = "";
-        showToast(`✅ 대한예수교장로회(합동) 검증 완료! "${saved.title}" 순서지가 저장되었습니다.`);
+        state2.activeOrderId = saved.id;
+        state2.worshipCategory = "ALL";
+        state2.showLiveImporter = false;
+        showToast(`"${saved.title}" 저장됨`);
         render();
       } catch (err) {
-        state.liveVerificationError = err.message || "순서지 저장 중 오류가 발생했습니다.";
-        showToast("순서지 저장 중 오류가 발생했습니다.");
+        state2.liveVerificationError = err.message || "저장에 실패했습니다.";
         render();
       }
     };
   }
+}
+
+// public/js/views/worship.js
+var WORSHIP_CATS = [
+  ["ALL", "전체"],
+  ["추도예배", "추도"],
+  ["명절예배", "명절"],
+  ["주일예배", "주일"],
+  ["감사예배", "감사"],
+  ["특별예배", "특별"],
+  ["가정예배", "가정"]
+];
+function renderWorship(ctx) {
+  const { state: state2, cloud } = ctx;
+  const allOrders = getAllWorshipOrders(cloud);
+  const filtered = allOrders.filter((o) => state2.worshipCategory === "ALL" || o.category === state2.worshipCategory);
+  const activeOrder = allOrders.find((o) => o.id === state2.activeOrderId) || filtered[0] || allOrders[0];
+  const meta = activeOrder ? getEffectiveMeta(activeOrder) : {};
+  const isBm = activeOrder && cloud.isBookmarked(`worship:${activeOrder.id}`);
+  const isOwned = Boolean(activeOrder && !activeOrder.isShared && cloud.user && activeOrder.ownerId === cloud.user.uid);
+  const isShared = Boolean(activeOrder?.isShared);
+  return `
+    <div class="split-pane">
+      <aside class="split-sidebar no-print">
+        <div class="between">
+          <strong style="font-size:15px;letter-spacing:-0.02em;">예배순서지</strong>
+          <button type="button" class="icon-btn" id="btn-open-importer" title="가져오기" aria-label="가져오기">
+            ${icon("plus", 16)}
+          </button>
+        </div>
+
+        <div class="pill-row">
+          ${WORSHIP_CATS.map(([id, lbl]) => `<button type="button" class="chip ${state2.worshipCategory === id ? "active" : ""}" data-w-cat="${id}">${lbl}</button>`).join("")}
+        </div>
+
+        <div class="list-stack split-list">
+          ${filtered.map((o) => {
+    const origin = o.isShared ? "공용" : o.ownerId ? "내 저장" : "표준";
+    return `
+                <button type="button" class="list-row ${activeOrder && o.id === activeOrder.id ? "active" : ""}" data-order-id="${esc(o.id)}">
+                  <div class="list-row-main">
+                    <div class="list-row-title">${esc(o.title)}</div>
+                    <div class="list-row-meta">${esc(o.category)} · ${origin}</div>
+                  </div>
+                </button>`;
+  }).join("")}
+        </div>
+      </aside>
+
+      <div class="stack-md">
+        ${state2.showLiveImporter ? renderWorshipImporter(state2) : ""}
+
+        ${activeOrder ? `
+          <article class="sheet-paper">
+            <div class="sheet-head">
+              <div style="min-width:0;flex:1;">
+                <h1>${esc(activeOrder.title)}</h1>
+                <div class="sheet-meta">${esc(activeOrder.category)} · ${esc(activeOrder.sourceName)} · 예장합동</div>
+              </div>
+              <div class="inline-row no-print" style="flex-wrap:wrap;gap:4px;">
+                <button type="button" class="btn btn-sm ${state2.worshipEditOpen ? "active" : ""}" id="btn-order-edit">
+                  ${icon("sliders", 13)} 편집
+                </button>
+                <button type="button" class="icon-btn" id="btn-order-bm" title="북마크" aria-label="북마크">
+                  ${icon(isBm ? "bookmarkFilled" : "bookmark", 15)}
+                </button>
+                <button type="button" class="icon-btn" id="btn-order-copy" title="복사" aria-label="복사">${icon("copy", 15)}</button>
+                <button type="button" class="icon-btn" id="btn-order-print" title="인쇄" aria-label="인쇄">${icon("print", 15)}</button>
+                ${isOwned ? `<button type="button" class="icon-btn" id="btn-order-delete" title="삭제" aria-label="삭제">${icon("trash", 15)}</button>` : ""}
+                ${isShared && cloud.isAdmin() ? `<button type="button" class="btn btn-sm btn-danger-ghost" id="btn-shared-order-delete">공용 삭제</button>` : ""}
+              </div>
+            </div>
+
+            ${state2.worshipEditOpen ? `
+              <div class="surface no-print stack-sm" style="margin-top:16px;background:var(--surface-2);">
+                <div class="meta-grid">
+                  <div class="field"><label>고인 / 대상</label><input class="input" data-meta-field="honoree" value="${esc(meta.honoree || "")}" maxlength="120" /></div>
+                  <div class="field"><label>예배 명칭</label><input class="input" data-meta-field="occasion" value="${esc(meta.occasion || "")}" maxlength="120" /></div>
+                  <div class="field"><label>인도자</label><input class="input" data-meta-field="leader" value="${esc(meta.leader || "")}" maxlength="120" /></div>
+                  <div class="field"><label>대표기도자</label><input class="input" data-meta-field="prayerPerson" value="${esc(meta.prayerPerson || "")}" maxlength="120" /></div>
+                </div>
+                <div class="inline-row" style="justify-content:flex-end;">
+                  ${cloud.isAdmin() ? '<button type="button" class="btn btn-sm" id="btn-publish-shared-order">공용 배포</button>' : ""}
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-save-order-cloud">저장</button>
+                </div>
+              </div>` : ""}
+
+            <div style="margin-top:6px;">
+              ${(activeOrder.steps || []).map((s) => `
+                  <div class="liturgy-step">
+                    <div class="liturgy-num">${s.order}</div>
+                    <div>
+                      <div class="liturgy-head">
+                        <strong>${esc(interpolateMeta(s.title, meta))}</strong>
+                        <span class="soft" style="font-size:12px;" data-step-leader>${esc(interpolateMeta(s.leader, meta))}</span>
+                      </div>
+                      <div class="liturgy-content scripture-font">${esc(interpolateMeta(s.content, meta))}</div>
+                      <div class="pill-row no-print" style="margin-top:8px;">
+                        ${s.bibleRef && hasChapterKey(s.bibleRef.chapterKey, state2.customChapters) ? `<button type="button" class="btn btn-sm btn-ghost" data-jump-bible="${esc(s.bibleRef.chapterKey)}">${icon("book", 13)} ${esc(s.bibleRef.label)}</button>` : ""}
+                        ${s.hymnNumber && Number(s.hymnNumber) >= 1 && Number(s.hymnNumber) <= 645 ? `<button type="button" class="btn btn-sm btn-ghost" data-jump-hymn="${Number(s.hymnNumber)}">${icon("music", 13)} ${Number(s.hymnNumber)}장</button>` : ""}
+                      </div>
+                    </div>
+                  </div>`).join("")}
+            </div>
+          </article>` : `<div class="empty-state">순서지가 없습니다</div>`}
+      </div>
+    </div>
+  `;
+}
+function mountWorship(ctx) {
+  const { state: state2, cloud, render, navigateTo, ensureApprovedUser, openBookmarkModal: openBookmarkModal2 } = ctx;
+  const activeOrder = () => getAllWorshipOrders(cloud).find((o) => o.id === state2.activeOrderId);
+  const openImp = document.getElementById("btn-open-importer");
+  if (openImp) {
+    openImp.onclick = () => {
+      state2.showLiveImporter = !state2.showLiveImporter;
+      render();
+      if (state2.showLiveImporter && state2.worshipImportTab === "search" && !state2.liveSearchResults.length) {
+        performLiveWorshipSearch(ctx, state2.liveSearchQuery);
+      }
+    };
+  }
+  mountWorshipImporter(ctx);
+  document.querySelectorAll("[data-w-cat]").forEach((el) => {
+    el.onclick = () => {
+      state2.worshipCategory = el.dataset.wCat;
+      render();
+    };
+  });
+  document.querySelectorAll("[data-order-id]").forEach((el) => {
+    el.onclick = () => {
+      state2.activeOrderId = el.dataset.orderId;
+      render();
+    };
+  });
+  const editBtn = document.getElementById("btn-order-edit");
+  if (editBtn)
+    editBtn.onclick = () => {
+      state2.worshipEditOpen = !state2.worshipEditOpen;
+      render();
+    };
   document.querySelectorAll("[data-meta-field]").forEach((el) => {
     el.oninput = (e2) => {
-      const allOrders = getAllWorshipOrders();
-      const order = allOrders.find((o) => o.id === state.activeOrderId);
+      const order = activeOrder();
       if (!order)
         return;
-      state.draftMetaOverrides[order.id] = {
-        ...state.draftMetaOverrides[order.id] || {},
+      state2.draftMetaOverrides[order.id] = {
+        ...state2.draftMetaOverrides[order.id] || {},
         [el.dataset.metaField]: e2.target.value
       };
       const meta = getEffectiveMeta(order);
@@ -60116,81 +60340,80 @@ function bindEvents() {
         if (!s)
           return;
         const titleEl = stepEl.querySelector("strong");
+        const leaderEl = stepEl.querySelector("[data-step-leader]");
         const contentEl = stepEl.querySelector(".liturgy-content");
         if (titleEl)
           titleEl.textContent = interpolateMeta(s.title, meta);
+        if (leaderEl)
+          leaderEl.textContent = interpolateMeta(s.leader, meta);
         if (contentEl)
           contentEl.textContent = interpolateMeta(s.content, meta);
       });
     };
   });
-  const saveOrderCloudBtn = document.getElementById("btn-save-order-cloud");
-  if (saveOrderCloudBtn) {
-    saveOrderCloudBtn.onclick = async () => {
-      const order = getAllWorshipOrders().find((o) => o.id === state.activeOrderId);
-      if (!order)
-        return;
-      const user = await ensureApprovedUser();
-      if (!user)
+  const saveBtn = document.getElementById("btn-save-order-cloud");
+  if (saveBtn) {
+    saveBtn.onclick = async () => {
+      const order = activeOrder();
+      if (!order || !await ensureApprovedUser())
         return;
       try {
         const saved = await cloud.saveWorshipOrder({ ...order, meta: getEffectiveMeta(order) });
-        delete state.draftMetaOverrides[order.id];
-        state.activeOrderId = saved.id;
-        showToast("맞춤 예배순서지가 내 계정에 저장되었습니다.");
+        delete state2.draftMetaOverrides[order.id];
+        state2.activeOrderId = saved.id;
+        showToast("저장되었습니다.");
         render();
       } catch {
-        showToast("예배순서지 저장 중 오류가 발생했습니다.");
+        showToast("저장에 실패했습니다.");
       }
     };
   }
-  const publishSharedBtn = document.getElementById("btn-publish-shared-order");
-  if (publishSharedBtn) {
-    publishSharedBtn.onclick = async () => {
+  const pubBtn = document.getElementById("btn-publish-shared-order");
+  if (pubBtn) {
+    pubBtn.onclick = async () => {
       if (!cloud.isAdmin())
         return;
-      const order = getAllWorshipOrders().find((o) => o.id === state.activeOrderId);
+      const order = activeOrder();
       if (!order)
         return;
       try {
         const published = await cloud.publishSharedWorshipOrder({ ...order, meta: getEffectiveMeta(order) });
-        delete state.draftMetaOverrides[order.id];
-        state.activeOrderId = published.id;
-        showToast("\uD83C\uDFDB️ 모든 승인된 사용자에게 교회 공용 예배순서지가 배포되었습니다!");
+        delete state2.draftMetaOverrides[order.id];
+        state2.activeOrderId = published.id;
+        showToast("공용 순서지가 배포되었습니다.");
         render();
       } catch {
-        showToast("공용 예배순서지 배포 중 오류가 발생했습니다.");
+        showToast("배포에 실패했습니다.");
       }
     };
   }
-  const orderDeleteBtn = document.getElementById("btn-order-delete");
-  if (orderDeleteBtn) {
-    orderDeleteBtn.onclick = async () => {
-      const user = await ensureApprovedUser();
-      if (!user)
+  const delBtn = document.getElementById("btn-order-delete");
+  if (delBtn) {
+    delBtn.onclick = async () => {
+      if (!await ensureApprovedUser())
         return;
-      await cloud.deleteWorshipOrder(state.activeOrderId);
-      state.activeOrderId = INITIAL_WORSHIP_ORDERS[0].id;
-      showToast("저장된 예배순서지를 삭제했습니다.");
+      await cloud.deleteWorshipOrder(state2.activeOrderId);
+      state2.activeOrderId = INITIAL_WORSHIP_ORDERS[0].id;
+      showToast("삭제되었습니다.");
     };
   }
-  const sharedDeleteBtn = document.getElementById("btn-shared-order-delete");
-  if (sharedDeleteBtn) {
-    sharedDeleteBtn.onclick = async () => {
+  const sharedDelBtn = document.getElementById("btn-shared-order-delete");
+  if (sharedDelBtn) {
+    sharedDelBtn.onclick = async () => {
       if (!cloud.isAdmin())
         return;
-      await cloud.deleteSharedWorshipOrder(state.activeOrderId);
-      state.activeOrderId = INITIAL_WORSHIP_ORDERS[0].id;
-      showToast("교회 공용 예배순서지를 삭제했습니다.");
+      await cloud.deleteSharedWorshipOrder(state2.activeOrderId);
+      state2.activeOrderId = INITIAL_WORSHIP_ORDERS[0].id;
+      showToast("삭제되었습니다.");
     };
   }
-  const orderBm = document.getElementById("btn-order-bm");
-  if (orderBm) {
-    orderBm.onclick = () => {
-      const order = getAllWorshipOrders().find((o) => o.id === state.activeOrderId);
+  const bmBtn = document.getElementById("btn-order-bm");
+  if (bmBtn) {
+    bmBtn.onclick = () => {
+      const order = activeOrder();
       if (!order)
         return;
-      openBookmarkModal({
+      openBookmarkModal2({
         type: "worship",
         refKey: `worship:${order.id}`,
         title: `[예배순서지] ${order.title}`,
@@ -60199,352 +60422,200 @@ function bindEvents() {
       });
     };
   }
-  const orderCopy = document.getElementById("btn-order-copy");
-  if (orderCopy) {
-    orderCopy.onclick = () => {
-      const order = getAllWorshipOrders().find((o) => o.id === state.activeOrderId);
+  const copyBtn = document.getElementById("btn-order-copy");
+  if (copyBtn) {
+    copyBtn.onclick = () => {
+      const order = activeOrder();
       if (!order)
         return;
       const meta = getEffectiveMeta(order);
-      const lines = [
+      const text = [
         `[${order.title}]`,
         ...(order.steps || []).map((s) => `${s.order}. ${interpolateMeta(s.title, meta)} (${interpolateMeta(s.leader, meta)})
 ${interpolateMeta(s.content, meta)}`)
-      ];
-      navigator.clipboard?.writeText(lines.join(`
+      ].join(`
 
-`)).catch(() => {});
-      showToast("예배순서지 전체가 클립보드에 복사되었습니다.");
+`);
+      navigator.clipboard?.writeText(text).catch(() => {});
+      showToast("복사되었습니다.");
     };
   }
-  const orderPrint = document.getElementById("btn-order-print");
-  if (orderPrint)
-    orderPrint.onclick = () => window.print();
+  const printBtn = document.getElementById("btn-order-print");
+  if (printBtn)
+    printBtn.onclick = () => window.print();
   document.querySelectorAll("[data-jump-bible]").forEach((el) => {
     el.onclick = () => navigateTo({ tab: "bible", chapterKey: el.dataset.jumpBible });
   });
   document.querySelectorAll("[data-jump-hymn]").forEach((el) => {
     el.onclick = () => navigateTo({ tab: "hymns", hymnNumber: parseInt(el.dataset.jumpHymn, 10) });
   });
-  const bindHymnItemEvents = (scope = document) => {
-    scope.querySelectorAll("[data-hymn-num]").forEach((el) => {
-      el.onclick = () => {
-        const num = parseInt(el.dataset.hymnNum, 10);
-        if (!Number.isInteger(num))
-          return;
-        audio.stopHymn();
-        state.playingHymnNumber = null;
-        state.customAbcHymn = null;
-        state.activeHymnNumber = num;
-        state.hymnRangeIdx = Math.min(HYMN_RANGES.length - 1, Math.floor((num - 1) / 100));
-        state.showHymnLinkForm = false;
-        render();
+}
+
+// public/js/app.js
+var VIEWS = {
+  today: { render: renderToday, mount: mountToday },
+  bible: { render: renderBible, mount: mountBible },
+  search: { render: renderSearch, mount: mountSearch },
+  bookmarks: { render: renderBookmarks, mount: mountBookmarks },
+  worship: { render: renderWorship, mount: mountWorship },
+  hymns: { render: renderHymns, mount: mountHymns },
+  admin: { render: renderAdmin, mount: mountAdmin }
+};
+var ROLE_META = {
+  admin: { label: "관리자", color: "var(--accent)" },
+  approved: { label: "승인", color: "var(--success)" },
+  rejected: { label: "거절", color: "var(--danger)" },
+  pending: { label: "대기", color: "var(--ink-soft)" }
+};
+var cloud = createCloudStore(() => render());
+var navigateTo = createNavigator({ render });
+async function ensureSignedIn() {
+  if (auth2.currentUser)
+    return auth2.currentUser;
+  const res = await signInWithGoogle();
+  if (res.user) {
+    state.authBanner = null;
+    showToast(`${res.user.displayName || "성도"}님 로그인됨`);
+    render();
+    return res.user;
+  }
+  if (res.needsExternalBrowser) {
+    state.authBanner = "팝업이 차단되었습니다. 새 창에서 열어 Google 로그인을 진행해 주세요.";
+    render();
+  } else if (res.errorMessage) {
+    showToast(res.errorMessage);
+  }
+  return null;
+}
+async function ensureApprovedUser() {
+  const user = await ensureSignedIn();
+  if (!user)
+    return null;
+  if (cloud.isApprovedOrAdmin())
+    return user;
+  showToast("관리자 승인 후 이용 가능합니다.");
+  openApprovalRequestModal(ctx);
+  return null;
+}
+var ctx = {
+  state,
+  cloud,
+  audio,
+  navigateTo,
+  render,
+  ensureSignedIn,
+  ensureApprovedUser,
+  openBookmarkModal: (entry) => openBookmarkModal(ctx, entry),
+  openApprovalRequestModal: () => openApprovalRequestModal(ctx)
+};
+function renderAuthControls() {
+  const host = document.getElementById("auth-controls");
+  const banner = document.getElementById("auth-banner-slot");
+  if (host) {
+    if (cloud.user) {
+      const rm = ROLE_META[cloud.getRole()] || ROLE_META.pending;
+      const label = esc(cloud.user.displayName || cloud.user.email || "계정");
+      host.innerHTML = `
+        <span class="role-pill"><span class="dot" style="background:${rm.color};"></span>${rm.label}</span>
+        <button class="btn btn-sm btn-ghost" id="btn-sign-out" type="button" title="${label}">로그아웃</button>
+      `;
+      document.getElementById("btn-sign-out").onclick = async () => {
+        await signOutUser();
+        if (state.tab === "admin")
+          state.tab = "today";
+        showToast("로그아웃되었습니다.");
       };
-    });
-  };
-  bindHymnItemEvents(document.getElementById("hymn-list-results") || document);
-  const hymnSearchInput = document.getElementById("hymn-search-input");
-  const clearHymnSearch = document.getElementById("btn-clear-hymn-search");
-  const updateHymnSearchResults = (value) => {
-    state.hymnSearchQuery = value;
-    if (clearHymnSearch)
-      clearHymnSearch.style.display = value ? "" : "none";
-    const resultsEl = document.getElementById("hymn-list-results");
-    if (resultsEl) {
-      resultsEl.innerHTML = renderHymnCatalogListHtml();
-      bindHymnItemEvents(resultsEl);
-    }
-  };
-  if (hymnSearchInput) {
-    hymnSearchInput.oninput = (e2) => updateHymnSearchResults(e2.target.value);
-    hymnSearchInput.addEventListener("compositionend", (e2) => updateHymnSearchResults(e2.target.value));
-  }
-  if (clearHymnSearch) {
-    clearHymnSearch.onclick = () => {
-      state.hymnSearchQuery = "";
-      render();
-      document.getElementById("hymn-search-input")?.focus();
-    };
-  }
-  document.querySelectorAll("[data-hymn-filter]").forEach((el) => {
-    el.onclick = () => {
-      state.hymnFilterMode = el.dataset.hymnFilter;
-      render();
-    };
-  });
-  document.querySelectorAll("[data-hymn-range]").forEach((el) => {
-    el.onclick = () => {
-      state.hymnRangeIdx = parseInt(el.dataset.hymnRange, 10) || 0;
-      render();
-    };
-  });
-  const toggleHymnLinkBtn = document.getElementById("btn-toggle-hymn-link-form");
-  if (toggleHymnLinkBtn) {
-    toggleHymnLinkBtn.onclick = () => {
-      state.showHymnLinkForm = !state.showHymnLinkForm;
-      render();
-    };
-  }
-  const hymnLinkForm = document.getElementById("hymn-link-form");
-  if (hymnLinkForm) {
-    hymnLinkForm.onsubmit = async (e2) => {
-      e2.preventDefault();
-      if (!cloud.isAdmin())
-        return;
-      const rawUrl = document.getElementById("input-hymn-yt-url")?.value?.trim() || "";
-      const channelName = document.getElementById("input-hymn-yt-channel")?.value?.trim() || "";
-      const videoTitle = document.getElementById("input-hymn-yt-title")?.value?.trim() || "";
-      const licenseNote = document.getElementById("input-hymn-yt-license")?.value?.trim() || "";
-      if (!extractYoutubeVideoId(rawUrl)) {
-        showToast("올바른 YouTube 영상 URL(youtube.com/watch?v=... 또는 youtu.be/...)을 입력해 주세요.");
-        return;
-      }
-      if (!channelName || !licenseNote) {
-        showToast("공식 채널명과 저작권 확인 메모를 모두 입력해 주세요.");
-        return;
-      }
-      try {
-        await cloud.saveHymnLink({
-          hymnNumber: state.activeHymnNumber,
-          youtubeUrlOrId: rawUrl,
-          videoTitle,
-          channelName,
-          licenseNote
-        });
-        state.showHymnLinkForm = false;
-        showToast(`✅ 새찬송가 ${state.activeHymnNumber}장 공식 YouTube 영상이 저장되었습니다.`);
-        render();
-      } catch (err) {
-        showToast(`공식 영상 저장 중 오류: ${err?.message || "권한 또는 입력값을 확인해 주세요."}`);
-      }
-    };
-  }
-  const deleteHymnLinkBtn = document.getElementById("btn-delete-hymn-link");
-  if (deleteHymnLinkBtn) {
-    deleteHymnLinkBtn.onclick = async () => {
-      if (!cloud.isAdmin())
-        return;
-      try {
-        await cloud.deleteHymnLink(state.activeHymnNumber);
-        state.showHymnLinkForm = false;
-        showToast(`새찬송가 ${state.activeHymnNumber}장 공식 영상 연결을 해제했습니다.`);
-        render();
-      } catch {
-        showToast("영상 연결 해제 중 오류가 발생했습니다.");
-      }
-    };
-  }
-  if (state.tab === "hymns") {
-    const entry = getHymnEntry(state.activeHymnNumber) || getHymnEntry(HYMNS[0].number);
-    const scoreData = state.customAbcHymn ? { abc: state.customAbcHymn.abc } : getHymnScore(entry.number);
-    const sheetEl = document.getElementById("hymn-sheet-canvas");
-    currentHymnVisualObj = null;
-    if (scoreData?.abc) {
-      try {
-        if (sheetEl) {
-          const rendered = import_abcjs.default.renderAbc(sheetEl, scoreData.abc, {
-            responsive: "resize",
-            visualTranspose: state.hymnTranspose,
-            staffwidth: 740,
-            paddingtop: 8,
-            paddingbottom: 10,
-            paddingleft: 6,
-            paddingright: 6,
-            add_classes: true
-          });
-          currentHymnVisualObj = rendered?.[0] || null;
-        } else {
-          const parsed = import_abcjs.default.parseOnly(scoreData.abc);
-          currentHymnVisualObj = parsed?.[0] || null;
-        }
-      } catch (err) {
-        if (sheetEl) {
-          sheetEl.innerHTML = `<div style="padding:12px;font-size:13px;color:#b43c3c;">악보 렌더링 중 오류가 발생했습니다: ${esc(err.message)}</div>`;
-        }
-      }
+    } else {
+      host.innerHTML = `<button class="btn btn-sm btn-primary" id="btn-sign-in" type="button">로그인</button>`;
+      document.getElementById("btn-sign-in").onclick = () => ensureSignedIn();
     }
   }
-  const formatSec = (s) => {
-    const total = Math.max(0, Math.floor(s || 0));
-    const m = Math.floor(total / 60);
-    const r = total % 60;
-    return `${m}:${String(r).padStart(2, "0")}`;
-  };
-  const playHymnBtn = document.getElementById("btn-play-hymn");
-  if (playHymnBtn) {
-    playHymnBtn.onclick = () => {
-      const entry = getHymnEntry(state.activeHymnNumber) || getHymnEntry(HYMNS[0].number);
-      const builtInHymn = entry.builtIn || null;
-      const playId = state.customAbcHymn ? "custom-abc" : entry.number;
-      const updateProgress = (elapsed, total) => {
-        const fill = document.getElementById("piano-progress-fill");
-        const timeEl = document.getElementById("piano-time-text");
-        if (fill && total > 0)
-          fill.style.width = `${Math.min(100, elapsed / total * 100)}%`;
-        if (timeEl)
-          timeEl.textContent = `${formatSec(elapsed)} / ${formatSec(total)}`;
-      };
-      if (currentHymnVisualObj) {
-        audio.playHymnFromAbc(playId, currentHymnVisualObj, {
-          tempoScale: state.hymnTempoScale,
-          transpose: state.hymnTranspose,
-          style: state.hymnPianoStyle,
-          baseBpm: state.customAbcHymn ? 86 : builtInHymn?.tempo || 86,
-          onStateChange: (playingId) => {
-            state.playingHymnNumber = playingId;
-            render();
-          },
-          onProgress: updateProgress
-        });
-      } else if (builtInHymn) {
-        audio.playHymn(builtInHymn, (playingId) => {
-          state.playingHymnNumber = playingId;
-          render();
-        });
-      }
-    };
+  if (!banner)
+    return;
+  const parts = [];
+  if (state.authBanner) {
+    const standalone = esc(getStandaloneUrl().toString());
+    parts.push(`
+      <div role="alert" class="banner">
+        <span>${esc(state.authBanner)}</span>
+        <div class="inline-row">
+          <a class="btn btn-sm btn-primary" href="${standalone}" target="_blank" rel="noopener noreferrer">새 창 열기</a>
+          <button class="btn btn-sm btn-ghost" id="btn-dismiss-auth-banner" type="button">닫기</button>
+        </div>
+      </div>
+    `);
   }
-  document.querySelectorAll("[data-piano-style]").forEach((el) => {
-    el.onclick = () => {
-      audio.stopHymn();
-      state.playingHymnNumber = null;
-      state.hymnPianoStyle = el.dataset.pianoStyle;
+  if (cloud.user && cloud.profileLoaded && !cloud.isApprovedOrAdmin()) {
+    const msg = cloud.getRole() === "rejected" ? "사용 승인이 거절되었습니다." : "관리자 승인 대기 중입니다.";
+    parts.push(`
+      <div role="status" class="banner">
+        <span>${msg}</span>
+        <button class="btn btn-sm" id="btn-open-approval-modal" type="button">승인 요청</button>
+      </div>
+    `);
+  }
+  if (cloud.lastError) {
+    parts.push(`<div role="alert" class="banner banner-danger">${esc(cloud.lastError)}</div>`);
+  }
+  banner.innerHTML = parts.join("");
+  const dismissBtn = document.getElementById("btn-dismiss-auth-banner");
+  if (dismissBtn)
+    dismissBtn.onclick = () => {
+      state.authBanner = null;
+      renderAuthControls();
+    };
+  const openAppr = document.getElementById("btn-open-approval-modal");
+  if (openAppr)
+    openAppr.onclick = () => openApprovalRequestModal(ctx);
+}
+function renderNavs() {
+  const desktopNav = document.getElementById("desktop-nav");
+  const bottomNav = document.getElementById("bottom-nav");
+  const tabs = getActiveTabs(cloud);
+  const bmCount = cloud.listBookmarks().length;
+  const pendingCount = cloud.allUsers.filter((u) => u.role === "pending").length;
+  if (bottomNav)
+    bottomNav.style.setProperty("--nav-cols", String(tabs.length));
+  if (desktopNav) {
+    desktopNav.innerHTML = tabs.map((t) => {
+      const count = t.id === "bookmarks" && bmCount ? bmCount : t.id === "admin" && pendingCount ? pendingCount : 0;
+      return `
+          <button type="button" class="nav-pill ${state.tab === t.id ? "active" : ""}" data-tab="${t.id}">
+            ${t.label}${count ? `<span class="nav-count">${count}</span>` : ""}
+          </button>`;
+    }).join("");
+  }
+  if (bottomNav) {
+    bottomNav.innerHTML = tabs.map((t) => `
+          <button type="button" class="bnav-btn ${state.tab === t.id ? "active" : ""}" data-tab="${t.id}">
+            ${icon(t.icon, 18)}
+            <span>${t.label}</span>
+          </button>`).join("");
+  }
+  document.querySelectorAll("[data-tab]").forEach((btn) => {
+    btn.onclick = () => {
+      state.tab = btn.dataset.tab;
       render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     };
   });
-  document.querySelectorAll("[data-hymn-view]").forEach((el) => {
-    el.onclick = () => {
-      state.hymnViewMode = el.dataset.hymnView;
-      render();
-    };
-  });
-  const transDown = document.getElementById("btn-trans-down");
-  if (transDown) {
-    transDown.onclick = () => {
-      audio.stopHymn();
-      state.playingHymnNumber = null;
-      state.hymnTranspose = Math.max(-4, state.hymnTranspose - 1);
-      render();
-    };
-  }
-  const transUp = document.getElementById("btn-trans-up");
-  if (transUp) {
-    transUp.onclick = () => {
-      audio.stopHymn();
-      state.playingHymnNumber = null;
-      state.hymnTranspose = Math.min(4, state.hymnTranspose + 1);
-      render();
-    };
-  }
-  const tempoDown = document.getElementById("btn-tempo-down");
-  if (tempoDown) {
-    tempoDown.onclick = () => {
-      audio.stopHymn();
-      state.playingHymnNumber = null;
-      state.hymnTempoScale = Math.max(0.75, Number((state.hymnTempoScale - 0.05).toFixed(2)));
-      render();
-    };
-  }
-  const tempoUp = document.getElementById("btn-tempo-up");
-  if (tempoUp) {
-    tempoUp.onclick = () => {
-      audio.stopHymn();
-      state.playingHymnNumber = null;
-      state.hymnTempoScale = Math.min(1.25, Number((state.hymnTempoScale + 0.05).toFixed(2)));
-      render();
-    };
-  }
-  const printSheetBtn = document.getElementById("btn-print-sheet");
-  if (printSheetBtn)
-    printSheetBtn.onclick = () => window.print();
-  const toggleAbcBtn = document.getElementById("btn-toggle-abc-importer");
-  if (toggleAbcBtn)
-    toggleAbcBtn.onclick = () => {
-      state.showAbcImporter = !state.showAbcImporter;
-      render();
-    };
-  const closeAbcBtn = document.getElementById("btn-close-abc-importer");
-  if (closeAbcBtn)
-    closeAbcBtn.onclick = () => {
-      state.showAbcImporter = false;
-      render();
-    };
-  const resetAbcBtn = document.getElementById("btn-reset-abc");
-  if (resetAbcBtn) {
-    resetAbcBtn.onclick = () => {
-      audio.stopHymn();
-      state.playingHymnNumber = null;
-      state.customAbcHymn = null;
-      state.showAbcImporter = false;
-      render();
-    };
-  }
-  const abcFileIn = document.getElementById("input-abc-file");
-  if (abcFileIn) {
-    abcFileIn.onchange = async (e2) => {
-      const f2 = e2.target.files?.[0];
-      if (!f2)
-        return;
-      const txt = await f2.text();
-      const ta2 = document.getElementById("textarea-abc-input");
-      if (ta2)
-        ta2.value = txt;
-    };
-  }
-  const applyAbcBtn = document.getElementById("btn-apply-abc");
-  if (applyAbcBtn) {
-    applyAbcBtn.onclick = () => {
-      const raw = document.getElementById("textarea-abc-input")?.value?.trim();
-      if (!raw)
-        return showToast("ABC 악보 텍스트를 입력하거나 파일을 선택해 주세요.");
-      const titleMatch = raw.match(/^T:\s*(.+)$/m);
-      const title = titleMatch ? titleMatch[1].trim() : "불러온 찬송가 악보";
-      audio.stopHymn();
-      state.playingHymnNumber = null;
-      state.customAbcHymn = { title, abc: raw };
-      state.showAbcImporter = false;
-      state.hymnViewMode = "both";
-      showToast(`\uD83C\uDFBC "${title}" 악보를 불러왔습니다. 피아노 반주를 재생해 보세요!`);
-      render();
-    };
-  }
-  const hymnBm = document.getElementById("btn-hymn-bm");
-  if (hymnBm) {
-    hymnBm.onclick = () => {
-      const entry = getHymnEntry(state.activeHymnNumber) || getHymnEntry(HYMNS[0].number);
-      const builtInHymn = entry.builtIn || null;
-      const subtitle = `${entry.category}${entry.oldNumber ? ` · 통일 ${entry.oldNumber}장` : ""}`;
-      openBookmarkModal({
-        type: "hymn",
-        refKey: `hymn:${entry.number}`,
-        title: `새찬송가 ${entry.number}장 — ${entry.title}`,
-        content: builtInHymn?.lyrics?.[0] || `21세기 새찬송가 ${entry.number}장 "${entry.title}" (${subtitle})`,
-        tags: ["감사"]
-      });
-    };
-  }
 }
 function render() {
   renderAuthControls();
   renderNavs();
   const root = document.getElementById("app-root");
-  if (state.tab === "today")
-    root.innerHTML = renderToday();
-  else if (state.tab === "bible")
-    root.innerHTML = renderBible();
-  else if (state.tab === "search")
-    root.innerHTML = renderSearch();
-  else if (state.tab === "bookmarks")
-    root.innerHTML = renderBookmarks();
-  else if (state.tab === "worship")
-    root.innerHTML = renderWorship();
-  else if (state.tab === "admin")
-    root.innerHTML = renderAdmin();
-  else
-    root.innerHTML = renderHymns();
-  bindEvents();
+  const view = VIEWS[state.tab] || VIEWS.hymns;
+  if (root)
+    root.innerHTML = view.render(ctx);
+  view.mount(ctx);
+}
+function openQuickSearch() {
+  state.tab = "search";
+  render();
+  requestAnimationFrame(() => document.getElementById("fuzzy-search-input")?.focus());
 }
 document.getElementById("brand-home").onclick = () => navigateTo({ tab: "today" });
+document.getElementById("btn-quick-search").onclick = openQuickSearch;
 document.getElementById("btn-theme-toggle").onclick = () => {
   state.theme = state.theme === "dark" ? "light" : "dark";
   applyThemeAndFont();
@@ -60557,8 +60628,39 @@ document.getElementById("btn-font-inc").onclick = () => {
   state.fontSize = Math.min(26, state.fontSize + 1);
   applyThemeAndFont();
 };
+document.addEventListener("keydown", (e2) => {
+  if ((e2.metaKey || e2.ctrlKey) && e2.key.toLowerCase() === "k") {
+    e2.preventDefault();
+    openQuickSearch();
+    return;
+  }
+  const tag = document.activeElement?.tagName;
+  const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || document.activeElement?.isContentEditable;
+  if (e2.key === "/" && !typing) {
+    e2.preventDefault();
+    openQuickSearch();
+    return;
+  }
+  if (e2.key === "Escape") {
+    const modal = document.getElementById("modal-container");
+    if (modal?.innerHTML.trim()) {
+      closeModal();
+    } else if (state.tab === "bible" && state.showBookPicker) {
+      state.showBookPicker = false;
+      render();
+    }
+  }
+});
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js").catch(() => {});
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let swReloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || swReloaded)
+      return;
+    swReloaded = true;
+    window.location.reload();
+  });
+  navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
 }
 if (!normalizeLocalhostIfNeeded()) {
   applyThemeAndFont();
@@ -60567,31 +60669,10 @@ if (!normalizeLocalhostIfNeeded()) {
   const refreshAfterDataLoad = () => {
     const activeTag = document.activeElement?.tagName;
     if (activeTag === "INPUT" || activeTag === "TEXTAREA") {
-      if (state.tab === "search" && state.searchQuery.trim()) {
-        const resultsEl = document.getElementById("fuzzy-search-results");
-        if (resultsEl) {
-          resultsEl.innerHTML = renderSearchResultsHtml();
-          resultsEl.querySelectorAll(".search-result-card").forEach((el) => {
-            el.onclick = () => {
-              const r = lastSearchResults[parseInt(el.dataset.resultIdx, 10)];
-              if (r?.item?.action)
-                navigateTo(r.item.action);
-            };
-          });
-        }
-      } else if (state.tab === "hymns") {
-        const listEl = document.getElementById("hymn-list-results");
-        if (listEl) {
-          listEl.innerHTML = renderHymnCatalogListHtml();
-          listEl.querySelectorAll("[data-hymn-num]").forEach((el) => {
-            el.onclick = () => {
-              const num = parseInt(el.dataset.hymnNum, 10);
-              if (Number.isInteger(num))
-                navigateTo({ tab: "hymns", hymnNumber: num });
-            };
-          });
-        }
-      }
+      if (state.tab === "search" && state.searchQuery.trim())
+        refreshSearchResults(ctx);
+      else if (state.tab === "hymns")
+        refreshHymnList(ctx);
       return;
     }
     render();
@@ -60604,8 +60685,7 @@ if (!normalizeLocalhostIfNeeded()) {
         warmBibleSearchIndex();
       } catch {}
     }, 150);
-    if (state.showEnglish) {
+    if (state.showEnglish)
       ensureKjvLoaded(() => refreshAfterDataLoad()).catch(() => {});
-    }
   }).catch(() => {});
 }

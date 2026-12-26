@@ -379,7 +379,10 @@ function serveStatic(req, res, urlObj) {
           res.end('Not Found');
           return;
         }
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store'
+        });
         res.end(content);
       });
       return;
@@ -391,9 +394,9 @@ function serveStatic(req, res, urlObj) {
     const acceptEnc = String(req.headers['accept-encoding'] || '');
     const cacheControl = reqPath.startsWith('/data/')
       ? 'public, max-age=86400'
-      : reqPath.startsWith('/dist/')
-      ? 'public, max-age=3600'
-      : 'no-cache';
+      : reqPath === '/index.html' || reqPath === '/sw.js'
+      ? 'no-store'
+      : 'no-cache, must-revalidate';
 
     const headers = {
       'Content-Type': contentType,

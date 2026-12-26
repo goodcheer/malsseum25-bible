@@ -3,7 +3,7 @@
  * - Bible Korean: 성경전서 개역한글판 (1961, Public Domain)
  * - Bible English: King James Version (KJV, Public Domain)
  * - Classic Hymns: Traditional Public-Domain Hymns & Melodies
- * - Dictionary, Gospel Letters, New Believer's Guide, Worship Orders
+ * - Daily Devotionals & Verified Worship Orders
  */
 
 export const BIBLE_BOOKS = [

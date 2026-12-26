@@ -1,28 +1,27 @@
-# 말씀25 — 성경통합 웹 앱 (PWA)
+# 말씀25
 
-바이블25(`com.clsk.media`)에서 영감을 받아 제작한 모바일 최적화 성경통합 PWA입니다.
+성경 66권, 통합 검색, 북마크, 예배순서지, 찬송가를 하나로 담은 미니멀 PWA입니다.
 
 ## 주요 기능
 
-1. **통합 Fuzzy 검색 (제목 · 본문)**
-   - 한글 자모 분해 + Damerau-Levenshtein 편집 거리로 오타 허용 검색 (`요한복응` → `요한복음`, `할레루야` → `할렐루야`, `추도애배` → `추도예배`, `sheperd` → `shepherd`)
-   - 한글 초성 검색 (`ㅇㅎㅂㅇ`, `ㅊㄷㅇㅂ`)
-   - 다중 키워드 비연속 검색 (`하나님 세상 사량` → 요한복음 3:16) 및 일치도(%) 정렬 + 매칭 하이라이트
-2. **성경 / 말씀 북마크**
-   - 성경 절, 오늘의 말씀, 찬송가, 예배순서지 원클릭 북마크
-   - 5색 형광펜, 커스텀 태그/폴더 분류, 개인 묵상 메모, 북마크 내 Fuzzy 검색, JSON 백업/복원
-3. **실시간 온라인 예배순서지 (추도예배 · 명절예배 · 주일·감사예배)**
-   - `GET /api/worship-orders/search` (실시간 온라인 RSS 검색)
-   - `POST /api/worship-orders/fetch-url` (교회 홈페이지·웹·JSON URL 실시간 수집 및 자동 구조화)
-   - `POST /api/worship-orders/parse-text` (카톡/웹 순서지 텍스트 붙여넣기 자동 파싱)
-   - 고인 성함/인도자/대표기도자 실시간 커스터마이징, 본문 내 성경·찬송가 원클릭 이동, 인쇄/복사 지원
-4. **성경 읽기 · 찬송가 · 성경사전 · 전도편지 · 새신자가이드**
-   - 66권 구약/신약 목차, 개역한글(1961, 퍼블릭 도메인) + KJV 한영 대조, 음성 낭독(TTS), Study 해설/묵상/Q&A, 성경 JSON 가져오기 확장
-   - 찬송가 가사 및 Web Audio API 오르간 반주 재생
+- **오늘**: 오늘의 묵상·기도·십자가 말씀 및 빠른 통합 검색(`⌘K`, `/`)
+- **성경**: 개역한글(1961)·KJV 66권 1,189장 내장, 한영 대조, 음성 낭독(TTS), 형광펜·북마크·Study 해설
+- **검색**: 한글 자모 오타 보정, 초성 검색, 장·절 직접 파싱(`요 3:16`), 찬송가·예배순서지 통합 검색
+- **북마크**: Google 로그인 및 관리자 승인(RBAC) 기반 계정별 동기화, 태그 필터, JSON 백업/복원
+- **예배순서지**: 대한예수교장로회(합동) 검증 실시간 검색·URL·붙여넣기 파싱, 현장 편집, 성경·찬송가 연동
+- **찬송가**: 1~645장 색인, YouTube 악보/반주 링크, 관리자 공식 영상 임베드, 퍼블릭 도메인 11곡 4성부 악보·피아노 반주 싱크 및 음표 클릭 점프
 
-## 실행 및 테스트
+## 설계 문서
+
+- [docs/design/README.md](./docs/design/README.md)
+- [docs/design/architecture.md](./docs/design/architecture.md)
+- [docs/design/copyright-and-sheet-music-policy.md](./docs/design/copyright-and-sheet-music-policy.md)
+
+## 개발 및 검증
 
 ```bash
-npm test   # 단위 및 API 테스트 실행
-npm start  # PWA 서버 실행 (기본 포트 3000)
+npm run build            # public/js/app.js 번들링 (public/dist/app.bundle.js)
+npm test                 # 단위/API 및 Property-Based 회귀 테스트 전체 실행
+npm run test:properties  # Property-Based 테스트만 실행
+npm start                # 로컬 PWA 서버 실행 (기본 포트 3000)
 ```
