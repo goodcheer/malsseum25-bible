@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyCAnnl-cCWNr3Z9eX8wx2rewPslIDvt514",
+  "appId": "1:186597823427:web:8c7d0ce492ef9ff879e376",
+  "authDomain": "buttress-gdrm3.firebaseapp.com",
+  "messagingSenderId": "186597823427",
+  "projectId": "secure-buttress-gdrm3",
+  "projectNumber": "186597823427",
+  "storageBucket": "secure-buttress-gdrm3.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "bible-unified-db"
+}

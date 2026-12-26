@@ -1,0 +1,347 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// 1. Collection users (ID: {uid})
+//    - uid: string (required, immutable, == userId, size 1..128)
+//    - email: string (required, immutable, valid email <= 320)
+//    - displayName: string (required, size 1..80)
+//    - churchName: string (required, size <= 100)
+//    - requestNote: string (required, size <= 300)
+//    - role: string (required, enum: pending|approved|rejected|admin; non-admin create must be 'pending')
+//    - approvedBy: string (required, size <= 128)
+//    - approvedAt: string (required, size <= 64)
+//    - createdAt: string (required, immutable, size 1..64)
+//    - updatedAt: string (required, size 1..64)
+// 2. Collection bookmarks (ID: {ownerId}_{refKey})
+//    - ownerId, refKey, type, title, content, chapterKey (opt), verse (opt int), tags (list<=10, str 1..30), note, color, createdAt, updatedAt
+// 3. Collection highlights (ID: {ownerId}_{refKey})
+//    - ownerId, refKey, chapterKey, verse (int), color, updatedAt
+// 4. Collection worshipOrders (ID: {ownerId}_{timestamp}) & Collection sharedWorshipOrders (ID: shared_{timestamp})
+//    - ownerId, category, title, subtitle (opt), sourceName, sourceUrl (opt), denomination ('대한예수교장로회(합동)'), denominationVerified (true),
+//      verificationEvidence, isLiveFetched, meta (map), steps (list 1..15 validated), syncedAt, updatedAt
+// 5. Collection hymnLinks (ID: {hymnNumber}, e.g. '305')
+//    - hymnNumber (int 1..645, immutable), youtubeId (11-char ID), videoTitle (<=160), channelName (1..100), licenseNote (1..240), updatedBy (admin email), updatedAt
+//
+// Access Matrix:
+// - users: get -> owner or admin; list -> admin only;
+//          create -> owner (non-admin strictly role=='pending', approvedBy=='', approvedAt==''; admin role=='admin');
+//          update -> owner (only displayName, churchName, requestNote, updatedAt) OR admin on other users (only role in pending/approved/rejected, approvedBy, approvedAt, updatedAt);
+//          delete -> admin (cannot delete self).
+// - bookmarks / highlights / worshipOrders:
+//          get/list/create/update/delete -> owner AND (approved user or admin), with UID-prefixed doc ID binding and strict schema/immutability checks.
+// - sharedWorshipOrders:
+//          get/list -> approved user or admin; create/update/delete -> admin only with 대한예수교장로회(합동) validation.
+// - hymnLinks:
+//          get/list -> approved user or admin; create/update/delete -> admin only with strict YouTube ID and 1..645 doc ID binding.
+// - All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'gooodcheer@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isApprovedUser() {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'approved';
+    }
+
+    function isApprovedOrAdmin() {
+      return isAdmin() || isApprovedUser();
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && resource != null && resource.data.ownerId == request.auth.uid;
+    }
+
+    function isCreatingOwnDoc() {
+      return isAuthenticated() && request.resource.data.ownerId == request.auth.uid;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() > 0 && email.size() <= 320
+        && email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$');
+    }
+
+    function isValidRefKey(val) {
+      return val is string && val.size() > 0 && val.size() <= 90 && val.matches('^[a-zA-Z0-9:_-]+$');
+    }
+
+    function isValidColor(val) {
+      return val in ['yellow', 'sky', 'mint', 'rose', 'amber'];
+    }
+
+    function isValidUrl(url) {
+      return url is string && url.size() <= 500 && (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'churchName', 'requestNote', 'role', 'approvedBy', 'approvedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'churchName', 'requestNote', 'role', 'approvedBy', 'approvedAt', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+        && isValidEmail(data.email)
+        && data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 80
+        && data.churchName is string && data.churchName.size() <= 100
+        && data.requestNote is string && data.requestNote.size() <= 300
+        && data.role in ['pending', 'approved', 'rejected', 'admin']
+        && data.approvedBy is string && data.approvedBy.size() <= 128
+        && data.approvedAt is string && data.approvedAt.size() <= 64
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64;
+    }
+
+    function isValidTagAt(tags, idx) {
+      return tags.size() <= idx || (tags[idx] is string && tags[idx].size() > 0 && tags[idx].size() <= 30);
+    }
+
+    function isValidTagList(tags) {
+      return tags is list
+        && tags.size() <= 10
+        && isValidTagAt(tags, 0)
+        && isValidTagAt(tags, 1)
+        && isValidTagAt(tags, 2)
+        && isValidTagAt(tags, 3)
+        && isValidTagAt(tags, 4)
+        && isValidTagAt(tags, 5)
+        && isValidTagAt(tags, 6)
+        && isValidTagAt(tags, 7)
+        && isValidTagAt(tags, 8)
+        && isValidTagAt(tags, 9);
+    }
+
+    function isValidBookmark(data) {
+      return data.keys().hasAll(['ownerId', 'refKey', 'type', 'title', 'content', 'tags', 'note', 'color', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'refKey', 'type', 'title', 'content', 'chapterKey', 'verse', 'tags', 'note', 'color', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && isValidRefKey(data.refKey)
+        && data.type in ['bible', 'devotional', 'hymn', 'dictionary', 'worship']
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.content is string && data.content.size() <= 2000
+        && (!('chapterKey' in data) || (data.chapterKey is string && data.chapterKey.size() <= 32))
+        && (!('verse' in data) || (data.verse is int && data.verse >= 1 && data.verse <= 200))
+        && isValidTagList(data.tags)
+        && data.note is string && data.note.size() <= 2000
+        && isValidColor(data.color)
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64;
+    }
+
+    function isValidHighlight(data) {
+      return data.keys().hasAll(['ownerId', 'refKey', 'chapterKey', 'verse', 'color', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'refKey', 'chapterKey', 'verse', 'color', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && isValidRefKey(data.refKey)
+        && data.chapterKey is string && data.chapterKey.size() > 0 && data.chapterKey.size() <= 32
+        && data.verse is int && data.verse >= 1 && data.verse <= 200
+        && isValidColor(data.color)
+        && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64;
+    }
+
+    function isValidWorshipMeta(meta) {
+      return meta is map
+        && meta.size() <= 5
+        && meta.keys().hasOnly(['honoree', 'occasion', 'leader', 'prayerPerson', 'date'])
+        && (!('honoree' in meta) || (meta.honoree is string && meta.honoree.size() <= 120))
+        && (!('occasion' in meta) || (meta.occasion is string && meta.occasion.size() <= 120))
+        && (!('leader' in meta) || (meta.leader is string && meta.leader.size() <= 120))
+        && (!('prayerPerson' in meta) || (meta.prayerPerson is string && meta.prayerPerson.size() <= 120))
+        && (!('date' in meta) || (meta.date is string && meta.date.size() <= 40));
+    }
+
+    function isValidBibleRef(ref) {
+      return ref is map
+        && ref.keys().hasAll(['chapterKey', 'label'])
+        && ref.keys().hasOnly(['chapterKey', 'label'])
+        && ref.chapterKey is string && ref.chapterKey.size() > 0 && ref.chapterKey.size() <= 32
+        && ref.label is string && ref.label.size() > 0 && ref.label.size() <= 80;
+    }
+
+    function isValidWorshipStep(step) {
+      return step is map
+        && step.keys().hasAll(['order', 'type', 'title', 'leader', 'content'])
+        && step.keys().hasOnly(['order', 'type', 'title', 'leader', 'content', 'bibleRef', 'hymnNumber'])
+        && step.order is int && step.order >= 1 && step.order <= 15
+        && step.type is string && step.type.size() > 0 && step.type.size() <= 40
+        && step.title is string && step.title.size() > 0 && step.title.size() <= 180
+        && step.leader is string && step.leader.size() > 0 && step.leader.size() <= 80
+        && step.content is string && step.content.size() <= 3000
+        && (!('bibleRef' in step) || isValidBibleRef(step.bibleRef))
+        && (!('hymnNumber' in step) || (step.hymnNumber is int && step.hymnNumber >= 1 && step.hymnNumber <= 645));
+    }
+
+    function isValidStepAt(steps, idx) {
+      return steps.size() <= idx || isValidWorshipStep(steps[idx]);
+    }
+
+    function isValidStepList(steps) {
+      return steps is list
+        && steps.size() >= 1 && steps.size() <= 15
+        && isValidStepAt(steps, 0)
+        && isValidStepAt(steps, 1)
+        && isValidStepAt(steps, 2)
+        && isValidStepAt(steps, 3)
+        && isValidStepAt(steps, 4)
+        && isValidStepAt(steps, 5)
+        && isValidStepAt(steps, 6)
+        && isValidStepAt(steps, 7)
+        && isValidStepAt(steps, 8)
+        && isValidStepAt(steps, 9)
+        && isValidStepAt(steps, 10)
+        && isValidStepAt(steps, 11)
+        && isValidStepAt(steps, 12)
+        && isValidStepAt(steps, 13)
+        && isValidStepAt(steps, 14);
+    }
+
+    function isValidWorshipOrder(data) {
+      return data.keys().hasAll(['ownerId', 'category', 'title', 'sourceName', 'denomination', 'denominationVerified', 'verificationEvidence', 'isLiveFetched', 'meta', 'steps', 'syncedAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'category', 'title', 'subtitle', 'sourceName', 'sourceUrl', 'denomination', 'denominationVerified', 'verificationEvidence', 'isLiveFetched', 'meta', 'steps', 'syncedAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.category in ['추도예배', '명절예배', '주일예배', '감사예배', '특별예배', '가정예배']
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 300))
+        && data.sourceName is string && data.sourceName.size() > 0 && data.sourceName.size() <= 120
+        && (!('sourceUrl' in data) || (data.sourceUrl is string && (data.sourceUrl == '' || isValidUrl(data.sourceUrl))))
+        && data.denomination == '대한예수교장로회(합동)'
+        && data.denominationVerified == true
+        && data.verificationEvidence is string && data.verificationEvidence.size() > 0 && data.verificationEvidence.size() <= 200
+        && data.isLiveFetched is bool
+        && isValidWorshipMeta(data.meta)
+        && isValidStepList(data.steps)
+        && data.syncedAt is string && data.syncedAt.size() > 0 && data.syncedAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64;
+    }
+
+    function isValidYoutubeId(val) {
+      return val is string && val.size() == 11 && val.matches('^[a-zA-Z0-9_-]{11}$');
+    }
+
+    function isValidHymnLink(data) {
+      return data.keys().hasAll(['hymnNumber', 'youtubeId', 'videoTitle', 'channelName', 'licenseNote', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['hymnNumber', 'youtubeId', 'videoTitle', 'channelName', 'licenseNote', 'updatedBy', 'updatedAt'])
+        && data.hymnNumber is int && data.hymnNumber >= 1 && data.hymnNumber <= 645
+        && isValidYoutubeId(data.youtubeId)
+        && data.videoTitle is string && data.videoTitle.size() <= 160
+        && data.channelName is string && data.channelName.trim().size() > 0 && data.channelName.size() <= 100
+        && data.licenseNote is string && data.licenseNote.trim().size() > 0 && data.licenseNote.size() <= 240
+        && data.updatedBy is string && data.updatedBy.trim().size() > 0 && data.updatedBy.size() <= 128
+        && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidUser(request.resource.data)
+        && isOwner(userId)
+        && request.resource.data.uid == userId
+        && request.auth.token.email_verified == true
+        && request.resource.data.email == request.auth.token.email
+        && (
+          (!isAdmin()
+            && request.resource.data.role == 'pending'
+            && request.resource.data.approvedBy == ''
+            && request.resource.data.approvedAt == '')
+          || (isAdmin() && request.resource.data.role == 'admin')
+        );
+      allow update: if resource != null
+        && isValidUser(request.resource.data)
+        && (
+          (isOwner(userId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'churchName', 'requestNote', 'updatedAt'])
+            && areImmutableFieldsUnchanged(['uid', 'email', 'role', 'approvedBy', 'approvedAt', 'createdAt']))
+          || (isAdmin()
+            && userId != request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'approvedBy', 'approvedAt', 'updatedAt'])
+            && areImmutableFieldsUnchanged(['uid', 'email', 'displayName', 'churchName', 'requestNote', 'createdAt'])
+            && request.resource.data.role in ['pending', 'approved', 'rejected'])
+        );
+      allow delete: if isAdmin() && resource != null && userId != request.auth.uid;
+    }
+
+    match /bookmarks/{bookmarkId} {
+      allow get, list: if isDocOwner() && isApprovedOrAdmin();
+      allow create: if isCreatingOwnDoc()
+        && isApprovedOrAdmin()
+        && bookmarkId == request.auth.uid + '_' + request.resource.data.refKey
+        && isValidBookmark(request.resource.data);
+      allow update: if isDocOwner()
+        && isApprovedOrAdmin()
+        && areImmutableFieldsUnchanged(['ownerId', 'refKey', 'createdAt'])
+        && isValidBookmark(request.resource.data);
+      allow delete: if isDocOwner() && isApprovedOrAdmin();
+    }
+
+    match /highlights/{highlightId} {
+      allow get, list: if isDocOwner() && isApprovedOrAdmin();
+      allow create: if isCreatingOwnDoc()
+        && isApprovedOrAdmin()
+        && highlightId == request.auth.uid + '_' + request.resource.data.refKey
+        && isValidHighlight(request.resource.data);
+      allow update: if isDocOwner()
+        && isApprovedOrAdmin()
+        && areImmutableFieldsUnchanged(['ownerId', 'refKey', 'chapterKey', 'verse'])
+        && isValidHighlight(request.resource.data);
+      allow delete: if isDocOwner() && isApprovedOrAdmin();
+    }
+
+    match /worshipOrders/{orderId} {
+      allow get, list: if isDocOwner() && isApprovedOrAdmin();
+      allow create: if isCreatingOwnDoc()
+        && isApprovedOrAdmin()
+        && orderId.matches('^' + request.auth.uid + '_[a-zA-Z0-9_-]{1,40}$')
+        && isValidWorshipOrder(request.resource.data);
+      allow update: if isDocOwner()
+        && isApprovedOrAdmin()
+        && areImmutableFieldsUnchanged(['ownerId', 'denomination', 'denominationVerified', 'verificationEvidence', 'sourceName', 'sourceUrl', 'isLiveFetched', 'syncedAt'])
+        && isValidWorshipOrder(request.resource.data);
+      allow delete: if isDocOwner() && isApprovedOrAdmin();
+    }
+
+    match /sharedWorshipOrders/{orderId} {
+      allow get, list: if isApprovedOrAdmin();
+      allow create: if isAdmin()
+        && isCreatingOwnDoc()
+        && orderId.matches('^shared_[0-9]{10,20}$')
+        && isValidWorshipOrder(request.resource.data);
+      allow update: if isAdmin()
+        && resource != null
+        && areImmutableFieldsUnchanged(['ownerId', 'denomination', 'denominationVerified', 'verificationEvidence', 'sourceName', 'sourceUrl', 'isLiveFetched', 'syncedAt'])
+        && isValidWorshipOrder(request.resource.data);
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    match /hymnLinks/{hymnId} {
+      allow get, list: if isApprovedOrAdmin();
+      allow create: if isAdmin()
+        && isValidHymnLink(request.resource.data)
+        && hymnId == string(request.resource.data.hymnNumber)
+        && request.resource.data.updatedBy == request.auth.token.email;
+      allow update: if isAdmin()
+        && resource != null
+        && isValidHymnLink(request.resource.data)
+        && hymnId == string(request.resource.data.hymnNumber)
+        && areImmutableFieldsUnchanged(['hymnNumber'])
+        && request.resource.data.updatedBy == request.auth.token.email;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

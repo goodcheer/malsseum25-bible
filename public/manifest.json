@@ -1,0 +1,17 @@
+{
+  "name": "말씀25 — 성경통합 앱",
+  "short_name": "말씀25",
+  "description": "성경 66권 전체(개역한글·KJV)·한글 Fuzzy 검색·북마크·찬송가 악보·피아노 반주·예장합동 실시간 예배순서지",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF8F5",
+  "theme_color": "#1E3A5F",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%231E3A5F'/%3E%3Cpath d='M96 36v120M54 78h84' stroke='%23E7C98A' stroke-width='16' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
