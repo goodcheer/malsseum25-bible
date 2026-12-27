@@ -55879,7 +55879,8 @@ function getHymnScore(hymnNumber) {
 }
 
 // public/js/hymnCatalog.js
-var OFFICIAL_HYMN_KOREA_URL = "https://hymnkorea.org/48";
+var OFFICIAL_HYMN_YOUTUBE_CHANNEL_ID = "UCqkzDEVDiAoSgUP6Hkqyc3A";
+var OFFICIAL_HYMN_YOUTUBE_CHANNEL_URL = `https://www.youtube.com/channel/${OFFICIAL_HYMN_YOUTUBE_CHANNEL_ID}`;
 var TOTAL_HYMNS = 645;
 var YOUTUBE_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
 var ALLOWED_YT_HOSTS = new Set([
@@ -56140,6 +56141,12 @@ function buildYoutubeSearchUrl(hymn, mode = "sheet_piano") {
     query2 = `새찬송가 ${number}장 ${title} 악보 피아노 반주`;
   }
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(query2.trim())}`;
+}
+function buildOfficialHymnChannelSearchUrl(hymn) {
+  const number = Number(hymn?.number || 1);
+  const title = String(hymn?.title || "").trim();
+  const query2 = `${number}장 ${title}`.trim();
+  return `${OFFICIAL_HYMN_YOUTUBE_CHANNEL_URL}/search?query=${encodeURIComponent(query2)}`;
 }
 
 // public/js/bookmarks.js
@@ -58806,10 +58813,8 @@ function renderHymns(ctx) {
           </div>
 
           ${!state2.customAbcHymn ? `<div class="hymn-links no-print">
-                  <a class="btn btn-sm btn-ghost" href="${esc(buildYoutubeSearchUrl(entry, "sheet_piano"))}" target="_blank" rel="noopener noreferrer">YouTube 악보 ${icon("external", 12)}</a>
-                  <a class="btn btn-sm btn-ghost" href="${esc(buildYoutubeSearchUrl(entry, "piano_mr"))}" target="_blank" rel="noopener noreferrer">피아노 MR ${icon("external", 12)}</a>
-                  <a class="btn btn-sm btn-ghost" href="${esc(buildYoutubeSearchUrl(entry, "lyrics_worship"))}" target="_blank" rel="noopener noreferrer">찬양 ${icon("external", 12)}</a>
-                  <a class="btn btn-sm btn-ghost" href="${esc(OFFICIAL_HYMN_KOREA_URL)}" target="_blank" rel="noopener noreferrer">찬송가공회 ${icon("external", 12)}</a>
+                  <a class="btn btn-sm btn-ghost" href="${esc(buildOfficialHymnChannelSearchUrl(entry))}" target="_blank" rel="noopener noreferrer">찬송가공회 YouTube ${icon("external", 12)}</a>
+                  <a class="btn btn-sm btn-ghost" href="${esc(buildYoutubeSearchUrl(entry, "sheet_piano"))}" target="_blank" rel="noopener noreferrer">YouTube 검색 ${icon("external", 12)}</a>
                   ${cloud.isAdmin() ? `<button type="button" class="btn btn-sm btn-ghost" id="btn-toggle-hymn-link-form">${linked ? "영상 수정" : "영상 연결"}</button>` : ""}
                 </div>` : ""}
 

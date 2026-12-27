@@ -48,13 +48,15 @@ import {
   getHymnScore
 } from '../public/js/hymnScores.js';
 import {
+  OFFICIAL_HYMN_YOUTUBE_CHANNEL_ID,
   setHymnIndexData,
   getHymnEntry,
   searchHymnCatalog,
   extractYoutubeVideoId,
   buildYoutubeEmbedUrl,
   buildYoutubeWatchUrl,
-  buildYoutubeSearchUrl
+  buildYoutubeSearchUrl,
+  buildOfficialHymnChannelSearchUrl
 } from '../public/js/hymnCatalog.js';
 import {
   AudioEngine,
@@ -598,6 +600,11 @@ test('Property 5 [Bug #5]: 1~645 Hymn catalog lookup/search invariants & YouTube
         assert.ok(url.startsWith('https://www.youtube.com/results?search_query='));
         assert.ok(decodeURIComponent(url).includes(`${num}장`));
       }
+
+      const officialUrl = buildOfficialHymnChannelSearchUrl(entry);
+      assert.ok(officialUrl.startsWith(`https://www.youtube.com/channel/${OFFICIAL_HYMN_YOUTUBE_CHANNEL_ID}/search?query=`));
+      const decodedOfficial = decodeURIComponent(officialUrl);
+      assert.ok(decodedOfficial.includes(`${num}장`) && decodedOfficial.includes(entry.title));
     },
     { runs: 200, seed: 1007 }
   );

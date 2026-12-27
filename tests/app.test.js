@@ -634,13 +634,15 @@ test('Built-in full 66-book Bible (KRV + KJV) loads all 1,189 chapters, navigate
 
 test('Hybrid 1-645 Korean Hymnal index loads all 645 entries, supports unified/fuzzy search, and strictly validates YouTube URLs', async () => {
   const {
+    OFFICIAL_HYMN_YOUTUBE_CHANNEL_ID,
     setHymnIndexData,
     getHymnIndexStatus,
     getHymnEntry,
     searchHymnCatalog,
     extractYoutubeVideoId,
     buildYoutubeEmbedUrl,
-    buildYoutubeSearchUrl
+    buildYoutubeSearchUrl,
+    buildOfficialHymnChannelSearchUrl
   } = await import('../public/js/hymnCatalog.js');
 
   const rawIndex = JSON.parse(
@@ -694,6 +696,12 @@ test('Hybrid 1-645 Korean Hymnal index loads all 645 entries, supports unified/f
   const ytUrl = buildYoutubeSearchUrl(getHymnEntry(94), 'sheet_piano');
   assert.ok(ytUrl.startsWith('https://www.youtube.com/results?search_query='));
   assert.ok(decodeURIComponent(ytUrl).includes('94장'));
+
+  const officialYtUrl = buildOfficialHymnChannelSearchUrl(getHymnEntry(305));
+  assert.equal(
+    officialYtUrl,
+    `https://www.youtube.com/channel/${OFFICIAL_HYMN_YOUTUBE_CHANNEL_ID}/search?query=${encodeURIComponent('305장 나 같은 죄인 살리신')}`
+  );
 
   // Verify HTTP serving of /data/hymns-index.json
   const server = createServer();

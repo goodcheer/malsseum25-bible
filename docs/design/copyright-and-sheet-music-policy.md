@@ -45,9 +45,10 @@
 - **의도**: 저작권 침해 없이도 사용자가 장수(`305`, `통일405`), 제목, 초성, 오타(Fuzzy) 검색으로 645곡 전체를 즉시 찾을 수 있게 한다.
 
 ### ADR-02: 전곡 악보·가사·음원은 하이브리드 YouTube 연동으로 해결한다
-- **결정**: 모든 645곡 상세 화면에 다음 두 가지 외부 연동 경로를 제공한다.
-  1. **즉시 검색 리다이렉트 (`buildYoutubeSearchUrl`)**: 별도 설정 없이도 모든 장수에서 3가지 목적별 YouTube 검색(`악보+피아노 반주`, `피아노 반주 MR`, `찬양+가사`)과 한국찬송가공회 공식 안내 페이지(`https://hymnkorea.org/48`)로 바로 이동.
-  2. **관리자 큐레이션 공식 영상 임베드 (`hymnLinks/{hymnId}`)**: `admin` 권한 사용자가 검증된 공식 YouTube URL/ID를 등록하면 Firestore에 저장하고, 앱 내 `https://www.youtube-nocookie.com/embed/{id}?rel=0` iframe으로 즉시 재생.
+- **결정**: 모든 645곡 상세 화면에 다음 세 가지 외부 연동 경로를 제공한다.
+  1. **(재)한국찬송가공회 공식 YouTube 채널 내 검색 리다이렉트 (`buildOfficialHymnChannelSearchUrl`)**: 공식 앱(`com.hymnkorea.archive`) 연동 채널로 확인된 `(재)한국찬송가공회` 채널(`UCqkzDEVDiAoSgUP6Hkqyc3A`, 1~645장 전곡 게시)의 채널 내 검색 URL(`https://www.youtube.com/channel/UCqkzDEVDiAoSgUP6Hkqyc3A/search?query={장수}장+{제목}`)로 새 탭 이동한다. YouTube 스크래핑이나 앱 내 무단 재포장을 피하고, 권리자 본인 채널의 원문 페이지로 직접 연결한다.
+  2. **일반 YouTube 검색 폴백 리다이렉트 (`buildYoutubeSearchUrl`)**: 모바일 YouTube 앱 환경에서 채널 내 검색 쿼리가 채널 홈으로만 열리는 경우를 대비해, 일반 `YouTube 검색` 버튼 1개(`악보 피아노 반주` 쿼리)만 함께 유지한다.
+  3. **관리자 큐레이션 공식 영상 임베드 (`hymnLinks/{hymnId}`)**: `admin` 권한 사용자가 검증된 공식 YouTube URL/ID를 등록하면 Firestore에 저장하고, 앱 내 `https://www.youtube-nocookie.com/embed/{id}?rel=0` iframe으로 즉시 재생한다.
 - **보안·정책 가드**:
   - `extractYoutubeVideoId` 및 Firestore 보안 규칙(`firestore.rules`)에서 11자리 YouTube 영상 ID 정규식(`^[a-zA-Z0-9_-]{11}$`)과 허용 호스트 화이트리스트(`youtube.com`, `youtu.be`, `youtube-nocookie.com` 등)만 통과시켜 임의 URL 삽입·XSS를 차단한다.
   - 일반/승인 사용자(`approved`)는 읽기만 가능하며, 등록·수정·삭제는 관리자(`admin`)만 허용한다.

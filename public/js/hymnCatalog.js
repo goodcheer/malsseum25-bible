@@ -14,6 +14,8 @@ import { getHymnScore } from './hymnScores.js';
 import { fuzzySearchItems } from './fuzzySearch.js';
 
 export const OFFICIAL_HYMN_KOREA_URL = 'https://hymnkorea.org/48';
+export const OFFICIAL_HYMN_YOUTUBE_CHANNEL_ID = 'UCqkzDEVDiAoSgUP6Hkqyc3A';
+export const OFFICIAL_HYMN_YOUTUBE_CHANNEL_URL = `https://www.youtube.com/channel/${OFFICIAL_HYMN_YOUTUBE_CHANNEL_ID}`;
 export const TOTAL_HYMNS = 645;
 
 const YOUTUBE_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
@@ -320,4 +322,11 @@ export function buildYoutubeSearchUrl(hymn, mode = 'sheet_piano') {
     query = `새찬송가 ${number}장 ${title} 악보 피아노 반주`;
   }
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(query.trim())}`;
+}
+
+export function buildOfficialHymnChannelSearchUrl(hymn) {
+  const number = Number(hymn?.number || 1);
+  const title = String(hymn?.title || '').trim();
+  const query = `${number}장 ${title}`.trim();
+  return `${OFFICIAL_HYMN_YOUTUBE_CHANNEL_URL}/search?query=${encodeURIComponent(query)}`;
 }

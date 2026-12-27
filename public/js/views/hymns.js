@@ -4,9 +4,8 @@
 
 import { HYMNS } from '../data.js';
 import {
-  buildYoutubeEmbedUrl, buildYoutubeSearchUrl, buildYoutubeWatchUrl,
-  extractYoutubeVideoId, getAllHymnEntries, getHymnEntry,
-  OFFICIAL_HYMN_KOREA_URL, searchHymnCatalog
+  buildOfficialHymnChannelSearchUrl, buildYoutubeEmbedUrl, buildYoutubeSearchUrl, buildYoutubeWatchUrl,
+  extractYoutubeVideoId, getAllHymnEntries, getHymnEntry, searchHymnCatalog
 } from '../hymnCatalog.js';
 import { BUILT_IN_SCORE_COUNT, getHymnScore } from '../hymnScores.js';
 import { HYMN_RANGES } from '../state.js';
@@ -168,10 +167,8 @@ export function renderHymns(ctx) {
           ${
             !state.customAbcHymn
               ? `<div class="hymn-links no-print">
-                  <a class="btn btn-sm btn-ghost" href="${esc(buildYoutubeSearchUrl(entry, 'sheet_piano'))}" target="_blank" rel="noopener noreferrer">YouTube 악보 ${icon('external', 12)}</a>
-                  <a class="btn btn-sm btn-ghost" href="${esc(buildYoutubeSearchUrl(entry, 'piano_mr'))}" target="_blank" rel="noopener noreferrer">피아노 MR ${icon('external', 12)}</a>
-                  <a class="btn btn-sm btn-ghost" href="${esc(buildYoutubeSearchUrl(entry, 'lyrics_worship'))}" target="_blank" rel="noopener noreferrer">찬양 ${icon('external', 12)}</a>
-                  <a class="btn btn-sm btn-ghost" href="${esc(OFFICIAL_HYMN_KOREA_URL)}" target="_blank" rel="noopener noreferrer">찬송가공회 ${icon('external', 12)}</a>
+                  <a class="btn btn-sm btn-ghost" href="${esc(buildOfficialHymnChannelSearchUrl(entry))}" target="_blank" rel="noopener noreferrer">찬송가공회 YouTube ${icon('external', 12)}</a>
+                  <a class="btn btn-sm btn-ghost" href="${esc(buildYoutubeSearchUrl(entry, 'sheet_piano'))}" target="_blank" rel="noopener noreferrer">YouTube 검색 ${icon('external', 12)}</a>
                   ${cloud.isAdmin() ? `<button type="button" class="btn btn-sm btn-ghost" id="btn-toggle-hymn-link-form">${linked ? '영상 수정' : '영상 연결'}</button>` : ''}
                 </div>`
               : ''
