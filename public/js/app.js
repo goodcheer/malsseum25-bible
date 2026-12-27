@@ -6,10 +6,19 @@
 import { ensureKjvLoaded, ensureKrvLoaded, warmBibleSearchIndex } from './bibleLoader.js';
 import { auth, getStandaloneUrl, normalizeLocalhostIfNeeded, signInWithGoogle, signOutUser } from './firebase.js';
 import { ensureHymnIndexLoaded } from './hymnCatalog.js';
-import { applyThemeAndFont, audio, createCloudStore, createNavigator, getActiveTabs, state } from './state.js';
+import { applyThemeAndFont, audio, createCloudStore, createNavigator, getActiveTabs, resolveAllowedTab, state } from './state.js';
 import { esc, icon, showToast } from './ui/dom.js';
-import { closeModal, openApprovalRequestModal as openApprovalModal, openBookmarkModal as openBmModal } from './ui/modals.js';
+import { closeModal, openBookmarkModal as openBmModal } from './ui/modals.js';
+import {
+  createOnboardingStore,
+  maybeAutoOpenOnboarding,
+  mountContextualTip,
+  openOnboardingModal,
+  renderContextualTipHtml,
+  resetOnboardingSessionFlag
+} from './ui/onboarding.js';
 import { mountAdmin, renderAdmin } from './views/admin.js';
+import { mountApproval, renderApproval } from './views/approval.js';
 import { mountBible, renderBible } from './views/bible.js';
 import { mountBookmarks, renderBookmarks } from './views/bookmarks.js';
 import { mountHymns, refreshHymnList, renderHymns } from './views/hymns.js';
@@ -18,6 +27,7 @@ import { mountToday, renderToday } from './views/today.js';
 import { mountWorship, renderWorship } from './views/worship.js';
 
 const VIEWS = {
+  approval: { render: renderApproval, mount: mountApproval },
   today: { render: renderToday, mount: mountToday },
   bible: { render: renderBible, mount: mountBible },
   search: { render: renderSearch, mount: mountSearch },
@@ -35,7 +45,8 @@ const ROLE_META = {
 };
 
 const cloud = createCloudStore(() => render());
-const navigateTo = createNavigator({ render });
+const onboarding = createOnboardingStore();
+const navigateTo = createNavigator({ render, cloud });
 
 async function ensureSignedIn() {
   if (auth.currentUser) return auth.currentUser;
@@ -59,26 +70,27 @@ async function ensureApprovedUser() {
   const user = await ensureSignedIn();
   if (!user) return null;
   if (cloud.isApprovedOrAdmin()) return user;
+  state.tab = 'approval';
+  render();
   showToast('관리자 승인 후 이용 가능합니다.');
-  openApprovalModal(ctx);
   return null;
 }
 
 const ctx = {
-  state,
-  cloud,
-  audio,
-  navigateTo,
-  render,
-  ensureSignedIn,
-  ensureApprovedUser,
+  state, cloud, audio, onboarding, applyThemeAndFont, navigateTo, render, ensureSignedIn, ensureApprovedUser,
   openBookmarkModal: (entry) => openBmModal(ctx, entry),
-  openApprovalRequestModal: () => openApprovalModal(ctx)
+  openOnboardingModal: (opts) => openOnboardingModal(ctx, opts)
 };
 
 function renderAuthControls() {
   const host = document.getElementById('auth-controls');
   const banner = document.getElementById('auth-banner-slot');
+  const approved = cloud.isApprovedOrAdmin();
+  const quickSearchBtn = document.getElementById('btn-quick-search');
+  if (quickSearchBtn) quickSearchBtn.style.display = approved ? '' : 'none';
+  const guideBtn = document.getElementById('btn-open-guide');
+  if (guideBtn) guideBtn.style.display = approved ? '' : 'none';
+
   if (host) {
     if (cloud.user) {
       const rm = ROLE_META[cloud.getRole()] || ROLE_META.pending;
@@ -88,8 +100,11 @@ function renderAuthControls() {
         <button class="btn btn-sm btn-ghost" id="btn-sign-out" type="button" title="${label}">로그아웃</button>
       `;
       document.getElementById('btn-sign-out').onclick = async () => {
+        audio.stopHymn();
+        state.playingHymnNumber = null;
+        resetOnboardingSessionFlag();
         await signOutUser();
-        if (state.tab === 'admin') state.tab = 'today';
+        state.tab = 'approval';
         showToast('로그아웃되었습니다.');
       };
     } else {
@@ -112,15 +127,6 @@ function renderAuthControls() {
       </div>
     `);
   }
-  if (cloud.user && cloud.profileLoaded && !cloud.isApprovedOrAdmin()) {
-    const msg = cloud.getRole() === 'rejected' ? '사용 승인이 거절되었습니다.' : '관리자 승인 대기 중입니다.';
-    parts.push(`
-      <div role="status" class="banner">
-        <span>${msg}</span>
-        <button class="btn btn-sm" id="btn-open-approval-modal" type="button">승인 요청</button>
-      </div>
-    `);
-  }
   if (cloud.lastError) {
     parts.push(`<div role="alert" class="banner banner-danger">${esc(cloud.lastError)}</div>`);
   }
@@ -128,8 +134,6 @@ function renderAuthControls() {
 
   const dismissBtn = document.getElementById('btn-dismiss-auth-banner');
   if (dismissBtn) dismissBtn.onclick = () => { state.authBanner = null; renderAuthControls(); };
-  const openAppr = document.getElementById('btn-open-approval-modal');
-  if (openAppr) openAppr.onclick = () => openApprovalModal(ctx);
 }
 
 function renderNavs() {
@@ -167,7 +171,7 @@ function renderNavs() {
 
   document.querySelectorAll('[data-tab]').forEach((btn) => {
     btn.onclick = () => {
-      state.tab = btn.dataset.tab;
+      state.tab = resolveAllowedTab(cloud, btn.dataset.tab);
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -175,15 +179,19 @@ function renderNavs() {
 }
 
 function render() {
+  state.tab = resolveAllowedTab(cloud, state.tab);
   renderAuthControls();
   renderNavs();
   const root = document.getElementById('app-root');
-  const view = VIEWS[state.tab] || VIEWS.hymns;
-  if (root) root.innerHTML = view.render(ctx);
+  const view = VIEWS[state.tab] || VIEWS.approval;
+  if (root) root.innerHTML = `${renderContextualTipHtml(ctx)}${view.render(ctx)}`;
+  mountContextualTip(ctx);
   view.mount(ctx);
+  maybeAutoOpenOnboarding(ctx);
 }
 
 function openQuickSearch() {
+  if (!cloud.isApprovedOrAdmin()) return;
   state.tab = 'search';
   render();
   requestAnimationFrame(() => document.getElementById('fuzzy-search-input')?.focus());
@@ -191,18 +199,10 @@ function openQuickSearch() {
 
 document.getElementById('brand-home').onclick = () => navigateTo({ tab: 'today' });
 document.getElementById('btn-quick-search').onclick = openQuickSearch;
-document.getElementById('btn-theme-toggle').onclick = () => {
-  state.theme = state.theme === 'dark' ? 'light' : 'dark';
-  applyThemeAndFont();
-};
-document.getElementById('btn-font-dec').onclick = () => {
-  state.fontSize = Math.max(13, state.fontSize - 1);
-  applyThemeAndFont();
-};
-document.getElementById('btn-font-inc').onclick = () => {
-  state.fontSize = Math.min(26, state.fontSize + 1);
-  applyThemeAndFont();
-};
+document.getElementById('btn-open-guide').onclick = () => { if (cloud.isApprovedOrAdmin()) openOnboardingModal(ctx); };
+document.getElementById('btn-theme-toggle').onclick = () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyThemeAndFont(); };
+document.getElementById('btn-font-dec').onclick = () => { state.fontSize = Math.max(13, state.fontSize - 1); applyThemeAndFont(); };
+document.getElementById('btn-font-inc').onclick = () => { state.fontSize = Math.min(26, state.fontSize + 1); applyThemeAndFont(); };
 
 document.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -220,6 +220,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     const modal = document.getElementById('modal-container');
     if (modal?.innerHTML.trim()) {
+      if (modal.querySelector('#onb-modal-bg')) onboarding.markCompleted();
       closeModal();
     } else if (state.tab === 'bible' && state.showBookPicker) {
       state.showBookPicker = false;
@@ -245,6 +246,7 @@ if (!normalizeLocalhostIfNeeded()) {
   render();
 
   const refreshAfterDataLoad = () => {
+    if (!cloud.isApprovedOrAdmin()) return;
     const activeTag = document.activeElement?.tagName;
     if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') {
       if (state.tab === 'search' && state.searchQuery.trim()) refreshSearchResults(ctx);

@@ -13,20 +13,23 @@
 
 ```text
 server/
-└── worshipDirectory.js # 검증된 교회 게시판·RSS 실시간 링크 집계기 (본문 미파싱, 15분 TTL 캐시)
+├── worshipDirectory.js   # 검증된 교회·언론 전문 예배순서지 실시간 링크 집계기 (본문 미파싱, 15분 TTL 캐시)
+└── devotionalDirectory.js # 검증된 일일 QT·가정예배(생명의삶·매일성경·대한성서공회 등 7곳) 실시간 링크 집계기
 
 public/js/
-├── app.js              # 얇은 컨트롤러 (<= 280줄): 셸, 인증, 단축키(⌘K, /, Esc), 뷰 마운트, SW 등록
-├── state.js            # 중앙 상태, 도메인 셀렉터, 통합 검색, 북마크 내비게이션, createNavigator
+├── app.js              # 얇은 컨트롤러 (<= 280줄): 셸, 인증·승인 게이트, 단축키(⌘K, /, Esc), 뷰 마운트, SW 등록
+├── state.js            # 중앙 상태, RBAC 탭/경로 가드(getActiveTabs/resolveAllowedTab), 통합 검색, 북마크 내비게이션
 ├── ui/
 │   ├── dom.js          # esc, showToast, bindImeInput, 단색 SVG icon()
-│   ├── modals.js       # 승인 요청 모달, 북마크/메모 편집 모달
+│   ├── modals.js       # 북마크/메모 편집 모달
+│   ├── onboarding.js   # 60대 시니어 선택적 3단계 온보딩(글자 크기·핵심 메뉴·안심 안내) + 화면별 1회 맥락 팁
 │   └── hymnSheet.js    # abcjs 대보표 렌더링, 실시간 음표 하이라이트, 클릭 점프/미리듣기
 ├── views/              # 각 뷰 <= 420줄, render*(ctx) + mount*(ctx) 규약
-│   ├── today.js        # 오늘의 묵상 + 빠른 검색
+│   ├── approval.js     # 미승인(비로그인·대기·거절) 사용자 전용 승인 요청 페이지 (승인 사용자 메뉴 미노출)
+│   ├── today.js        # 오늘의 묵상 실시간 QT·가정예배 링크 디렉토리 + 성경 본문 바로가기 + 빠른 검색
 │   ├── bible.js        # 성경 리더 + 2단 권/장 피커 + 선택 구절 플로팅 바 + Study
 │   ├── search.js       # 통합 Fuzzy 검색 (bindImeInput)
-│   ├── bookmarks.js    # 인증 게이트, 승인 요청 폼, 태그 필터, Fuzzy 검색 (bindImeInput)
+│   ├── bookmarks.js    # 북마크·태그 필터, 소유자 무관 백업/복원, Fuzzy 검색 (bindImeInput)
 │   ├── worship.js      # 실시간 예배순서지 링크 디렉토리 (교단·주제 필터, 새 탭, 북마크, bindImeInput)
 │   ├── hymns.js        # Split-pane 찬송가 색인 + abcjs 대보표 싱크 + 피아노 재생 + YouTube 링크
 │   └── admin.js        # 관리자 RBAC 승인 테이블 (bindImeInput)
@@ -40,8 +43,7 @@ public/js/
 {
   state, cloud, audio, navigateTo, render,
   ensureSignedIn, ensureApprovedUser,
-  openBookmarkModal,        // (entry) => void
-  openApprovalRequestModal  // () => void
+  openBookmarkModal         // (entry) => void
 }
 ```
 
@@ -50,7 +52,7 @@ public/js/
 - **라이트(Warm Paper Linen)**: `#fbfaf8` 배경, `#ffffff` 시트, `rgba(24,24,27,0.09)` 헤어라인 보더, `#18181b` 잉크, `#b47b26` 웜 앰버 악센트.
 - **다크(Graphite)**: `#0f1012` 배경, `#16171a` 시트, `#f4f4f5` 잉크, `#e0b25c` 악센트. 보라색 그라데이션이나 과한 그림자를 사용하지 않습니다.
 - **타이포그래피**: UI는 `Inter`, 본문/묵상/기도문은 `Noto Serif KR` (`--scripture-size`, 13–26px 조절).
-- **레이아웃**: 읽기·목록 중심 화면(오늘·검색·북마크·예배·관리)은 `680px` `.reading-col`, 찬송 탐색+악보 화면은 `>= 860px`에서 2단 `.split-pane`을 사용합니다.
+- **레이아웃**: 읽기·목록 중심 화면(승인요청·오늘·검색·북마크·예배·관리)은 `680px` `.reading-col`, 찬송 탐색+악보 화면은 `>= 860px`에서 2단 `.split-pane`을 사용합니다.
 
 ## 4. 한글 IME 안전성 계약
 
@@ -64,7 +66,9 @@ public/js/
 
 `tests/properties.test.js`의 **Property 11** 및 기존 **Property 1~10**이 다음을 자동 검증합니다.
 
-- `public/js/app.js` `<= 280`줄, `public/js/views/*.js` 정확히 7개 파일 및 각 `<= 420`줄 (`render*`, `mount*` export 필수).
+- `public/js/app.js` `<= 280`줄, `public/js/views/*.js` 정확히 8개 파일 및 각 `<= 420`줄 (`render*`, `mount*` export 필수).
 - 5개 검색 입력창이 `bindImeInput`을 통해 연결되고 `dom.js`에 `compositionend` 핸들러가 존재.
+- 미승인 사용자는 `approval` 페이지만 접근 가능하며, 승인/관리자 메뉴에는 `approval` 경로가 노출되지 않음.
+- 북마크 Export JSON에는 내부 `ownerId`·`id`를 제외하고, 찬송 북마크에는 공식 유튜브 채널 리다이렉트(`youtubeUrl`)를 포함하며 정적 `content`는 생략(복원 시 자동 복구).
 - 더미 템플릿(`INITIAL_WORSHIP_ORDERS`), 구 파서(`worshipImporter`/`worshipParser`), 제거된 문구·클래스(`brand-sub`, `추천 테스트:`, `card-hero`, `FREE_PUBLIC_HYMN_RESOURCES`, `state.chapters`) 재유입 금지.
 - `public/index.html`과 `public/sw.js`의 `?v=N` 및 캐시 버전 동기화.

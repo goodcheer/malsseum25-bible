@@ -46,7 +46,7 @@ function renderBookmarkResultsHtml(ctx) {
                   ${nav ? `<span class="badge-subtle">${esc(nav.label)}</span>` : ''}
                   <span class="list-row-title">${esc(b.title)}</span>
                 </div>
-                <div class="list-row-snippet ${b.type === 'worship' ? 'worship-url-snippet' : ''}">${esc(b.content)}</div>
+                <div class="list-row-snippet ${b.type === 'worship' || /^https?:\/\//i.test(b.content || '') ? 'worship-url-snippet' : ''}">${esc(b.content)}</div>
                 ${b.note ? `<div class="verse-note" style="padding-left:0;">${esc(b.note)}</div>` : ''}
                 <div class="pill-row" style="margin-top:6px;">
                   ${(b.tags || []).map((t) => `<span class="badge-subtle">#${esc(t)}</span>`).join('')}
@@ -112,48 +112,7 @@ function bindBookmarkResults(ctx, scope) {
 
 export function renderBookmarks(ctx) {
   const { state, cloud } = ctx;
-
-  if (!cloud.user) {
-    return `
-      <div class="reading-col empty-state">
-        ${icon('bookmark', 24)}
-        <h1>북마크</h1>
-        <button class="btn btn-primary" id="btn-bm-signin" type="button">Google 로그인</button>
-      </div>
-    `;
-  }
-
-  if (!cloud.isApprovedOrAdmin()) {
-    const profile = cloud.userProfile || {};
-    const role = cloud.getRole();
-    return `
-      <div class="reading-col sheet-paper stack-md">
-        <div class="between">
-          <h1 style="font-size:18px;font-weight:600;">${role === 'rejected' ? '승인 거절' : '승인 대기'}</h1>
-          <span class="badge-subtle">${role === 'rejected' ? '거절' : '대기'}</span>
-        </div>
-        <form id="inline-approval-form" class="stack-sm">
-          <div class="meta-grid">
-            <div class="field">
-              <label for="appr-name">이름</label>
-              <input class="input" id="appr-name" maxlength="80" value="${esc(profile.displayName || cloud.user.displayName || '')}" required />
-            </div>
-            <div class="field">
-              <label for="appr-church">소속 교회</label>
-              <input class="input" id="appr-church" maxlength="100" value="${esc(profile.churchName || '')}" placeholder="OO교회" />
-            </div>
-          </div>
-          <div class="field">
-            <label for="appr-note">요청 메모</label>
-            <textarea class="textarea" id="appr-note" maxlength="300">${esc(profile.requestNote || '')}</textarea>
-          </div>
-          <div style="display:flex;justify-content:flex-end;">
-            <button class="btn btn-primary" type="submit">저장</button>
-          </div>
-        </form>
-      </div>
-    `;
-  }
+  if (!cloud.isApprovedOrAdmin()) return '';
 
   const all = cloud.listBookmarks();
   const tags = cloud.allTags();
@@ -202,27 +161,8 @@ export function renderBookmarks(ctx) {
 }
 
 export function mountBookmarks(ctx) {
-  const { state, cloud, render, ensureSignedIn, ensureApprovedUser } = ctx;
-
-  const signInBtn = document.getElementById('btn-bm-signin');
-  if (signInBtn) signInBtn.onclick = () => ensureSignedIn();
-
-  const apprForm = document.getElementById('inline-approval-form');
-  if (apprForm) {
-    apprForm.onsubmit = async (e) => {
-      e.preventDefault();
-      try {
-        await cloud.updateOwnApprovalRequest({
-          displayName: document.getElementById('appr-name').value,
-          churchName: document.getElementById('appr-church').value,
-          requestNote: document.getElementById('appr-note').value
-        });
-        showToast('요청이 저장되었습니다.');
-      } catch {
-        showToast('저장에 실패했습니다.');
-      }
-    };
-  }
+  const { state, cloud, render, ensureApprovedUser } = ctx;
+  if (!cloud.isApprovedOrAdmin()) return;
 
   const input = document.getElementById('bm-search-input');
   bindImeInput(input, (value) => {

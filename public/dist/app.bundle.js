@@ -24874,41 +24874,6 @@ var HYMNS = [
     ]
   }
 ];
-var DAILY_DEVOTIONALS = [
-  {
-    id: "today-1",
-    dateLabel: "오늘의 묵상",
-    title: "사망의 음침한 골짜기에서도 함께하시는 목자",
-    verseRef: "시편 23:1, 4",
-    chapterKey: "psa:23",
-    verseText: "여호와는 나의 목자시니 내가 부족함이 없으리로다 ... 내가 사망의 음침한 골짜기로 다닐찌라도 해를 두려워하지 않을 것은 주께서 나와 함께 하심이라",
-    meditation: "우리의 하루는 늘 푸른 초장만 있는 것이 아니라 예기치 못한 어두운 골짜기를 지날 때도 있습니다. 그러나 목자 되신 주님은 멀리서 지켜보시는 분이 아니라 바로 곁에서 지팡이와 막대기로 동행하시는 분입니다. 오늘 마주한 염려보다 크신 목자 주님께 발걸음을 맡겨 보십시오.",
-    prayer: "선한 목자 되신 하나님 아버지, 오늘 나의 영혼을 소생시키시고 의의 길로 인도해 주소서. 두려움 대신 주와 함께하는 평안으로 하루를 채우게 하옵소서. 예수님의 이름으로 기도합니다. 아멘.",
-    crossThought: "십자가는 어떤 어둠 속에서도 나를 버리지 않으시겠다는 하나님의 영원한 서명입니다."
-  },
-  {
-    id: "today-2",
-    dateLabel: "위로의 말씀",
-    title: "두려워 말라, 의로운 오른손으로 붙드시리라",
-    verseRef: "이사야 41:10",
-    chapterKey: "isa:41",
-    verseText: "두려워 말라 내가 너와 함께 함이니라 놀라지 말라 나는 네 하나님이 됨이니라 내가 너를 굳세게 하리라 참으로 너를 도와 주리라",
-    meditation: '마음이 흔들릴 때 가장 필요한 것은 완벽한 상황의 변화보다 "내가 너와 함께 있다"는 확신입니다. 주님은 오늘도 나의 오른손을 놓지 않으십니다.',
-    prayer: "능력의 하나님, 연약한 저의 마음을 굳세게 붙들어 주시고 오늘의 모든 걸음 가운데 주님의 도우심을 경험하게 하소서. 아멘.",
-    crossThought: "못 자국 난 주님의 손이 오늘 나의 손을 가장 단단히 붙들고 계십니다."
-  },
-  {
-    id: "today-3",
-    dateLabel: "소망의 말씀",
-    title: "모든 지각에 뛰어난 하나님의 평강",
-    verseRef: "빌립보서 4:6-7",
-    chapterKey: "php:4",
-    verseText: "아무 것도 염려하지 말고 오직 모든 일에 기도와 간구로, 너희 구할 것을 감사함으로 하나님께 아뢰라 그리하면 모든 지각에 뛰어난 하나님의 평강이 그리스도 예수 안에서 너희 마음과 생각을 지키시리라",
-    meditation: "염려는 마음을 소진시키지만, 감사가 담긴 기도는 하나님의 평강을 마음에 초청합니다. 오늘 작은 감사 제목 세 가지를 먼저 고백해 보십시오.",
-    prayer: "평강의 주님, 제 안의 근심을 기도로 바꾸어 주시고 그리스도 예수 안에서 마음과 생각을 지켜 주소서. 아멘.",
-    crossThought: "십자가에서 화평을 이루신 주님만이 세상이 줄 수 없는 참 평안을 주십니다."
-  }
-];
 
 // public/js/fuzzySearch.js
 var CHOSUNG = [
@@ -56158,6 +56123,112 @@ var HIGHLIGHT_COLORS = [
   { id: "rose", label: "분홍", hex: "#fecdd3", darkHex: "rgba(251, 113, 133, 0.26)" },
   { id: "amber", label: "주황", hex: "#fed7aa", darkHex: "rgba(251, 146, 60, 0.26)" }
 ];
+var VALID_COLOR_IDS = new Set(HIGHLIGHT_COLORS.map((c) => c.id));
+var VALID_BOOKMARK_TYPES = new Set(["bible", "devotional", "hymn", "dictionary", "worship"]);
+function resolveHymnMeta(bookmark) {
+  const refKey = String(bookmark?.refKey || "").trim();
+  if (bookmark?.type !== "hymn" && !refKey.startsWith("hymn:"))
+    return null;
+  const num = Number(bookmark?.hymnNumber || refKey.match(/^hymn:(\d+)/)?.[1] || String(bookmark?.title || "").match(/(\d+)\s*장/)?.[1]);
+  if (!Number.isInteger(num) || num < 1 || num > 645)
+    return null;
+  const catalogEntry = getHymnEntry(num);
+  const rawTitle = String(bookmark?.title || "").replace(/^새?찬송가\s*\d+장\s*[.—-]\s*/, "").trim();
+  const isGenericTitle = catalogEntry?.title === `새찬송가 ${num}장`;
+  const title = !isGenericTitle && catalogEntry?.title ? catalogEntry.title : rawTitle || catalogEntry?.title || "";
+  return {
+    number: num,
+    title,
+    builtIn: catalogEntry?.builtIn || null
+  };
+}
+function serializeBookmarkForExport(raw) {
+  if (!raw || typeof raw !== "object")
+    return null;
+  const refKey = String(raw.refKey || "").trim().slice(0, 90);
+  const title = String(raw.title || "").trim().slice(0, 200);
+  if (!refKey || !title)
+    return null;
+  const hymnMeta = resolveHymnMeta(raw);
+  const type = VALID_BOOKMARK_TYPES.has(raw.type) ? raw.type : hymnMeta ? "hymn" : "bible";
+  const tags = Array.isArray(raw.tags) ? [...new Set(raw.tags.map((t) => String(t).trim().slice(0, 30)).filter(Boolean))].slice(0, 10) : [];
+  const color = VALID_COLOR_IDS.has(raw.color) ? raw.color : "yellow";
+  const out = {
+    refKey,
+    type,
+    title
+  };
+  if (raw.chapterKey)
+    out.chapterKey = String(raw.chapterKey).slice(0, 32);
+  const parsedVerse = Number.isFinite(Number(raw.verse)) ? Math.trunc(Number(raw.verse)) : null;
+  if (parsedVerse && parsedVerse >= 1 && parsedVerse <= 200)
+    out.verse = parsedVerse;
+  if (type === "hymn") {
+    if (hymnMeta) {
+      out.youtubeUrl = buildOfficialHymnChannelSearchUrl(hymnMeta);
+    }
+  } else if (raw.content !== undefined && raw.content !== null) {
+    out.content = String(raw.content).trim().slice(0, 2000);
+  }
+  out.tags = tags;
+  out.note = String(raw.note || "").trim().slice(0, 2000);
+  out.color = color;
+  if (raw.createdAt)
+    out.createdAt = String(raw.createdAt).slice(0, 64);
+  if (raw.updatedAt)
+    out.updatedAt = String(raw.updatedAt).slice(0, 64);
+  return out;
+}
+function sanitizeImportedBookmark(raw) {
+  if (!raw || typeof raw !== "object")
+    return null;
+  const refKey = String(raw.refKey || "").trim().slice(0, 90);
+  const title = String(raw.title || "").trim().slice(0, 200);
+  if (!refKey || !title)
+    return null;
+  const hymnMeta = resolveHymnMeta(raw);
+  const type = VALID_BOOKMARK_TYPES.has(raw.type) ? raw.type : hymnMeta ? "hymn" : "bible";
+  const tags = Array.isArray(raw.tags) ? [...new Set(raw.tags.map((t) => String(t).trim().slice(0, 30)).filter(Boolean))].slice(0, 10) : ["위로"];
+  const color = VALID_COLOR_IDS.has(raw.color) ? raw.color : "yellow";
+  let content = String(raw.content || "").trim().slice(0, 2000);
+  if (!content && type === "hymn") {
+    content = hymnMeta ? hymnMeta.builtIn?.lyrics?.[0] || `${hymnMeta.number}장 ${hymnMeta.title}`.trim() : title;
+  }
+  const clean = {
+    refKey,
+    type,
+    title,
+    content: String(content || "").slice(0, 2000),
+    tags,
+    note: String(raw.note || "").trim().slice(0, 2000),
+    color
+  };
+  if (raw.chapterKey)
+    clean.chapterKey = String(raw.chapterKey).slice(0, 32);
+  const parsedVerse = Number.isFinite(Number(raw.verse)) ? Math.trunc(Number(raw.verse)) : null;
+  if (parsedVerse && parsedVerse >= 1 && parsedVerse <= 200)
+    clean.verse = parsedVerse;
+  if (raw.createdAt)
+    clean.createdAt = String(raw.createdAt).slice(0, 64);
+  if (raw.updatedAt)
+    clean.updatedAt = String(raw.updatedAt).slice(0, 64);
+  return clean;
+}
+function exportBookmarksPayload(bookmarks = [], highlights = {}) {
+  const safeBookmarks = (Array.isArray(bookmarks) ? bookmarks : []).map(serializeBookmarkForExport).filter(Boolean);
+  const safeHighlights = {};
+  if (highlights && typeof highlights === "object") {
+    for (const [refKey, color] of Object.entries(highlights)) {
+      if (refKey && VALID_COLOR_IDS.has(color)) {
+        safeHighlights[String(refKey).slice(0, 90)] = color;
+      }
+    }
+  }
+  return JSON.stringify({
+    bookmarks: safeBookmarks,
+    highlights: safeHighlights
+  }, null, 2);
+}
 
 // public/js/cloudStore.js
 var VALID_COLORS = new Set(HIGHLIGHT_COLORS.map((c) => c.id));
@@ -56609,10 +56680,7 @@ class CloudUserStore {
     }
   }
   exportJSON() {
-    return JSON.stringify({
-      bookmarks: this.bookmarks,
-      highlights: this.highlights
-    }, null, 2);
+    return exportBookmarksPayload(this.bookmarks, this.highlights);
   }
   async importJSON(jsonStr) {
     if (!this.isApprovedOrAdmin())
@@ -56620,9 +56688,10 @@ class CloudUserStore {
     const parsed = JSON.parse(jsonStr);
     let count = 0;
     if (Array.isArray(parsed.bookmarks)) {
-      for (const b2 of parsed.bookmarks.slice(0, 100)) {
-        if (b2 && b2.refKey && b2.title) {
-          await this.saveBookmark(b2);
+      for (const raw of parsed.bookmarks.slice(0, 100)) {
+        const clean = sanitizeImportedBookmark(raw);
+        if (clean) {
+          await this.saveBookmark(clean);
           count++;
         }
       }
@@ -57375,7 +57444,8 @@ var ICONS = {
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   edit: '<path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17ZM13.5 6.5l4 4"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
-  refresh: '<path d="M20 11a8 8 0 1 0 2 5.3"/><path d="M20 4v7h-7"/>'
+  refresh: '<path d="M20 11a8 8 0 1 0 2 5.3"/><path d="M20 4v7h-7"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.1-2.5 3.7"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none"/>'
 };
 function icon(name4, size = 15) {
   const paths = ICONS[name4] || "";
@@ -57401,12 +57471,34 @@ var HYMN_RANGES = [
   { label: "601~645", short: "601", min: 601, max: 645 }
 ];
 var audio = new AudioEngine;
+var UI_PREFS_KEY = "bible25_ui_prefs_v1";
+function loadUiPrefs() {
+  if (typeof window === "undefined" || !window.localStorage)
+    return {};
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(UI_PREFS_KEY) || "{}");
+    const out = {};
+    if (parsed.theme === "light" || parsed.theme === "dark")
+      out.theme = parsed.theme;
+    const size = Number(parsed.fontSize);
+    if (Number.isInteger(size) && size >= 13 && size <= 26)
+      out.fontSize = size;
+    return out;
+  } catch {
+    return {};
+  }
+}
+var savedPrefs = loadUiPrefs();
 var state = {
   tab: "today",
-  theme: "light",
-  fontSize: 17,
-  devotionalIdx: 0,
+  theme: savedPrefs.theme || "light",
+  fontSize: savedPrefs.fontSize || 17,
   authBanner: null,
+  devotionalItems: [],
+  devotionalLoading: false,
+  devotionalLoaded: false,
+  devotionalError: "",
+  devotionalCategory: "all",
   customChapters: {},
   activeChapterKey: "psa:23",
   pickerBookId: "psa",
@@ -57455,11 +57547,26 @@ function applyThemeAndFont() {
   const btn = document.getElementById("btn-theme-toggle");
   if (btn)
     btn.innerHTML = icon(state.theme === "dark" ? "sun" : "moon", 15);
+  try {
+    window.localStorage?.setItem(UI_PREFS_KEY, JSON.stringify({ theme: state.theme, fontSize: state.fontSize }));
+  } catch {}
 }
 function getBook(bookId) {
   return BIBLE_BOOKS.find((b2) => b2.id === bookId) || BIBLE_BOOKS[0];
 }
+function resolveAllowedTab(cloud, requestedTab) {
+  if (!cloud?.isApprovedOrAdmin?.())
+    return "approval";
+  if (!requestedTab || requestedTab === "approval")
+    return "today";
+  if (requestedTab === "admin" && !cloud.isAdmin())
+    return "today";
+  return requestedTab;
+}
 function getActiveTabs(cloud) {
+  if (!cloud?.isApprovedOrAdmin?.()) {
+    return [{ id: "approval", label: "승인 요청", icon: "shield" }];
+  }
   if (!cloud.isAdmin())
     return BASE_TABS;
   return [...BASE_TABS, { id: "admin", label: "관리", icon: "shield" }];
@@ -57529,6 +57636,12 @@ function resolveBookmarkNavigation(b2) {
     }
     return { label: "예배", action: { tab: "worship" } };
   }
+  if (b2.type === "devotional" || refKey.startsWith("dev:")) {
+    const url = extractSafeHttpUrl(b2.content);
+    if (url) {
+      return { label: "묵상", action: { externalUrl: url } };
+    }
+  }
   let chapterKey = b2.chapterKey || "";
   let verse = b2.verse ? parseInt(b2.verse, 10) : null;
   if (!chapterKey) {
@@ -57544,10 +57657,15 @@ function resolveBookmarkNavigation(b2) {
   }
   return null;
 }
-function createNavigator({ render }) {
+function createNavigator({ render, cloud }) {
   return function navigateTo(action) {
     if (!action)
       return;
+    if (cloud && !cloud.isApprovedOrAdmin()) {
+      state.tab = "approval";
+      render();
+      return;
+    }
     if (action.externalUrl) {
       const safeUrl = extractSafeHttpUrl(action.externalUrl);
       if (safeUrl)
@@ -57555,7 +57673,7 @@ function createNavigator({ render }) {
       return;
     }
     if (action.tab)
-      state.tab = action.tab;
+      state.tab = cloud ? resolveAllowedTab(cloud, action.tab) : action.tab;
     if (action.chapterKey && hasChapterKey(action.chapterKey, state.customChapters)) {
       state.activeChapterKey = action.chapterKey;
       state.pickerBookId = parseChapterKey(action.chapterKey).bookId;
@@ -57597,63 +57715,6 @@ function closeModal() {
   if (container)
     container.innerHTML = "";
 }
-function openApprovalRequestModal(ctx) {
-  const { cloud } = ctx;
-  if (!cloud.user)
-    return;
-  const profile = cloud.userProfile || {};
-  const container = document.getElementById("modal-container");
-  if (!container)
-    return;
-  container.innerHTML = `
-    <div class="modal-backdrop" id="appr-modal-bg">
-      <div class="modal-card" role="dialog" aria-modal="true">
-        <div class="modal-head">
-          <h2>승인 요청</h2>
-          <button class="icon-btn" id="appr-modal-close" aria-label="닫기">${icon("close", 16)}</button>
-        </div>
-        <form id="modal-approval-form" class="stack-sm">
-          <div class="field">
-            <label for="m-appr-name">이름</label>
-            <input class="input" id="m-appr-name" maxlength="80" value="${esc(profile.displayName || cloud.user.displayName || "")}" required />
-          </div>
-          <div class="field">
-            <label for="m-appr-church">소속 교회</label>
-            <input class="input" id="m-appr-church" maxlength="100" value="${esc(profile.churchName || "")}" placeholder="OO교회" />
-          </div>
-          <div class="field">
-            <label for="m-appr-note">요청 메모</label>
-            <textarea class="textarea" id="m-appr-note" maxlength="300">${esc(profile.requestNote || "")}</textarea>
-          </div>
-          <div class="modal-foot">
-            <button class="btn" type="button" id="appr-modal-cancel">취소</button>
-            <button class="btn btn-primary" type="submit">저장</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  `;
-  container.querySelector("#appr-modal-close").onclick = closeModal;
-  container.querySelector("#appr-modal-cancel").onclick = closeModal;
-  container.querySelector("#appr-modal-bg").onclick = (e2) => {
-    if (e2.target.id === "appr-modal-bg")
-      closeModal();
-  };
-  container.querySelector("#modal-approval-form").onsubmit = async (e2) => {
-    e2.preventDefault();
-    try {
-      await cloud.updateOwnApprovalRequest({
-        displayName: container.querySelector("#m-appr-name").value,
-        churchName: container.querySelector("#m-appr-church").value,
-        requestNote: container.querySelector("#m-appr-note").value
-      });
-      closeModal();
-      showToast("요청이 저장되었습니다.");
-    } catch {
-      showToast("저장에 실패했습니다.");
-    }
-  };
-}
 function openBookmarkModal(ctx, entry) {
   const { cloud, ensureApprovedUser } = ctx;
   const existing = cloud.getBookmarkByRefKey(entry.refKey) || {
@@ -57678,7 +57739,7 @@ function openBookmarkModal(ctx, entry) {
             <button class="icon-btn" id="bm-modal-close" aria-label="닫기">${icon("close", 16)}</button>
           </div>
 
-          <p class="modal-excerpt ${existing.type === "worship" ? "worship-url-excerpt" : "scripture-font"}">${esc(existing.content)}</p>
+          <p class="modal-excerpt ${existing.type === "worship" || /^https?:\/\//i.test(existing.content || "") ? "worship-url-excerpt" : "scripture-font"}">${esc(existing.content)}</p>
 
           <div class="stack-sm">
             <div class="field">
@@ -57782,6 +57843,308 @@ function openBookmarkModal(ctx, entry) {
     };
   };
   drawModal();
+}
+
+// public/js/ui/onboarding.js
+var STORAGE_KEY = "bible25_senior_onboarding_v1";
+var SENIOR_FONT_PRESETS = [
+  { id: "normal", label: "보통", size: 17, badge: "" },
+  { id: "large", label: "크게", size: 20, badge: "추천" },
+  { id: "xlarge", label: "아주 크게", size: 23, badge: "" }
+];
+var CONTEXTUAL_TIPS = {
+  bible: {
+    tab: "bible",
+    text: "구절을 누르면 형광펜·북마크·읽어주기를 쓸 수 있어요. 위쪽 성경 제목을 누르면 다른 책과 장으로 이동합니다."
+  },
+  worship: {
+    tab: "worship",
+    text: "가정·명절·추모 버튼을 눌러 원하는 예배 순서지를 고르고, 제목을 누르면 순서지 원문이 바로 열립니다."
+  },
+  hymns: {
+    tab: "hymns",
+    text: "장수나 제목을 입력해 찾고 ‘찬송가공회 YouTube’를 누르면 바로 들을 수 있어요. ♪ 표시 곡은 악보와 반주도 지원합니다."
+  },
+  bookmarks: {
+    tab: "bookmarks",
+    text: "저장해 둔 항목을 누르면 해당 성경·찬송·예배 순서지로 바로 이동합니다."
+  }
+};
+function createOnboardingStore(storage = null) {
+  const backing = storage || (typeof window !== "undefined" ? window.localStorage : null);
+  const load = () => {
+    if (!backing)
+      return { completed: false, dismissedTips: {} };
+    try {
+      const raw = backing.getItem(STORAGE_KEY);
+      if (!raw)
+        return { completed: false, dismissedTips: {} };
+      const parsed = JSON.parse(raw);
+      return {
+        completed: Boolean(parsed?.completed),
+        dismissedTips: parsed?.dismissedTips && typeof parsed.dismissedTips === "object" ? { ...parsed.dismissedTips } : {}
+      };
+    } catch {
+      return { completed: false, dismissedTips: {} };
+    }
+  };
+  let data = load();
+  const save = () => {
+    if (!backing)
+      return;
+    try {
+      backing.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch {}
+  };
+  return {
+    isCompleted() {
+      return Boolean(data.completed);
+    },
+    shouldAutoOpen() {
+      return !data.completed;
+    },
+    markCompleted() {
+      data.completed = true;
+      save();
+    },
+    getContextualTip(tab) {
+      if (!data.completed)
+        return null;
+      const tip = CONTEXTUAL_TIPS[tab];
+      if (!tip || data.dismissedTips[tab])
+        return null;
+      return tip;
+    },
+    dismissTip(tab) {
+      if (!CONTEXTUAL_TIPS[tab])
+        return;
+      data.dismissedTips[tab] = true;
+      save();
+    },
+    hasDismissedTips() {
+      return Object.keys(data.dismissedTips).length > 0;
+    },
+    resetTips() {
+      data.dismissedTips = {};
+      save();
+    },
+    resetAll() {
+      data = { completed: false, dismissedTips: {} };
+      save();
+    }
+  };
+}
+function renderContextualTipHtml(ctx) {
+  const { state: state2, cloud, onboarding } = ctx;
+  if (!cloud.isApprovedOrAdmin() || !onboarding)
+    return "";
+  const tip = onboarding.getContextualTip(state2.tab);
+  if (!tip)
+    return "";
+  const wide = state2.tab === "hymns";
+  return `
+    <div class="coach-tip no-print ${wide ? "coach-tip-wide" : ""}" role="note" aria-label="화면 안내">
+      <div class="coach-tip-body">
+        <span class="coach-tip-icon" aria-hidden="true">${icon("help", 18)}</span>
+        <span>${esc(tip.text)}</span>
+      </div>
+      <button type="button" class="btn btn-sm coach-tip-dismiss" id="btn-dismiss-coach-tip" data-tip-tab="${esc(tip.tab)}">
+        이해했어요
+      </button>
+    </div>
+  `;
+}
+function mountContextualTip(ctx) {
+  const { onboarding, render } = ctx;
+  const btn = document.getElementById("btn-dismiss-coach-tip");
+  if (!btn || !onboarding)
+    return;
+  btn.onclick = () => {
+    onboarding.dismissTip(btn.dataset.tipTab);
+    render();
+  };
+}
+var autoOpenedInSession = false;
+function resetOnboardingSessionFlag() {
+  autoOpenedInSession = false;
+}
+function maybeAutoOpenOnboarding(ctx) {
+  const { cloud, onboarding } = ctx;
+  if (autoOpenedInSession || !cloud.isApprovedOrAdmin() || !onboarding?.shouldAutoOpen())
+    return;
+  const modal = document.getElementById("modal-container");
+  if (!modal || modal.innerHTML.trim())
+    return;
+  autoOpenedInSession = true;
+  openOnboardingModal(ctx, { startStep: 0 });
+}
+function nearestPresetSize(fontSize) {
+  let best = SENIOR_FONT_PRESETS[0].size;
+  let minDiff = Infinity;
+  for (const p2 of SENIOR_FONT_PRESETS) {
+    const diff = Math.abs(p2.size - Number(fontSize || 17));
+    if (diff < minDiff) {
+      minDiff = diff;
+      best = p2.size;
+    }
+  }
+  return best;
+}
+function openOnboardingModal(ctx, { startStep = 0 } = {}) {
+  const { state: state2, onboarding, applyThemeAndFont: applyThemeAndFont2, navigateTo, render } = ctx;
+  const container = document.getElementById("modal-container");
+  if (!container || !onboarding)
+    return;
+  const TOTAL_STEPS = 3;
+  let step = Math.max(0, Math.min(TOTAL_STEPS - 1, startStep));
+  const finish = (targetTab = null) => {
+    onboarding.markCompleted();
+    container.innerHTML = "";
+    if (targetTab) {
+      navigateTo({ tab: targetTab });
+    } else {
+      render();
+    }
+  };
+  const draw = () => {
+    const activeSize = nearestPresetSize(state2.fontSize);
+    let bodyHtml = "";
+    if (step === 0) {
+      bodyHtml = `
+        <div class="stack-md">
+          <p class="onb-lead">눈이 편한 글자 크기를 먼저 골라 보세요.<br/>누르면 화면에 바로 적용됩니다.</p>
+          <div class="onb-font-grid" role="group" aria-label="글자 크기 선택">
+            ${SENIOR_FONT_PRESETS.map((p2) => `
+                <button
+                  type="button"
+                  class="onb-font-btn ${activeSize === p2.size ? "active" : ""}"
+                  data-onb-size="${p2.size}"
+                >
+                  <span class="onb-font-sample" style="font-size:${p2.size}px;">가나다</span>
+                  <span class="onb-font-label">${esc(p2.label)}${p2.badge ? ` <em>${esc(p2.badge)}</em>` : ""}</span>
+                </button>`).join("")}
+          </div>
+          <div class="onb-preview">
+            <div class="scripture-font" style="font-size:${state2.fontSize}px;">
+              “여호와는 나의 목자시니 내가 부족함이 없으리로다”
+            </div>
+            <div class="soft" style="font-size:13px;margin-top:6px;">시편 23:1 · 현재 ${state2.fontSize}px</div>
+          </div>
+        </div>
+      `;
+    } else if (step === 1) {
+      const items = [
+        ["book", "성경", "66권 성경을 읽고, 구절을 눌러 형광펜·메모를 남깁니다."],
+        ["scroll", "예배", "가정·명절·추모 예배 순서지를 골라 바로 엽니다."],
+        ["music", "찬송", "장수·제목으로 찾고 찬송가공회 유튜브로 바로 듣습니다."],
+        ["bookmark", "북마크", "저장한 말씀·찬송·순서지를 한곳에 모아 봅니다."]
+      ];
+      bodyHtml = `
+        <div class="stack-sm">
+          <p class="onb-lead">화면 아래(또는 위) 메뉴에서 원하는 곳을 눌러 바로 이동할 수 있어요.</p>
+          <div class="onb-feature-list">
+            ${items.map(([ic, title, desc]) => `
+                  <div class="onb-feature-item">
+                    <span class="onb-feature-icon" aria-hidden="true">${icon(ic, 20)}</span>
+                    <div>
+                      <strong>${esc(title)}</strong>
+                      <p>${esc(desc)}</p>
+                    </div>
+                  </div>`).join("")}
+          </div>
+        </div>
+      `;
+    } else {
+      bodyHtml = `
+        <div class="stack-md">
+          <p class="onb-lead">잘못 눌러도 걱정하지 않으셔도 됩니다. 언제든 쉽게 되돌아올 수 있어요.</p>
+          <div class="onb-reassure-list">
+            <div class="onb-reassure-row">
+              <span class="onb-key">말씀25</span>
+              <span>왼쪽 위 제목을 누르면 언제든 첫 화면으로 돌아옵니다.</span>
+            </div>
+            <div class="onb-reassure-row">
+              <span class="onb-key">?</span>
+              <span>오른쪽 위 물음표 버튼을 누르면 이 안내를 다시 볼 수 있어요.</span>
+            </div>
+            <div class="onb-reassure-row">
+              <span class="onb-key">A- / A+</span>
+              <span>읽는 중에도 글자 크기를 언제든 조절할 수 있습니다.</span>
+            </div>
+          </div>
+          <div class="onb-quick-jumps">
+            <button type="button" class="btn onb-jump-btn" data-onb-jump="worship">${icon("scroll", 16)} 예배 순서지 보기</button>
+            <button type="button" class="btn onb-jump-btn" data-onb-jump="hymns">${icon("music", 16)} 찬송가 보기</button>
+          </div>
+          ${onboarding.hasDismissedTips() ? `<button type="button" class="btn btn-sm btn-ghost" id="btn-onb-reset-tips" style="align-self:flex-start;">화면별 첫 방문 안내 다시 켜기</button>` : ""}
+        </div>
+      `;
+    }
+    const titles = ["환영합니다", "자주 쓰는 4가지 메뉴", "잘못 눌러도 괜찮아요"];
+    container.innerHTML = `
+      <div class="modal-backdrop" id="onb-modal-bg">
+        <div class="modal-card onb-modal" role="dialog" aria-modal="true" aria-labelledby="onb-title">
+          <div class="onb-head">
+            <div class="onb-steps" aria-label="진행 단계 ${step + 1} / ${TOTAL_STEPS}">
+              ${Array.from({ length: TOTAL_STEPS }, (_2, i2) => `<span class="onb-dot ${i2 === step ? "active" : i2 < step ? "done" : ""}"></span>`).join("")}
+              <span class="onb-step-num">${step + 1} / ${TOTAL_STEPS}</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-onb-skip">건너뛰기</button>
+          </div>
+
+          <h2 id="onb-title" class="onb-title">${titles[step]}</h2>
+          ${bodyHtml}
+
+          <div class="modal-foot between onb-foot">
+            ${step > 0 ? `<button type="button" class="btn onb-action-btn" id="btn-onb-prev">${icon("chevronLeft", 16)} 이전</button>` : "<span></span>"}
+            ${step < TOTAL_STEPS - 1 ? `<button type="button" class="btn btn-primary onb-action-btn" id="btn-onb-next">다음 ${icon("chevronRight", 16)}</button>` : `<button type="button" class="btn btn-primary onb-action-btn" id="btn-onb-start">오늘의 말씀 시작하기</button>`}
+          </div>
+        </div>
+      </div>
+    `;
+    container.querySelector("#btn-onb-skip").onclick = () => finish();
+    container.querySelector("#onb-modal-bg").onclick = (e2) => {
+      if (e2.target.id === "onb-modal-bg")
+        finish();
+    };
+    container.querySelectorAll("[data-onb-size]").forEach((el) => {
+      el.onclick = () => {
+        const size = parseInt(el.dataset.onbSize, 10);
+        if (!Number.isInteger(size))
+          return;
+        state2.fontSize = size;
+        applyThemeAndFont2();
+        draw();
+      };
+    });
+    const prevBtn = container.querySelector("#btn-onb-prev");
+    if (prevBtn)
+      prevBtn.onclick = () => {
+        step = Math.max(0, step - 1);
+        draw();
+      };
+    const nextBtn = container.querySelector("#btn-onb-next");
+    if (nextBtn)
+      nextBtn.onclick = () => {
+        step = Math.min(TOTAL_STEPS - 1, step + 1);
+        draw();
+      };
+    const startBtn = container.querySelector("#btn-onb-start");
+    if (startBtn)
+      startBtn.onclick = () => finish("today");
+    container.querySelectorAll("[data-onb-jump]").forEach((el) => {
+      el.onclick = () => finish(el.dataset.onbJump);
+    });
+    const resetBtn = container.querySelector("#btn-onb-reset-tips");
+    if (resetBtn) {
+      resetBtn.onclick = () => {
+        onboarding.resetTips();
+        showToast("각 화면의 첫 방문 안내가 다시 켜졌습니다.");
+        draw();
+      };
+    }
+  };
+  draw();
 }
 
 // public/js/views/admin.js
@@ -57925,6 +58288,90 @@ function mountAdmin(ctx) {
     };
   });
   bindUserRows(ctx, document.getElementById("admin-user-results"));
+}
+
+// public/js/views/approval.js
+function renderApproval(ctx) {
+  const { cloud } = ctx;
+  if (!cloud.authReady || cloud.user && !cloud.isAdmin() && !cloud.profileLoaded) {
+    return `
+      <div class="reading-col empty-state">
+        ${icon("shield", 22)}
+        <span>권한 확인 중...</span>
+      </div>
+    `;
+  }
+  if (!cloud.user) {
+    return `
+      <div class="reading-col sheet-paper stack-md" style="max-width:460px;margin:24px auto;text-align:center;">
+        <div style="display:flex;justify-content:center;color:var(--accent);">${icon("shield", 28)}</div>
+        <h1 style="font-size:21px;font-weight:600;letter-spacing:-0.02em;">환영합니다</h1>
+        <p class="onb-lead">처음 오셨다면 아래 버튼을 눌러 Google 로그인 후 사용 승인을 요청해 주세요.</p>
+        <div>
+          <button class="btn btn-primary onb-action-btn" id="btn-approval-signin" type="button">Google 로그인</button>
+        </div>
+      </div>
+    `;
+  }
+  const profile = cloud.userProfile || {};
+  const role = cloud.getRole();
+  const isRejected = role === "rejected";
+  const email = profile.email || cloud.user.email || "";
+  return `
+    <div class="reading-col sheet-paper stack-md" style="max-width:520px;margin:16px auto;">
+      <div class="between">
+        <div>
+          <h1 style="font-size:20px;font-weight:600;letter-spacing:-0.02em;">승인 요청</h1>
+          ${email ? `<div class="sheet-meta">${esc(email)}</div>` : ""}
+        </div>
+        <span class="badge-subtle">${isRejected ? "거절" : "대기"}</span>
+      </div>
+      <p class="onb-lead">${isRejected ? "현재 사용 승인이 제한되어 있습니다. 필요하시면 정보를 수정해 다시 요청해 주세요." : "이름을 적고 아래 ‘요청 저장’을 누르시면 관리자가 확인 후 바로 열어 드립니다."}</p>
+
+      <form id="approval-request-form" class="stack-sm">
+        <div class="meta-grid">
+          <div class="field">
+            <label for="appr-name">이름</label>
+            <input class="input" id="appr-name" maxlength="80" value="${esc(profile.displayName || cloud.user.displayName || "")}" required />
+          </div>
+          <div class="field">
+            <label for="appr-church">소속 교회</label>
+            <input class="input" id="appr-church" maxlength="100" value="${esc(profile.churchName || "")}" placeholder="OO교회" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="appr-note">요청 메모</label>
+          <textarea class="textarea" id="appr-note" maxlength="300">${esc(profile.requestNote || "")}</textarea>
+        </div>
+        <div style="display:flex;justify-content:flex-end;">
+          <button class="btn btn-primary onb-action-btn" type="submit">요청 저장</button>
+        </div>
+      </form>
+    </div>
+  `;
+}
+function mountApproval(ctx) {
+  const { cloud, ensureSignedIn } = ctx;
+  const signInBtn = document.getElementById("btn-approval-signin");
+  if (signInBtn) {
+    signInBtn.onclick = () => ensureSignedIn();
+  }
+  const form = document.getElementById("approval-request-form");
+  if (form) {
+    form.onsubmit = async (e2) => {
+      e2.preventDefault();
+      try {
+        await cloud.updateOwnApprovalRequest({
+          displayName: document.getElementById("appr-name").value,
+          churchName: document.getElementById("appr-church").value,
+          requestNote: document.getElementById("appr-note").value
+        });
+        showToast("요청이 저장되었습니다.");
+      } catch {
+        showToast("저장에 실패했습니다.");
+      }
+    };
+  }
 }
 
 // public/js/views/bible.js
@@ -58283,7 +58730,7 @@ function renderBookmarkResultsHtml(ctx) {
                   ${nav ? `<span class="badge-subtle">${esc(nav.label)}</span>` : ""}
                   <span class="list-row-title">${esc(b2.title)}</span>
                 </div>
-                <div class="list-row-snippet ${b2.type === "worship" ? "worship-url-snippet" : ""}">${esc(b2.content)}</div>
+                <div class="list-row-snippet ${b2.type === "worship" || /^https?:\/\//i.test(b2.content || "") ? "worship-url-snippet" : ""}">${esc(b2.content)}</div>
                 ${b2.note ? `<div class="verse-note" style="padding-left:0;">${esc(b2.note)}</div>` : ""}
                 <div class="pill-row" style="margin-top:6px;">
                   ${(b2.tags || []).map((t) => `<span class="badge-subtle">#${esc(t)}</span>`).join("")}
@@ -58348,46 +58795,8 @@ function bindBookmarkResults(ctx, scope) {
 }
 function renderBookmarks(ctx) {
   const { state: state2, cloud } = ctx;
-  if (!cloud.user) {
-    return `
-      <div class="reading-col empty-state">
-        ${icon("bookmark", 24)}
-        <h1>북마크</h1>
-        <button class="btn btn-primary" id="btn-bm-signin" type="button">Google 로그인</button>
-      </div>
-    `;
-  }
-  if (!cloud.isApprovedOrAdmin()) {
-    const profile = cloud.userProfile || {};
-    const role = cloud.getRole();
-    return `
-      <div class="reading-col sheet-paper stack-md">
-        <div class="between">
-          <h1 style="font-size:18px;font-weight:600;">${role === "rejected" ? "승인 거절" : "승인 대기"}</h1>
-          <span class="badge-subtle">${role === "rejected" ? "거절" : "대기"}</span>
-        </div>
-        <form id="inline-approval-form" class="stack-sm">
-          <div class="meta-grid">
-            <div class="field">
-              <label for="appr-name">이름</label>
-              <input class="input" id="appr-name" maxlength="80" value="${esc(profile.displayName || cloud.user.displayName || "")}" required />
-            </div>
-            <div class="field">
-              <label for="appr-church">소속 교회</label>
-              <input class="input" id="appr-church" maxlength="100" value="${esc(profile.churchName || "")}" placeholder="OO교회" />
-            </div>
-          </div>
-          <div class="field">
-            <label for="appr-note">요청 메모</label>
-            <textarea class="textarea" id="appr-note" maxlength="300">${esc(profile.requestNote || "")}</textarea>
-          </div>
-          <div style="display:flex;justify-content:flex-end;">
-            <button class="btn btn-primary" type="submit">저장</button>
-          </div>
-        </form>
-      </div>
-    `;
-  }
+  if (!cloud.isApprovedOrAdmin())
+    return "";
   const all = cloud.listBookmarks();
   const tags = cloud.allTags();
   return `
@@ -58428,26 +58837,9 @@ function renderBookmarks(ctx) {
   `;
 }
 function mountBookmarks(ctx) {
-  const { state: state2, cloud, render, ensureSignedIn, ensureApprovedUser } = ctx;
-  const signInBtn = document.getElementById("btn-bm-signin");
-  if (signInBtn)
-    signInBtn.onclick = () => ensureSignedIn();
-  const apprForm = document.getElementById("inline-approval-form");
-  if (apprForm) {
-    apprForm.onsubmit = async (e2) => {
-      e2.preventDefault();
-      try {
-        await cloud.updateOwnApprovalRequest({
-          displayName: document.getElementById("appr-name").value,
-          churchName: document.getElementById("appr-church").value,
-          requestNote: document.getElementById("appr-note").value
-        });
-        showToast("요청이 저장되었습니다.");
-      } catch {
-        showToast("저장에 실패했습니다.");
-      }
-    };
-  }
+  const { state: state2, cloud, render, ensureApprovedUser } = ctx;
+  if (!cloud.isApprovedOrAdmin())
+    return;
   const input = document.getElementById("bm-search-input");
   bindImeInput(input, (value) => {
     state2.bookmarkQuery = value;
@@ -59446,10 +59838,177 @@ function mountSearch(ctx) {
 }
 
 // public/js/views/today.js
-function renderToday(ctx) {
+var CATEGORIES = [
+  ["all", "전체"],
+  ["qt", "매일 QT"],
+  ["family", "가정예배"]
+];
+var fetchSeq2 = 0;
+function formatTodayKorean() {
+  try {
+    return new Intl.DateTimeFormat("ko-KR", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      weekday: "short",
+      timeZone: "Asia/Seoul"
+    }).format(new Date);
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+function getFilteredDevotionals(state2) {
+  const items = Array.isArray(state2.devotionalItems) ? state2.devotionalItems : [];
+  if (state2.devotionalCategory && state2.devotionalCategory !== "all") {
+    return items.filter((item) => item.category === state2.devotionalCategory);
+  }
+  return items;
+}
+function renderListHtml(ctx) {
   const { state: state2, cloud } = ctx;
-  const dev = DAILY_DEVOTIONALS[state2.devotionalIdx % DAILY_DEVOTIONALS.length];
-  const isBm = cloud.isBookmarked(`dev:${dev.id}`);
+  const items = getFilteredDevotionals(state2);
+  if (state2.devotionalLoading && items.length === 0) {
+    return `<div class="empty-state"><span>오늘의 묵상을 불러오는 중...</span></div>`;
+  }
+  if (state2.devotionalError && items.length === 0) {
+    return `
+      <div class="empty-state">
+        <span>${esc(state2.devotionalError)}</span>
+        <button type="button" class="btn btn-sm" id="btn-today-retry">다시 시도</button>
+      </div>`;
+  }
+  if (items.length === 0) {
+    return `<div class="empty-state"><span>표시할 묵상이 없습니다</span></div>`;
+  }
+  return `
+    <div class="list-stack">
+      ${items.map((item) => {
+    const isBm = cloud.isBookmarked(`dev:${item.id}`);
+    const parsedRef = item.scriptureRef ? parseBibleReference(item.scriptureRef) : null;
+    const chapterKey = parsedRef ? `${parsedRef.book.id}:${parsedRef.chapter}` : "";
+    const metaPrefix = [item.sourceName, item.domain].filter(Boolean).join(" · ");
+    const metaHtml = item.publishedAt ? `${esc(metaPrefix)} · <span class="nowrap">${esc(item.publishedAt)}</span>` : esc(metaPrefix);
+    return `
+            <div class="list-row worship-row">
+              <a
+                class="worship-row-link"
+                href="${esc(item.url)}"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <div class="inline-row" style="gap:6px;flex-wrap:wrap;margin-bottom:3px;">
+                  <span class="badge-subtle">${esc(item.categoryLabel || "묵상")}</span>
+                  ${item.scriptureRef ? `<span class="soft" style="font-size:12.5px;font-weight:500;">${esc(item.scriptureRef)}</span>` : ""}
+                </div>
+                <div class="list-row-title worship-title">${esc(item.title)}</div>
+                <div class="list-row-meta">${metaHtml}</div>
+              </a>
+              <div class="list-row-actions worship-row-actions">
+                ${chapterKey ? `<button type="button" class="btn btn-sm btn-ghost" data-dev-bible="${esc(chapterKey)}" title="성경 본문 읽기">본문</button>` : ""}
+                <span class="soft worship-ext-icon" aria-hidden="true">${icon("external", 13)}</span>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  data-dev-bm="${esc(item.id)}"
+                  aria-label="${isBm ? "북마크 편집" : "북마크"}"
+                  title="${isBm ? "북마크 편집" : "북마크"}"
+                >
+                  ${icon(isBm ? "bookmarkFilled" : "bookmark", 14)}
+                </button>
+              </div>
+            </div>`;
+  }).join("")}
+    </div>
+  `;
+}
+function bindListEvents(ctx, scope) {
+  if (!scope)
+    return;
+  const { state: state2, navigateTo, openBookmarkModal: openBookmarkModal2 } = ctx;
+  const retryBtn = scope.querySelector("#btn-today-retry");
+  if (retryBtn) {
+    retryBtn.onclick = () => ensureDevotionalsLoaded(ctx, { forceRefresh: true });
+  }
+  scope.querySelectorAll("[data-dev-bible]").forEach((el) => {
+    el.onclick = (e2) => {
+      e2.preventDefault();
+      e2.stopPropagation();
+      navigateTo({ tab: "bible", chapterKey: el.dataset.devBible });
+    };
+  });
+  scope.querySelectorAll("[data-dev-bm]").forEach((el) => {
+    el.onclick = (e2) => {
+      e2.preventDefault();
+      e2.stopPropagation();
+      const item = (state2.devotionalItems || []).find((x2) => x2.id === el.dataset.devBm);
+      if (!item)
+        return;
+      openBookmarkModal2({
+        type: "devotional",
+        refKey: `dev:${item.id}`,
+        title: item.title,
+        content: item.url,
+        tags: [item.category === "family" ? "가정" : "묵상"],
+        note: [item.sourceName, item.scriptureRef, item.publishedAt].filter(Boolean).join(" · ")
+      });
+    };
+  });
+}
+function refreshTodayDom(ctx) {
+  const { state: state2 } = ctx;
+  const listEl = document.getElementById("today-devotional-list");
+  const countEl = document.getElementById("today-count");
+  const refreshBtn = document.getElementById("btn-today-refresh");
+  if (countEl) {
+    const count = getFilteredDevotionals(state2).length;
+    countEl.textContent = state2.devotionalLoaded ? `${count}` : "";
+  }
+  if (refreshBtn) {
+    refreshBtn.disabled = Boolean(state2.devotionalLoading);
+    const svg = refreshBtn.querySelector("svg");
+    if (svg)
+      svg.classList.toggle("icon-spin", Boolean(state2.devotionalLoading));
+  }
+  if (listEl) {
+    listEl.innerHTML = renderListHtml(ctx);
+    bindListEvents(ctx, listEl);
+  }
+}
+async function ensureDevotionalsLoaded(ctx, { forceRefresh = false } = {}) {
+  const { state: state2 } = ctx;
+  if (!forceRefresh && (state2.devotionalLoaded || state2.devotionalLoading))
+    return;
+  const seq = ++fetchSeq2;
+  state2.devotionalLoading = true;
+  state2.devotionalError = "";
+  refreshTodayDom(ctx);
+  try {
+    const qs = forceRefresh ? "?refresh=1" : "";
+    const res = await fetch(`/api/devotionals/live${qs}`, { cache: "no-store" });
+    const data = await res.json();
+    if (seq !== fetchSeq2)
+      return;
+    if (!res.ok)
+      throw new Error(data.error || `HTTP ${res.status}`);
+    state2.devotionalItems = Array.isArray(data.items) ? data.items : [];
+    state2.devotionalLoaded = true;
+    state2.devotionalLoading = false;
+    state2.devotionalError = "";
+    if (forceRefresh)
+      showToast("최신 묵상 목록을 불러왔습니다.");
+  } catch (err) {
+    if (seq !== fetchSeq2)
+      return;
+    state2.devotionalLoading = false;
+    state2.devotionalError = err?.message || "오늘의 묵상을 불러오지 못했습니다.";
+    if (forceRefresh)
+      showToast(state2.devotionalError);
+  }
+  refreshTodayDom(ctx);
+}
+function renderToday(ctx) {
+  const { state: state2 } = ctx;
+  const count = getFilteredDevotionals(state2).length;
   return `
     <div class="reading-col stack-md">
       <form id="today-search-form" class="search-field" role="search">
@@ -59463,45 +60022,36 @@ function renderToday(ctx) {
         <span class="search-trailing"><kbd class="kbd">⌘K</kbd></span>
       </form>
 
-      <article class="sheet-paper">
-        <div class="toolbar">
-          <div class="inline-row">
-            <span class="badge-subtle">${esc(dev.verseRef)}</span>
-            <span class="soft" style="font-size:12px;">${esc(dev.dateLabel)}</span>
-          </div>
-          <div class="inline-row">
-            <button class="btn btn-sm btn-ghost" id="btn-dev-open-bible" type="button">본문</button>
-            <button class="icon-btn" id="btn-dev-bm" type="button" aria-label="${isBm ? "북마크 편집" : "북마크"}" title="${isBm ? "북마크 편집" : "북마크"}">
-              ${icon(isBm ? "bookmarkFilled" : "bookmark", 15)}
-            </button>
-            <button class="btn btn-sm btn-ghost" id="btn-dev-next" type="button">
-              다음 ${icon("chevronRight", 13)}
-            </button>
-          </div>
+      <div class="toolbar">
+        <div class="inline-row">
+          <h1 style="font-size:18px;font-weight:600;letter-spacing:-0.02em;">오늘의 묵상</h1>
+          <span class="soft" id="today-count" style="font-size:12.5px;">${state2.devotionalLoaded ? count : ""}</span>
         </div>
+        <div class="inline-row">
+          <span class="soft nowrap" style="font-size:12.5px;">${esc(formatTodayKorean())}</span>
+          <button
+            type="button"
+            class="icon-btn"
+            id="btn-today-refresh"
+            title="최신 목록 갱신"
+            aria-label="최신 목록 갱신"
+            ${state2.devotionalLoading ? "disabled" : ""}
+          >
+            ${icon("refresh", 15)}
+          </button>
+        </div>
+      </div>
 
-        <h1 class="dev-title">${esc(dev.title)}</h1>
-        <blockquote class="dev-quote scripture-font">${esc(dev.verseText)}</blockquote>
+      <div class="pill-row">
+        ${CATEGORIES.map(([id, label]) => `<button type="button" class="chip ${state2.devotionalCategory === id ? "active" : ""}" data-dev-cat="${id}">${label}</button>`).join("")}
+      </div>
 
-        <div class="dev-section">
-          <div class="dev-label">묵상</div>
-          <p class="dev-body">${esc(dev.meditation)}</p>
-        </div>
-        <div class="dev-section">
-          <div class="dev-label">기도</div>
-          <p class="dev-body">${esc(dev.prayer)}</p>
-        </div>
-        <div class="dev-section">
-          <div class="dev-label">십자가</div>
-          <p class="dev-body">${esc(dev.crossThought)}</p>
-        </div>
-      </article>
+      <div id="today-devotional-list">${renderListHtml(ctx)}</div>
     </div>
   `;
 }
 function mountToday(ctx) {
-  const { state: state2, render, navigateTo, openBookmarkModal: openBookmarkModal2 } = ctx;
-  const dev = DAILY_DEVOTIONALS[state2.devotionalIdx % DAILY_DEVOTIONALS.length];
+  const { state: state2, render } = ctx;
   const form = document.getElementById("today-search-form");
   if (form) {
     form.onsubmit = (e2) => {
@@ -59512,34 +60062,27 @@ function mountToday(ctx) {
       requestAnimationFrame(() => document.getElementById("fuzzy-search-input")?.focus());
     };
   }
-  const openBible = document.getElementById("btn-dev-open-bible");
-  if (openBible) {
-    openBible.onclick = () => navigateTo({ tab: "bible", chapterKey: dev.chapterKey });
+  const refreshBtn = document.getElementById("btn-today-refresh");
+  if (refreshBtn) {
+    if (state2.devotionalLoading)
+      refreshBtn.querySelector("svg")?.classList.add("icon-spin");
+    refreshBtn.onclick = () => ensureDevotionalsLoaded(ctx, { forceRefresh: true });
   }
-  const bmBtn = document.getElementById("btn-dev-bm");
-  if (bmBtn) {
-    bmBtn.onclick = () => {
-      openBookmarkModal2({
-        type: "devotional",
-        refKey: `dev:${dev.id}`,
-        chapterKey: dev.chapterKey,
-        title: `${dev.verseRef} — ${dev.title}`,
-        content: dev.verseText,
-        tags: ["위로", "감사"]
-      });
-    };
-  }
-  const nextBtn = document.getElementById("btn-dev-next");
-  if (nextBtn) {
-    nextBtn.onclick = () => {
-      state2.devotionalIdx = (state2.devotionalIdx + 1) % DAILY_DEVOTIONALS.length;
+  document.querySelectorAll("[data-dev-cat]").forEach((el) => {
+    el.onclick = () => {
+      state2.devotionalCategory = el.dataset.devCat;
       render();
     };
+  });
+  bindListEvents(ctx, document.getElementById("today-devotional-list"));
+  if (!state2.devotionalLoaded && !state2.devotionalLoading) {
+    ensureDevotionalsLoaded(ctx);
   }
 }
 
 // public/js/app.js
 var VIEWS = {
+  approval: { render: renderApproval, mount: mountApproval },
   today: { render: renderToday, mount: mountToday },
   bible: { render: renderBible, mount: mountBible },
   search: { render: renderSearch, mount: mountSearch },
@@ -59555,7 +60098,8 @@ var ROLE_META = {
   pending: { label: "대기", color: "var(--ink-soft)" }
 };
 var cloud = createCloudStore(() => render());
-var navigateTo = createNavigator({ render });
+var onboarding = createOnboardingStore();
+var navigateTo = createNavigator({ render, cloud });
 async function ensureSignedIn() {
   if (auth2.currentUser)
     return auth2.currentUser;
@@ -59580,24 +60124,34 @@ async function ensureApprovedUser() {
     return null;
   if (cloud.isApprovedOrAdmin())
     return user;
+  state.tab = "approval";
+  render();
   showToast("관리자 승인 후 이용 가능합니다.");
-  openApprovalRequestModal(ctx);
   return null;
 }
 var ctx = {
   state,
   cloud,
   audio,
+  onboarding,
+  applyThemeAndFont,
   navigateTo,
   render,
   ensureSignedIn,
   ensureApprovedUser,
   openBookmarkModal: (entry) => openBookmarkModal(ctx, entry),
-  openApprovalRequestModal: () => openApprovalRequestModal(ctx)
+  openOnboardingModal: (opts) => openOnboardingModal(ctx, opts)
 };
 function renderAuthControls() {
   const host = document.getElementById("auth-controls");
   const banner = document.getElementById("auth-banner-slot");
+  const approved = cloud.isApprovedOrAdmin();
+  const quickSearchBtn = document.getElementById("btn-quick-search");
+  if (quickSearchBtn)
+    quickSearchBtn.style.display = approved ? "" : "none";
+  const guideBtn = document.getElementById("btn-open-guide");
+  if (guideBtn)
+    guideBtn.style.display = approved ? "" : "none";
   if (host) {
     if (cloud.user) {
       const rm = ROLE_META[cloud.getRole()] || ROLE_META.pending;
@@ -59607,9 +60161,11 @@ function renderAuthControls() {
         <button class="btn btn-sm btn-ghost" id="btn-sign-out" type="button" title="${label}">로그아웃</button>
       `;
       document.getElementById("btn-sign-out").onclick = async () => {
+        audio.stopHymn();
+        state.playingHymnNumber = null;
+        resetOnboardingSessionFlag();
         await signOutUser();
-        if (state.tab === "admin")
-          state.tab = "today";
+        state.tab = "approval";
         showToast("로그아웃되었습니다.");
       };
     } else {
@@ -59632,15 +60188,6 @@ function renderAuthControls() {
       </div>
     `);
   }
-  if (cloud.user && cloud.profileLoaded && !cloud.isApprovedOrAdmin()) {
-    const msg = cloud.getRole() === "rejected" ? "사용 승인이 거절되었습니다." : "관리자 승인 대기 중입니다.";
-    parts.push(`
-      <div role="status" class="banner">
-        <span>${msg}</span>
-        <button class="btn btn-sm" id="btn-open-approval-modal" type="button">승인 요청</button>
-      </div>
-    `);
-  }
   if (cloud.lastError) {
     parts.push(`<div role="alert" class="banner banner-danger">${esc(cloud.lastError)}</div>`);
   }
@@ -59651,9 +60198,6 @@ function renderAuthControls() {
       state.authBanner = null;
       renderAuthControls();
     };
-  const openAppr = document.getElementById("btn-open-approval-modal");
-  if (openAppr)
-    openAppr.onclick = () => openApprovalRequestModal(ctx);
 }
 function renderNavs() {
   const desktopNav = document.getElementById("desktop-nav");
@@ -59681,28 +60225,37 @@ function renderNavs() {
   }
   document.querySelectorAll("[data-tab]").forEach((btn) => {
     btn.onclick = () => {
-      state.tab = btn.dataset.tab;
+      state.tab = resolveAllowedTab(cloud, btn.dataset.tab);
       render();
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
   });
 }
 function render() {
+  state.tab = resolveAllowedTab(cloud, state.tab);
   renderAuthControls();
   renderNavs();
   const root = document.getElementById("app-root");
-  const view = VIEWS[state.tab] || VIEWS.hymns;
+  const view = VIEWS[state.tab] || VIEWS.approval;
   if (root)
-    root.innerHTML = view.render(ctx);
+    root.innerHTML = `${renderContextualTipHtml(ctx)}${view.render(ctx)}`;
+  mountContextualTip(ctx);
   view.mount(ctx);
+  maybeAutoOpenOnboarding(ctx);
 }
 function openQuickSearch() {
+  if (!cloud.isApprovedOrAdmin())
+    return;
   state.tab = "search";
   render();
   requestAnimationFrame(() => document.getElementById("fuzzy-search-input")?.focus());
 }
 document.getElementById("brand-home").onclick = () => navigateTo({ tab: "today" });
 document.getElementById("btn-quick-search").onclick = openQuickSearch;
+document.getElementById("btn-open-guide").onclick = () => {
+  if (cloud.isApprovedOrAdmin())
+    openOnboardingModal(ctx);
+};
 document.getElementById("btn-theme-toggle").onclick = () => {
   state.theme = state.theme === "dark" ? "light" : "dark";
   applyThemeAndFont();
@@ -59731,6 +60284,8 @@ document.addEventListener("keydown", (e2) => {
   if (e2.key === "Escape") {
     const modal = document.getElementById("modal-container");
     if (modal?.innerHTML.trim()) {
+      if (modal.querySelector("#onb-modal-bg"))
+        onboarding.markCompleted();
       closeModal();
     } else if (state.tab === "bible" && state.showBookPicker) {
       state.showBookPicker = false;
@@ -59754,6 +60309,8 @@ if (!normalizeLocalhostIfNeeded()) {
   cloud.startAuthListener();
   render();
   const refreshAfterDataLoad = () => {
+    if (!cloud.isApprovedOrAdmin())
+      return;
     const activeTag = document.activeElement?.tagName;
     if (activeTag === "INPUT" || activeTag === "TEXTAREA") {
       if (state.tab === "search" && state.searchQuery.trim())

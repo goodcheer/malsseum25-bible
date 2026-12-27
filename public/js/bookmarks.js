@@ -1,6 +1,9 @@
 /**
  * Bookmark, Highlight & Meditation Note Manager (localStorage backed)
+ * Also provides shared owner-agnostic export/import serialization helpers.
  */
+
+import { buildOfficialHymnChannelSearchUrl, getHymnEntry } from './hymnCatalog.js';
 
 const STORAGE_KEY = 'bible25_unified_bookmarks_v1';
 const HIGHLIGHT_KEY = 'bible25_unified_highlights_v1';
@@ -14,6 +17,141 @@ export const HIGHLIGHT_COLORS = [
   { id: 'rose', label: '분홍', hex: '#fecdd3', darkHex: 'rgba(251, 113, 133, 0.26)' },
   { id: 'amber', label: '주황', hex: '#fed7aa', darkHex: 'rgba(251, 146, 60, 0.26)' }
 ];
+
+const VALID_COLOR_IDS = new Set(HIGHLIGHT_COLORS.map((c) => c.id));
+const VALID_BOOKMARK_TYPES = new Set(['bible', 'devotional', 'hymn', 'dictionary', 'worship']);
+
+function resolveHymnMeta(bookmark) {
+  const refKey = String(bookmark?.refKey || '').trim();
+  if (bookmark?.type !== 'hymn' && !refKey.startsWith('hymn:')) return null;
+  const num = Number(
+    bookmark?.hymnNumber ||
+      refKey.match(/^hymn:(\d+)/)?.[1] ||
+      String(bookmark?.title || '').match(/(\d+)\s*장/)?.[1]
+  );
+  if (!Number.isInteger(num) || num < 1 || num > 645) return null;
+  const catalogEntry = getHymnEntry(num);
+  const rawTitle = String(bookmark?.title || '').replace(/^새?찬송가\s*\d+장\s*[.—-]\s*/, '').trim();
+  const isGenericTitle = catalogEntry?.title === `새찬송가 ${num}장`;
+  const title = !isGenericTitle && catalogEntry?.title ? catalogEntry.title : rawTitle || catalogEntry?.title || '';
+  return {
+    number: num,
+    title,
+    builtIn: catalogEntry?.builtIn || null
+  };
+}
+
+/**
+ * Serializes a bookmark into a portable, owner-agnostic backup object:
+ * - Never includes internal `ownerId` or Firestore document `id` (prevents cross-user contamination).
+ * - Adds official Korea Hymnal Society YouTube redirect URL (`youtubeUrl`) for hymn bookmarks.
+ * - Omits read-only static `content` for hymn bookmarks (rehydrated automatically on import).
+ */
+export function serializeBookmarkForExport(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const refKey = String(raw.refKey || '').trim().slice(0, 90);
+  const title = String(raw.title || '').trim().slice(0, 200);
+  if (!refKey || !title) return null;
+
+  const hymnMeta = resolveHymnMeta(raw);
+  const type = VALID_BOOKMARK_TYPES.has(raw.type) ? raw.type : hymnMeta ? 'hymn' : 'bible';
+  const tags = Array.isArray(raw.tags)
+    ? [...new Set(raw.tags.map((t) => String(t).trim().slice(0, 30)).filter(Boolean))].slice(0, 10)
+    : [];
+  const color = VALID_COLOR_IDS.has(raw.color) ? raw.color : 'yellow';
+
+  const out = {
+    refKey,
+    type,
+    title
+  };
+
+  if (raw.chapterKey) out.chapterKey = String(raw.chapterKey).slice(0, 32);
+  const parsedVerse = Number.isFinite(Number(raw.verse)) ? Math.trunc(Number(raw.verse)) : null;
+  if (parsedVerse && parsedVerse >= 1 && parsedVerse <= 200) out.verse = parsedVerse;
+
+  if (type === 'hymn') {
+    if (hymnMeta) {
+      out.youtubeUrl = buildOfficialHymnChannelSearchUrl(hymnMeta);
+    }
+  } else if (raw.content !== undefined && raw.content !== null) {
+    out.content = String(raw.content).trim().slice(0, 2000);
+  }
+
+  out.tags = tags;
+  out.note = String(raw.note || '').trim().slice(0, 2000);
+  out.color = color;
+  if (raw.createdAt) out.createdAt = String(raw.createdAt).slice(0, 64);
+  if (raw.updatedAt) out.updatedAt = String(raw.updatedAt).slice(0, 64);
+
+  return out;
+}
+
+/**
+ * Sanitizes an imported bookmark record:
+ * - Strictly strips `ownerId`, internal `id`, and export-only `youtubeUrl`.
+ * - Rehydrates `content` for hymn bookmarks when omitted from export.
+ */
+export function sanitizeImportedBookmark(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const refKey = String(raw.refKey || '').trim().slice(0, 90);
+  const title = String(raw.title || '').trim().slice(0, 200);
+  if (!refKey || !title) return null;
+
+  const hymnMeta = resolveHymnMeta(raw);
+  const type = VALID_BOOKMARK_TYPES.has(raw.type) ? raw.type : hymnMeta ? 'hymn' : 'bible';
+  const tags = Array.isArray(raw.tags)
+    ? [...new Set(raw.tags.map((t) => String(t).trim().slice(0, 30)).filter(Boolean))].slice(0, 10)
+    : ['위로'];
+  const color = VALID_COLOR_IDS.has(raw.color) ? raw.color : 'yellow';
+
+  let content = String(raw.content || '').trim().slice(0, 2000);
+  if (!content && type === 'hymn') {
+    content = hymnMeta
+      ? hymnMeta.builtIn?.lyrics?.[0] || `${hymnMeta.number}장 ${hymnMeta.title}`.trim()
+      : title;
+  }
+
+  const clean = {
+    refKey,
+    type,
+    title,
+    content: String(content || '').slice(0, 2000),
+    tags,
+    note: String(raw.note || '').trim().slice(0, 2000),
+    color
+  };
+
+  if (raw.chapterKey) clean.chapterKey = String(raw.chapterKey).slice(0, 32);
+  const parsedVerse = Number.isFinite(Number(raw.verse)) ? Math.trunc(Number(raw.verse)) : null;
+  if (parsedVerse && parsedVerse >= 1 && parsedVerse <= 200) clean.verse = parsedVerse;
+  if (raw.createdAt) clean.createdAt = String(raw.createdAt).slice(0, 64);
+  if (raw.updatedAt) clean.updatedAt = String(raw.updatedAt).slice(0, 64);
+
+  return clean;
+}
+
+export function exportBookmarksPayload(bookmarks = [], highlights = {}) {
+  const safeBookmarks = (Array.isArray(bookmarks) ? bookmarks : [])
+    .map(serializeBookmarkForExport)
+    .filter(Boolean);
+  const safeHighlights = {};
+  if (highlights && typeof highlights === 'object') {
+    for (const [refKey, color] of Object.entries(highlights)) {
+      if (refKey && VALID_COLOR_IDS.has(color)) {
+        safeHighlights[String(refKey).slice(0, 90)] = color;
+      }
+    }
+  }
+  return JSON.stringify(
+    {
+      bookmarks: safeBookmarks,
+      highlights: safeHighlights
+    },
+    null,
+    2
+  );
+}
 
 export class BookmarkStore {
   constructor(storage = null) {
@@ -148,16 +286,30 @@ export class BookmarkStore {
   }
 
   exportJSON() {
-    return JSON.stringify({ bookmarks: this.bookmarks, highlights: this.highlights }, null, 2);
+    return exportBookmarksPayload(this.bookmarks, this.highlights);
   }
 
   importJSON(jsonStr) {
     const parsed = JSON.parse(jsonStr);
+    const now = new Date().toISOString();
     if (Array.isArray(parsed.bookmarks)) {
-      this.bookmarks = parsed.bookmarks;
+      this.bookmarks = parsed.bookmarks
+        .map(sanitizeImportedBookmark)
+        .filter(Boolean)
+        .map((clean, idx) => ({
+          id: `bm-${Date.now()}-${idx}`,
+          createdAt: clean.createdAt || now,
+          ...clean
+        }));
     }
     if (parsed.highlights && typeof parsed.highlights === 'object') {
-      this.highlights = parsed.highlights;
+      const nextHighlights = {};
+      for (const [refKey, color] of Object.entries(parsed.highlights)) {
+        if (refKey && VALID_COLOR_IDS.has(color)) {
+          nextHighlights[String(refKey).slice(0, 90)] = color;
+        }
+      }
+      this.highlights = nextHighlights;
     }
     this._save();
     return this.bookmarks.length;

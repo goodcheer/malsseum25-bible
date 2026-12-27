@@ -1,5 +1,5 @@
 /**
- * Minimal Modals: Approval Request & Bookmark / Meditation Note Editor
+ * Minimal Modals: Bookmark / Meditation Note Editor
  */
 
 import { HIGHLIGHT_COLORS } from '../cloudStore.js';
@@ -9,63 +9,6 @@ import { esc, icon, showToast } from './dom.js';
 export function closeModal() {
   const container = document.getElementById('modal-container');
   if (container) container.innerHTML = '';
-}
-
-export function openApprovalRequestModal(ctx) {
-  const { cloud } = ctx;
-  if (!cloud.user) return;
-  const profile = cloud.userProfile || {};
-  const container = document.getElementById('modal-container');
-  if (!container) return;
-
-  container.innerHTML = `
-    <div class="modal-backdrop" id="appr-modal-bg">
-      <div class="modal-card" role="dialog" aria-modal="true">
-        <div class="modal-head">
-          <h2>승인 요청</h2>
-          <button class="icon-btn" id="appr-modal-close" aria-label="닫기">${icon('close', 16)}</button>
-        </div>
-        <form id="modal-approval-form" class="stack-sm">
-          <div class="field">
-            <label for="m-appr-name">이름</label>
-            <input class="input" id="m-appr-name" maxlength="80" value="${esc(profile.displayName || cloud.user.displayName || '')}" required />
-          </div>
-          <div class="field">
-            <label for="m-appr-church">소속 교회</label>
-            <input class="input" id="m-appr-church" maxlength="100" value="${esc(profile.churchName || '')}" placeholder="OO교회" />
-          </div>
-          <div class="field">
-            <label for="m-appr-note">요청 메모</label>
-            <textarea class="textarea" id="m-appr-note" maxlength="300">${esc(profile.requestNote || '')}</textarea>
-          </div>
-          <div class="modal-foot">
-            <button class="btn" type="button" id="appr-modal-cancel">취소</button>
-            <button class="btn btn-primary" type="submit">저장</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  `;
-
-  container.querySelector('#appr-modal-close').onclick = closeModal;
-  container.querySelector('#appr-modal-cancel').onclick = closeModal;
-  container.querySelector('#appr-modal-bg').onclick = (e) => {
-    if (e.target.id === 'appr-modal-bg') closeModal();
-  };
-  container.querySelector('#modal-approval-form').onsubmit = async (e) => {
-    e.preventDefault();
-    try {
-      await cloud.updateOwnApprovalRequest({
-        displayName: container.querySelector('#m-appr-name').value,
-        churchName: container.querySelector('#m-appr-church').value,
-        requestNote: container.querySelector('#m-appr-note').value
-      });
-      closeModal();
-      showToast('요청이 저장되었습니다.');
-    } catch {
-      showToast('저장에 실패했습니다.');
-    }
-  };
 }
 
 export function openBookmarkModal(ctx, entry) {
@@ -98,7 +41,7 @@ export function openBookmarkModal(ctx, entry) {
             <button class="icon-btn" id="bm-modal-close" aria-label="닫기">${icon('close', 16)}</button>
           </div>
 
-          <p class="modal-excerpt ${existing.type === 'worship' ? 'worship-url-excerpt' : 'scripture-font'}">${esc(existing.content)}</p>
+          <p class="modal-excerpt ${existing.type === 'worship' || /^https?:\/\//i.test(existing.content || '') ? 'worship-url-excerpt' : 'scripture-font'}">${esc(existing.content)}</p>
 
           <div class="stack-sm">
             <div class="field">

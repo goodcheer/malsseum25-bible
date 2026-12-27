@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="manifest" href="/manifest.json" />
-  <link rel="stylesheet" href="/css/styles.css?v=22" />
+  <link rel="stylesheet" href="/css/styles.css?v=25" />
 </head>
 <body>
   <div class="app-shell">
@@ -33,6 +33,11 @@
           </button>
           <button class="icon-btn font-btn" id="btn-font-dec" type="button" title="글자 작게" aria-label="글자 작게">A-</button>
           <button class="icon-btn font-btn" id="btn-font-inc" type="button" title="글자 크게" aria-label="글자 크게">A+</button>
+          <button class="icon-btn" id="btn-open-guide" type="button" title="사용 안내" aria-label="사용 안내" style="display:none;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.1-2.5 3.7"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
           <button class="icon-btn" id="btn-theme-toggle" type="button" title="테마 전환" aria-label="테마 전환"></button>
           <div id="auth-controls"></div>
         </div>
@@ -49,6 +54,6 @@
   <div id="modal-container"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="/dist/app.bundle.js?v=22"></script>
+  <script type="module" src="/dist/app.bundle.js?v=25"></script>
 </body>
 </html>

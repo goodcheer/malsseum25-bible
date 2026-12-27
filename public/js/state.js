@@ -35,12 +35,36 @@ export const HYMN_RANGES = [
 
 export const audio = new AudioEngine();
 
+const UI_PREFS_KEY = 'bible25_ui_prefs_v1';
+
+function loadUiPrefs() {
+  if (typeof window === 'undefined' || !window.localStorage) return {};
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(UI_PREFS_KEY) || '{}');
+    const out = {};
+    if (parsed.theme === 'light' || parsed.theme === 'dark') out.theme = parsed.theme;
+    const size = Number(parsed.fontSize);
+    if (Number.isInteger(size) && size >= 13 && size <= 26) out.fontSize = size;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+const savedPrefs = loadUiPrefs();
+
 export const state = {
   tab: 'today',
-  theme: 'light',
-  fontSize: 17,
-  devotionalIdx: 0,
+  theme: savedPrefs.theme || 'light',
+  fontSize: savedPrefs.fontSize || 17,
   authBanner: null,
+
+  // Live Daily QT & Devotionals
+  devotionalItems: [],
+  devotionalLoading: false,
+  devotionalLoaded: false,
+  devotionalError: '',
+  devotionalCategory: 'all',
 
   // Bible
   customChapters: {},
@@ -102,13 +126,28 @@ export function applyThemeAndFont() {
   document.documentElement.style.setProperty('--scripture-size', `${state.fontSize}px`);
   const btn = document.getElementById('btn-theme-toggle');
   if (btn) btn.innerHTML = icon(state.theme === 'dark' ? 'sun' : 'moon', 15);
+  try {
+    window.localStorage?.setItem(UI_PREFS_KEY, JSON.stringify({ theme: state.theme, fontSize: state.fontSize }));
+  } catch {
+    // ignore storage quota errors
+  }
 }
 
 export function getBook(bookId) {
   return BIBLE_BOOKS.find((b) => b.id === bookId) || BIBLE_BOOKS[0];
 }
 
+export function resolveAllowedTab(cloud, requestedTab) {
+  if (!cloud?.isApprovedOrAdmin?.()) return 'approval';
+  if (!requestedTab || requestedTab === 'approval') return 'today';
+  if (requestedTab === 'admin' && !cloud.isAdmin()) return 'today';
+  return requestedTab;
+}
+
 export function getActiveTabs(cloud) {
+  if (!cloud?.isApprovedOrAdmin?.()) {
+    return [{ id: 'approval', label: '승인 요청', icon: 'shield' }];
+  }
   if (!cloud.isAdmin()) return BASE_TABS;
   return [...BASE_TABS, { id: 'admin', label: '관리', icon: 'shield' }];
 }
@@ -183,6 +222,13 @@ export function resolveBookmarkNavigation(b) {
     return { label: '예배', action: { tab: 'worship' } };
   }
 
+  if (b.type === 'devotional' || refKey.startsWith('dev:')) {
+    const url = extractSafeHttpUrl(b.content);
+    if (url) {
+      return { label: '묵상', action: { externalUrl: url } };
+    }
+  }
+
   let chapterKey = b.chapterKey || '';
   let verse = b.verse ? parseInt(b.verse, 10) : null;
   if (!chapterKey) {
@@ -199,15 +245,20 @@ export function resolveBookmarkNavigation(b) {
   return null;
 }
 
-export function createNavigator({ render }) {
+export function createNavigator({ render, cloud }) {
   return function navigateTo(action) {
     if (!action) return;
+    if (cloud && !cloud.isApprovedOrAdmin()) {
+      state.tab = 'approval';
+      render();
+      return;
+    }
     if (action.externalUrl) {
       const safeUrl = extractSafeHttpUrl(action.externalUrl);
       if (safeUrl) window.open(safeUrl, '_blank', 'noopener,noreferrer');
       return;
     }
-    if (action.tab) state.tab = action.tab;
+    if (action.tab) state.tab = cloud ? resolveAllowedTab(cloud, action.tab) : action.tab;
     if (action.chapterKey && hasChapterKey(action.chapterKey, state.customChapters)) {
       state.activeChapterKey = action.chapterKey;
       state.pickerBookId = parseChapterKey(action.chapterKey).bookId;

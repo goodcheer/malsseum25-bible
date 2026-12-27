@@ -20,7 +20,7 @@ import {
   scoreTokenAgainstText,
   fuzzySearchItems
 } from '../public/js/fuzzySearch.js';
-import { BookmarkStore, HIGHLIGHT_COLORS } from '../public/js/bookmarks.js';
+import { BookmarkStore, HIGHLIGHT_COLORS, sanitizeImportedBookmark } from '../public/js/bookmarks.js';
 import {
   BIBLE_BOOKS,
   HYMNS
@@ -360,8 +360,29 @@ test('Property 2 [Bug #2]: Per-account bookmark isolation, JSON round-trip, and 
           }
         }
 
-        // Export -> Import lossless round-trip
+        // Export -> Import lossless round-trip, owner-free payload, and hymn youtubeUrl/content invariants
         const exported = store.exportJSON();
+        const parsedExport = JSON.parse(exported);
+        assert.equal(exported.includes('"ownerId"'), false, 'Exported JSON must never include ownerId');
+        for (const eb of parsedExport.bookmarks) {
+          assert.equal('ownerId' in eb, false);
+          assert.equal('id' in eb, false);
+          if (eb.type === 'hymn') {
+            assert.equal('content' in eb, false, 'Exported hymn bookmark must omit static content');
+            assert.ok(
+              typeof eb.youtubeUrl === 'string' &&
+                eb.youtubeUrl.startsWith(`https://www.youtube.com/channel/${OFFICIAL_HYMN_YOUTUBE_CHANNEL_ID}/search?query=`),
+              `Exported hymn bookmark must include official YouTube redirect URL: ${eb.refKey}`
+            );
+          }
+          // Even if an attacker injects a foreign ownerId/id, sanitizeImportedBookmark strips them
+          const sanitized = sanitizeImportedBookmark({ ...eb, ownerId: 'forged_victim_uid', id: 'forged_victim_uid_x' });
+          assert.equal('ownerId' in sanitized, false);
+          assert.equal('id' in sanitized, false);
+          assert.equal('youtubeUrl' in sanitized, false);
+          if (eb.type === 'hymn') assert.ok(sanitized.content.length > 0);
+        }
+
         const cloned = new BookmarkStore(createMemoryStorage());
         cloned.importJSON(exported);
         assert.deepEqual(
@@ -1141,9 +1162,10 @@ test('Property 10 [Bugs #11 & #12]: English PD UI removed, ?v=N/SW cache version
  * Enforces slim controller, bounded modular views with uniform render/mount
  * contracts, and absence of removed clutter/helper copy.
  * ============================================================================ */
-test('Property 11: Modular view boundaries, slim app.js controller, and clutter-free minimal UI invariants', () => {
+test('Property 11: Modular view boundaries, slim app.js controller, approval gate, and clutter-free minimal UI invariants', () => {
   const expectedViews = [
     'admin.js',
+    'approval.js',
     'bible.js',
     'bookmarks.js',
     'hymns.js',
@@ -1167,6 +1189,8 @@ test('Property 11: Modular view boundaries, slim app.js controller, and clutter-
 
   const appLines = APP_JS_SOURCE.trimEnd().split('\n').length;
   assert.ok(appLines <= 280, `public/js/app.js has ${appLines} lines (limit: 280)`);
+  assert.ok(APP_JS_SOURCE.includes('resolveAllowedTab('), 'app.js must enforce resolveAllowedTab on render/tab switches');
+  assert.equal(APP_JS_SOURCE.includes('openApprovalRequestModal'), false, 'Obsolete approval modal must stay removed');
 
   assert.equal(INDEX_HTML_SOURCE.includes('brand-sub'), false, 'index.html must not contain brand-sub tagline');
 

@@ -7,13 +7,22 @@ import {
   fuzzySearchItems,
   highlightText
 } from '../public/js/fuzzySearch.js';
-import { BookmarkStore } from '../public/js/bookmarks.js';
+import {
+  BookmarkStore,
+  exportBookmarksPayload,
+  sanitizeImportedBookmark
+} from '../public/js/bookmarks.js';
 import {
   WORSHIP_SOURCES,
   clearDirectoryCache,
   classifyWorshipTopics,
   fetchLiveWorshipDirectory
 } from '../server/worshipDirectory.js';
+import {
+  DEVOTIONAL_SOURCES,
+  clearDevotionalCache,
+  fetchLiveDevotionalDirectory
+} from '../server/devotionalDirectory.js';
 import fs from 'node:fs';
 import {
   BIBLE_CHAPTERS,
@@ -122,7 +131,7 @@ test('Fuzzy search supports Korean chosung and multi-token non-contiguous querie
   assert.ok(highlightText(john316.item.body, john316.matchedTerms).includes('<mark class="fuzzy-mark">'));
 });
 
-test('BookmarkStore CRUD, highlights, tags, and JSON export/import', () => {
+test('BookmarkStore CRUD, highlights, tags, and safe owner-free JSON export/import', () => {
   const mem = new Map();
   const mockStorage = {
     getItem: (k) => (mem.has(k) ? mem.get(k) : null),
@@ -133,6 +142,7 @@ test('BookmarkStore CRUD, highlights, tags, and JSON export/import', () => {
   assert.ok(store.isBookmarked('psa:23:1'));
 
   store.addOrUpdate({
+    ownerId: 'victim_uid_should_never_export',
     type: 'bible',
     refKey: 'rom:8:28',
     chapterKey: 'rom:8',
@@ -144,17 +154,272 @@ test('BookmarkStore CRUD, highlights, tags, and JSON export/import', () => {
     color: 'mint'
   });
 
+  store.addOrUpdate({
+    ownerId: 'victim_uid_should_never_export',
+    type: 'hymn',
+    refKey: 'hymn:305',
+    title: '새찬송가 305장 — 나 같은 죄인 살리신',
+    content: '나 같은 죄인 살리신 주 은혜 놀라워',
+    tags: ['감사'],
+    note: '은혜의 찬송',
+    color: 'yellow'
+  });
+
+  store.addOrUpdate({
+    ownerId: 'victim_uid_should_never_export',
+    type: 'worship',
+    refKey: 'worship:yhdch-141795',
+    title: '2026년 추석맞이 가족예배 모범',
+    content: 'https://www.yhdch.org/bbs_shop/read.htm?board_code=memorial&idx=141795',
+    tags: ['추모'],
+    note: '용현동교회',
+    color: 'sky'
+  });
+
   assert.ok(store.isBookmarked('rom:8:28'));
   assert.equal(store.getHighlight('rom:8:28'), 'mint');
   assert.ok(store.allTags().includes('확신'));
 
   const backup = store.exportJSON();
+  const parsed = JSON.parse(backup);
+  assert.equal(backup.includes('ownerId'), false, 'Exported JSON must never include internal ownerId');
+  assert.equal(backup.includes('victim_uid_should_never_export'), false);
+  for (const bm of parsed.bookmarks) {
+    assert.equal('ownerId' in bm, false);
+    assert.equal('id' in bm, false);
+  }
+
+  const exportedHymn = parsed.bookmarks.find((b) => b.refKey === 'hymn:305');
+  assert.ok(exportedHymn, 'Expected exported hymn bookmark');
+  assert.equal('content' in exportedHymn, false, 'Static hymn content should be omitted from export');
+  assert.equal(
+    exportedHymn.youtubeUrl,
+    `https://www.youtube.com/channel/UCqkzDEVDiAoSgUP6Hkqyc3A/search?query=${encodeURIComponent('305장 나 같은 죄인 살리신')}`
+  );
+
+  const exportedWorship = parsed.bookmarks.find((b) => b.refKey === 'worship:yhdch-141795');
+  assert.equal(exportedWorship.content, 'https://www.yhdch.org/bbs_shop/read.htm?board_code=memorial&idx=141795');
+
+  // Defense-in-depth: crafted JSON with foreign ownerId/id is stripped on import, hymn content is rehydrated
+  const maliciousPayload = JSON.stringify({
+    bookmarks: [
+      {
+        ...exportedHymn,
+        id: 'other_user_uid_hymn:305',
+        ownerId: 'other_user_uid'
+      }
+    ],
+    highlights: { 'rom:8:28': 'mint' }
+  });
+  const cleanSingle = sanitizeImportedBookmark(JSON.parse(maliciousPayload).bookmarks[0]);
+  assert.equal('ownerId' in cleanSingle, false);
+  assert.equal('id' in cleanSingle, false);
+  assert.equal('youtubeUrl' in cleanSingle, false);
+  assert.ok(cleanSingle.content.length > 0, 'Hymn content must be rehydrated on import');
+
   store.removeByRefKey('rom:8:28');
   assert.equal(store.isBookmarked('rom:8:28'), false);
 
   const restored = store.importJSON(backup);
-  assert.ok(restored >= 3);
+  assert.ok(restored >= 5);
   assert.ok(store.isBookmarked('rom:8:28'));
+  const restoredHymn = store.getByRefKey('hymn:305');
+  assert.ok(restoredHymn && restoredHymn.content.length > 0 && !('ownerId' in restoredHymn));
+
+  // Cloud-shaped doc array passed to exportBookmarksPayload also strips Firestore doc id and ownerId
+  const cloudJson = exportBookmarksPayload(
+    [
+      {
+        id: 'uid123_hymn:94',
+        ownerId: 'uid123',
+        refKey: 'hymn:94',
+        type: 'hymn',
+        title: '새찬송가 94장 — 주 예수보다 더 귀한 것은 없네',
+        content: '94장 주 예수보다 더 귀한 것은 없네',
+        tags: ['감사'],
+        note: '',
+        color: 'yellow'
+      }
+    ],
+    {}
+  );
+  const cloudParsed = JSON.parse(cloudJson);
+  assert.equal(cloudJson.includes('uid123'), false);
+  assert.equal('content' in cloudParsed.bookmarks[0], false);
+  assert.equal(
+    cloudParsed.bookmarks[0].youtubeUrl,
+    `https://www.youtube.com/channel/UCqkzDEVDiAoSgUP6Hkqyc3A/search?query=${encodeURIComponent('94장 주 예수보다 더 귀한 것은 없네')}`
+  );
+});
+
+test('RBAC approval gate restricts unapproved users to approval view and hides approval path from approved/admin users', () => {
+  const stateSrc = fs.readFileSync(new URL('../public/js/state.js', import.meta.url), 'utf8');
+  const baseTabsExpr = stateSrc.match(/export const BASE_TABS = \[[\s\S]*?\];/)?.[0].replace(/^export /, '');
+  const resolveTabFn = stateSrc.match(/export function resolveAllowedTab[\s\S]*?\n\}/)?.[0].replace(/^export /, '');
+  const activeTabsFn = stateSrc.match(/export function getActiveTabs[\s\S]*?\n\}/)?.[0].replace(/^export /, '');
+  assert.ok(baseTabsExpr && resolveTabFn && activeTabsFn, 'Expected RBAC tab helpers in state.js');
+
+  const { BASE_TABS, resolveAllowedTab, getActiveTabs } = new Function(
+    `${baseTabsExpr}\n${resolveTabFn}\n${activeTabsFn}\nreturn { BASE_TABS, resolveAllowedTab, getActiveTabs };`
+  )();
+
+  const guestCloud = { isApprovedOrAdmin: () => false, isAdmin: () => false };
+  const approvedCloud = { isApprovedOrAdmin: () => true, isAdmin: () => false };
+  const adminCloud = { isApprovedOrAdmin: () => true, isAdmin: () => true };
+
+  // Unapproved (guest/pending/rejected): ONLY approval page is visible & accessible
+  const guestTabs = getActiveTabs(guestCloud);
+  assert.deepEqual(guestTabs.map((t) => t.id), ['approval']);
+  for (const tab of ['today', 'bible', 'search', 'bookmarks', 'worship', 'hymns', 'admin', 'approval']) {
+    assert.equal(resolveAllowedTab(guestCloud, tab), 'approval');
+  }
+
+  // Approved user: full app tabs, ZERO path to approval or admin
+  const approvedTabs = getActiveTabs(approvedCloud);
+  assert.deepEqual(approvedTabs.map((t) => t.id), BASE_TABS.map((t) => t.id));
+  assert.equal(approvedTabs.some((t) => t.id === 'approval'), false);
+  assert.equal(resolveAllowedTab(approvedCloud, 'approval'), 'today');
+  assert.equal(resolveAllowedTab(approvedCloud, 'admin'), 'today');
+  assert.equal(resolveAllowedTab(approvedCloud, 'hymns'), 'hymns');
+
+  // Admin user: full app + admin tab, ZERO path to approval
+  const adminTabs = getActiveTabs(adminCloud);
+  assert.equal(adminTabs.some((t) => t.id === 'approval'), false);
+  assert.equal(adminTabs.some((t) => t.id === 'admin'), true);
+  assert.equal(resolveAllowedTab(adminCloud, 'approval'), 'today');
+  assert.equal(resolveAllowedTab(adminCloud, 'admin'), 'admin');
+});
+
+test('Senior onboarding store manages optional walkthrough completion, progressive contextual tips, and persistence', async () => {
+  const {
+    createOnboardingStore,
+    SENIOR_FONT_PRESETS,
+    CONTEXTUAL_TIPS,
+    renderContextualTipHtml
+  } = await import('../public/js/ui/onboarding.js');
+
+  assert.deepEqual(
+    SENIOR_FONT_PRESETS.map((p) => p.size),
+    [17, 20, 23]
+  );
+  assert.deepEqual(Object.keys(CONTEXTUAL_TIPS).sort(), ['bible', 'bookmarks', 'hymns', 'worship']);
+
+  const mem = new Map();
+  const storage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v))
+  };
+
+  // Fresh user: walkthrough auto-opens, contextual tips wait until walkthrough completes/skips
+  const s1 = createOnboardingStore(storage);
+  assert.equal(s1.isCompleted(), false);
+  assert.equal(s1.shouldAutoOpen(), true);
+  assert.equal(s1.getContextualTip('bible'), null);
+
+  // After completion/skip: walkthrough won't auto-open again, and per-tab progressive tips appear once
+  s1.markCompleted();
+  assert.equal(s1.isCompleted(), true);
+  assert.equal(s1.shouldAutoOpen(), false);
+  assert.ok(s1.getContextualTip('bible')?.text.includes('구절'));
+  assert.ok(s1.getContextualTip('worship')?.text.includes('순서지'));
+
+  // Unapproved users NEVER see contextual tips even if onboarding state is completed
+  const guestHtml = renderContextualTipHtml({
+    state: { tab: 'bible' },
+    cloud: { isApprovedOrAdmin: () => false },
+    onboarding: s1
+  });
+  assert.equal(guestHtml, '');
+
+  const approvedHtml = renderContextualTipHtml({
+    state: { tab: 'bible' },
+    cloud: { isApprovedOrAdmin: () => true },
+    onboarding: s1
+  });
+  assert.ok(approvedHtml.includes('coach-tip') && approvedHtml.includes('이해했어요'));
+
+  // Dismissing bible tip hides bible tip only, persists across store reloads, and resetTips restores it
+  s1.dismissTip('bible');
+  assert.equal(s1.getContextualTip('bible'), null);
+  assert.ok(s1.getContextualTip('hymns'));
+  assert.equal(s1.hasDismissedTips(), true);
+
+  const s2 = createOnboardingStore(storage);
+  assert.equal(s2.isCompleted(), true);
+  assert.equal(s2.getContextualTip('bible'), null);
+  assert.ok(s2.getContextualTip('hymns'));
+
+  s2.resetTips();
+  assert.ok(s2.getContextualTip('bible'));
+  assert.equal(s2.hasDismissedTips(), false);
+});
+
+test('Live daily QT and devotional directory extracts metadata from all 7 direct sources, caches, and removes hardcoded DAILY_DEVOTIONALS', async () => {
+  clearDevotionalCache();
+  assert.equal(DEVOTIONAL_SOURCES.length, 7);
+
+  const mockFetch = async (url) => {
+    const u = String(url);
+    const okHtml = (body) => ({ ok: true, status: 200, text: async () => body });
+    if (u.includes('duranno.com')) {
+      return okHtml('<h1><span>미가 6 : 1~8</span><em>은혜를 베푸신 하나님이 바라시는 삶</em></h1><button onclick="location.href=\'bible.asp?qtDate=2026-12-27\'"></button>');
+    }
+    if (u.includes('sum.su.or.kr')) {
+      return okHtml('<div id="dailybible_info">매일성경 2026.12.27 (일)</div><div class="bible_text" id="bible_text">붉은 옷을 입으신 하나님</div><div id="bibleinfo_box">본문 : 이사야(Isaiah) 63:1 - 63:14 찬송가 63장</div>');
+    }
+    if (u.includes('bskorea.or.kr')) {
+      return okHtml('<div>2026년 12월 27일</div><p>12월의 주제 : 사랑과 기쁨에 거하게 하는 말씀</p><p class="today-range">오늘의 말씀: 요한복음 1:35-51</p>');
+    }
+    if (u.includes('godpia.com')) {
+      return okHtml('<h6>고린도후서 11:7~15</h6><div class="title-h5-a"><h5>자신은 낮추고 그리스도만 높이라</h5></div><a class="go-more qt-cal"><span class="text">2026-12-27</span></a>');
+    }
+    if (u.includes('kmib.co.kr')) {
+      return okHtml('<a href="/article/20261225500369">[가정예배 365-12월 27일] 키도 마음도 자라는 아이들</a>');
+    }
+    if (u.includes('pckworld.com')) {
+      return okHtml('<a href="/article.php?aid=11319782754" class="sectiontitle">아기 예수님의 따뜻한 가정</a><font class="title2">2026.12.23</font>');
+    }
+    if (u.includes('woorichurch.org')) {
+      return okHtml('<table><tr class="sboard_list_line common"><td><a href="read.asp?board_seq=83&seq=428591">[한 구절 가정예배] 2026년 12월 27일</a></td><td class="col04">2026.12.27</td></tr></table>');
+    }
+    return { ok: false, status: 404, text: async () => '' };
+  };
+
+  const first = await fetchLiveDevotionalDirectory({ fetchImpl: mockFetch, forceRefresh: true, now: () => 1_700_000_000_000 });
+  assert.equal(first.cached, false);
+  assert.equal(first.sources.filter((s) => s.ok).length, 7);
+  assert.equal(first.items.length, 7);
+
+  const duranno = first.items.find((i) => i.sourceId === 'duranno-qt');
+  assert.ok(duranno && duranno.scriptureRef === '미가 6:1~8' && duranno.publishedAt === '2026-12-27');
+  const su = first.items.find((i) => i.sourceId === 'su-daily');
+  assert.ok(su && su.title === '붉은 옷을 입으신 하나님' && su.scriptureRef === '이사야 63:1~63:14');
+  const bsk = first.items.find((i) => i.sourceId === 'bskorea-daily');
+  assert.ok(bsk && bsk.scriptureRef === '요한복음 1:35~51');
+  assert.ok(first.items.every((i) => !('body' in i) && !('meditation' in i) && !i.url.includes('news.google.com')));
+
+  const qtOnly = await fetchLiveDevotionalDirectory({ fetchImpl: mockFetch, category: 'qt', now: () => 1_700_000_005_000 });
+  assert.equal(qtOnly.cached, true);
+  assert.equal(qtOnly.items.length, 4);
+  assert.ok(qtOnly.items.every((i) => i.category === 'qt'));
+
+  // Verify HTTP endpoint /api/devotionals/live
+  const server = createServer({ fetchImpl: mockFetch });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/api/devotionals/live?category=family`);
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.items.length, 3);
+    assert.ok(json.items.every((i) => i.category === 'family'));
+  } finally {
+    server.close();
+  }
+
+  // Hardcoded DAILY_DEVOTIONALS removed from data.js
+  const dataMod = await import('../public/js/data.js');
+  assert.equal('DAILY_DEVOTIONALS' in dataMod, false);
 });
 
 function toNumericEntities(str) {

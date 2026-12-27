@@ -22,7 +22,12 @@ import {
 } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, db, handleFirestoreError, isBootstrappedAdmin, OperationType } from './firebase.js';
-import { DEFAULT_TAGS, HIGHLIGHT_COLORS } from './bookmarks.js';
+import {
+  DEFAULT_TAGS,
+  HIGHLIGHT_COLORS,
+  exportBookmarksPayload,
+  sanitizeImportedBookmark
+} from './bookmarks.js';
 import { extractYoutubeVideoId, isValidYoutubeId } from './hymnCatalog.js';
 
 export { DEFAULT_TAGS, HIGHLIGHT_COLORS };
@@ -514,14 +519,7 @@ export class CloudUserStore {
   }
 
   exportJSON() {
-    return JSON.stringify(
-      {
-        bookmarks: this.bookmarks,
-        highlights: this.highlights
-      },
-      null,
-      2
-    );
+    return exportBookmarksPayload(this.bookmarks, this.highlights);
   }
 
   async importJSON(jsonStr) {
@@ -529,9 +527,10 @@ export class CloudUserStore {
     const parsed = JSON.parse(jsonStr);
     let count = 0;
     if (Array.isArray(parsed.bookmarks)) {
-      for (const b of parsed.bookmarks.slice(0, 100)) {
-        if (b && b.refKey && b.title) {
-          await this.saveBookmark(b);
+      for (const raw of parsed.bookmarks.slice(0, 100)) {
+        const clean = sanitizeImportedBookmark(raw);
+        if (clean) {
+          await this.saveBookmark(clean);
           count++;
         }
       }

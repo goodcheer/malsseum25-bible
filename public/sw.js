@@ -1,9 +1,9 @@
-const CACHE_NAME = 'bible25-unified-v22';
+const CACHE_NAME = 'bible25-unified-v25';
 const CORE_ASSETS = [
   '/',
   '/index.html',
-  '/css/styles.css?v=22',
-  '/dist/app.bundle.js?v=22',
+  '/css/styles.css?v=25',
+  '/dist/app.bundle.js?v=25',
   '/data/bible-krv.json',
   '/data/hymns-index.json',
   '/manifest.json'

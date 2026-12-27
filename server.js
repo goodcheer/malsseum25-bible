@@ -15,6 +15,7 @@ import {
   fetchLiveWorshipDirectory,
   getConfiguredSourcesMeta
 } from './server/worshipDirectory.js';
+import { fetchLiveDevotionalDirectory } from './server/devotionalDirectory.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -78,6 +79,21 @@ async function handleApi(req, res, urlObj, { fetchImpl } = {}) {
       return sendJson(res, 200, payload);
     } catch (err) {
       return sendJson(res, 502, { error: err?.message || '실시간 목록 조회에 실패했습니다.' });
+    }
+  }
+
+  if (pathname === '/api/devotionals/live' && req.method === 'GET') {
+    try {
+      const category = urlObj.searchParams.get('category') || 'all';
+      const refresh = urlObj.searchParams.get('refresh') === '1';
+      const payload = await fetchLiveDevotionalDirectory({
+        fetchImpl: fetchImpl || fetch,
+        forceRefresh: refresh,
+        category
+      });
+      return sendJson(res, 200, payload);
+    } catch (err) {
+      return sendJson(res, 502, { error: err?.message || '오늘의 묵상 목록 조회에 실패했습니다.' });
     }
   }
 

@@ -1349,6 +1349,266 @@ p {
   justify-content: space-between;
 }
 
+/* ==================== Senior Onboarding & Contextual Coach Tips ==================== */
+.coach-tip {
+  max-width: 680px;
+  margin: 0 auto 14px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.coach-tip-wide {
+  max-width: 100%;
+}
+
+.coach-tip-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.coach-tip-icon {
+  color: var(--accent);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.coach-tip-dismiss {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.onb-modal {
+  max-width: 520px;
+  padding: 24px;
+}
+
+.onb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.onb-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.onb-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: width 0.16s ease, background 0.16s ease;
+}
+
+.onb-dot.done {
+  background: var(--accent);
+  opacity: 0.55;
+}
+
+.onb-dot.active {
+  width: 22px;
+  background: var(--accent);
+}
+
+.onb-step-num {
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.onb-title {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-bottom: 10px;
+  word-break: keep-all;
+}
+
+.onb-lead {
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--ink-muted);
+  word-break: keep-all;
+}
+
+.onb-font-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.onb-font-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 84px;
+  padding: 12px 8px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.onb-font-btn:hover {
+  background: var(--surface-2);
+}
+
+.onb-font-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.onb-font-sample {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.onb-font-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.onb-font-label em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--accent);
+  margin-left: 2px;
+}
+
+.onb-preview {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  word-break: keep-all;
+}
+
+.onb-feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.onb-feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.onb-feature-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.onb-feature-item strong {
+  display: block;
+  font-size: 16px;
+  margin-bottom: 2px;
+}
+
+.onb-feature-item p {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ink-muted);
+  word-break: keep-all;
+}
+
+.onb-reassure-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.onb-reassure-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: 15px;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
+.onb-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.onb-quick-jumps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.onb-jump-btn,
+.onb-action-btn {
+  min-height: 46px;
+  padding: 0 16px;
+  font-size: 15.5px;
+  font-weight: 600;
+}
+
+.onb-foot {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
 .toast {
   position: fixed;
   left: 50%;
