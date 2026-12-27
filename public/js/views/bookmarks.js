@@ -46,7 +46,7 @@ function renderBookmarkResultsHtml(ctx) {
                   ${nav ? `<span class="badge-subtle">${esc(nav.label)}</span>` : ''}
                   <span class="list-row-title">${esc(b.title)}</span>
                 </div>
-                <div class="list-row-snippet">${esc(b.content)}</div>
+                <div class="list-row-snippet ${b.type === 'worship' ? 'worship-url-snippet' : ''}">${esc(b.content)}</div>
                 ${b.note ? `<div class="verse-note" style="padding-left:0;">${esc(b.note)}</div>` : ''}
                 <div class="pill-row" style="margin-top:6px;">
                   ${(b.tags || []).map((t) => `<span class="badge-subtle">#${esc(t)}</span>`).join('')}
@@ -54,6 +54,7 @@ function renderBookmarkResultsHtml(ctx) {
                 </div>
               </div>
               <div class="list-row-actions">
+                ${nav?.action?.externalUrl ? `<span class="soft" style="padding:0 3px;" aria-hidden="true">${icon('external', 13)}</span>` : ''}
                 <button type="button" class="icon-btn" data-bm-edit="${esc(b.refKey)}" aria-label="메모 편집" title="메모">${icon('edit', 14)}</button>
                 <button type="button" class="icon-btn" data-bm-del="${esc(b.refKey)}" aria-label="삭제" title="삭제">${icon('trash', 14)}</button>
               </div>

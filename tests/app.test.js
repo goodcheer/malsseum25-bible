@@ -9,17 +9,16 @@ import {
 } from '../public/js/fuzzySearch.js';
 import { BookmarkStore } from '../public/js/bookmarks.js';
 import {
-  parseWorshipOrderText,
-  verifyHapdongDenomination,
-  extractBibleRef,
-  extractHymnNumber
-} from '../public/js/worshipParser.js';
+  WORSHIP_SOURCES,
+  clearDirectoryCache,
+  classifyWorshipTopics,
+  fetchLiveWorshipDirectory
+} from '../server/worshipDirectory.js';
 import fs from 'node:fs';
 import {
   BIBLE_CHAPTERS,
   BIBLE_BOOKS,
-  HYMNS,
-  INITIAL_WORSHIP_ORDERS
+  HYMNS
 } from '../public/js/data.js';
 import {
   setBibleData,
@@ -63,16 +62,14 @@ function buildTestCorpus() {
       tags: ['찬송가', `${h.number}장`, h.category]
     });
   }
-  for (const o of INITIAL_WORSHIP_ORDERS) {
-    items.push({
-      id: `o:${o.id}`,
-      type: 'worship',
-      title: o.title,
-      subtitle: o.category,
-      body: o.steps.map((s) => `${s.title} ${s.content}`).join(' '),
-      tags: ['예배순서지', o.category]
-    });
-  }
+  items.push({
+    id: 'worship:sample',
+    type: 'worship',
+    title: '2026 가정 추도예배 순서지',
+    subtitle: '오륜교회 · oryun.org · 예장합동',
+    body: '오륜교회 oryun.org 예장합동 추도예배',
+    tags: ['예배순서지', '추모']
+  });
   return items;
 }
 
@@ -160,61 +157,262 @@ test('BookmarkStore CRUD, highlights, tags, and JSON export/import', () => {
   assert.ok(store.isBookmarked('rom:8:28'));
 });
 
-test('Worship order parser enforces 대한예수교장로회(합동) verification and extracts liturgy steps, Bible refs, and Hymn numbers', () => {
-  // 1. Valid Hapdong order passes
-  const hapdongSample = `
-    [대한예수교장로회(합동) 분당우리교회] 어머니 3주기 추도예배 순서지
-    1. 묵도: 다같이
-    2. 사도신경
-    3. 찬송 491장 저 높은 곳을 향하여
-    4. 대표기도: 장남
-    5. 성경봉독: 시편 23편 1-6절
-    6. 말씀 나눔 및 회고: 인도자
-    7. 찬송 608장 후일에 생명 그칠 때
-    8. 주기도문
-  `;
+function toNumericEntities(str) {
+  return Array.from(str)
+    .map((ch) => (ch.charCodeAt(0) > 127 ? `&#${ch.charCodeAt(0)};` : ch))
+    .join('');
+}
 
-  const parsed = parseWorshipOrderText(hapdongSample);
-  assert.equal(parsed.category, '추도예배');
-  assert.equal(parsed.denomination, '대한예수교장로회(합동)');
-  assert.equal(parsed.denominationVerified, true);
-  assert.equal(parsed.steps.length, 8);
-  assert.equal(parsed.steps[2].hymnNumber, 491);
-  assert.equal(parsed.steps[4].bibleRef.chapterKey, 'psa:23');
-  assert.equal(parsed.steps[6].hymnNumber, 608);
+function createMockWorshipFetch({ failSources = [] } = {}) {
+  const failSet = new Set(failSources);
+  const fixtures = {
+    'woorichurch.org/wch/s_board/list.asp?board_seq=10': `
+      <table>
+        <tr class="sboard_list_line common"><td class="col02"><a href="read.asp?board_seq=10&seq=427987">[안내] 2026 추석 가정예배 순서지</a></td><td class="col04">2026.09.17</td></tr>
+        <tr class="sboard_list_line common"><td class="col02"><a href="read.asp?board_seq=10&seq=421991">[안내] 2025 성탄감사예배 순서지</a></td><td class="col04">2025.12.24</td></tr>
+        <tr class="sboard_list_line common"><td class="col02"><a href="read.asp?board_seq=10&seq=414157">[안내] 임직 감사 예배 순서지</a></td><td class="col04">2024.10.26</td></tr>
+        <tr class="sboard_list_line common"><td class="col02"><a href="read.asp?board_seq=10&seq=427900">2026년 셔틀 차량운행표</a></td><td class="col04">2026.09.01</td></tr>
+      </table>`,
+    'woorichurch.org/wch/s_board/list.asp?board_seq=83': `
+      <table>
+        <tr class="sboard_list_line notice"><td class="col02"><a href="read.asp?board_seq=83&seq=1">한 구절 가정예배 안내</a></td><td class="col04">2023.05.03</td></tr>
+        <tr class="sboard_list_line common"><td class="col02"><a href="read.asp?board_seq=83&seq=428590">[한 구절 가정예배] 2026년 12월 20일</a></td><td class="col04">2026.12.20</td></tr>
+        <tr class="sboard_list_line common"><td class="col02"><a href="read.asp?board_seq=83&seq=428589">[한 구절 가정예배] 2026년 12월 13일</a></td><td class="col04">2026.12.13</td></tr>
+      </table>`,
+    'byschurch.org': `
+      <table>
+        <tr class="sboard_list_line noti_color"><td><a href="read.asp?board_seq=1&seq=822">2026년 송구영신예배 안내</a></td><td>2026-12-25</td></tr>
+        <tr class="sboard_list_line"><td><a href="read.asp?board_seq=1&seq=782">2026년 추석 가정예배 순서지</a></td><td>2026-09-18</td></tr>
+        <tr class="sboard_list_line"><td><a href="read.asp?board_seq=1&seq=11">2022년 설날 가정예배 순서지</a></td><td>2022-01-30</td></tr>
+      </table>`,
+    'oryun.org': `
+      <a href="/life/?menu=430&mode=view&bid=5159"><span class="title">2026 추석 가정예배 순서지</span><span class="date">2026-09-12</span></a>
+      <a href="/life/?menu=430&mode=view&bid=4716"><span class="title">2026 추모예배 순서지</span><span class="date">2026-02-13</span></a>
+      <a href="/life/?menu=430&mode=view&bid=579"><span class="title">2020 소그룹인도법 훈련생 지원서</span><span class="date">2020-09-25</span></a>`,
+    'samilchurch.com/news': `
+      <table>
+        <tr><td class="title"><a href="https://www.samilchurch.com/news/1805205">2026 성탄예배 / 직분자 은퇴식 / 송구영신예배 일정 안내</a></td><td class="time">2026.12.24</td></tr>
+        <tr><td class="title"><a href="https://www.samilchurch.com/news/1798149">2026년 추석 가정예배 순서지</a></td><td class="time">2026.09.17</td></tr>
+        <tr><td class="title"><a href="https://www.samilchurch.com/news/1726336">결혼예배 신청안내(2027년 상반기)</a></td><td class="time">2023.03.09</td></tr>
+      </table>`,
+    'yhdch.org': `
+      <ul class="list_photo">
+        <li><a href="/bbs_shop/read.htm?board_code=memorial&idx=126461"><p class="subject">${'가족추도 예배순서지'.normalize('NFD')}</p><p class="date">2025-11-21</p></a></li>
+        <li><a href="/bbs_shop/read.htm?board_code=memorial&idx=130014"><p class="subject">2026년 설맞이 가족예배 모범</p><p class="date">2026-02-12</p></a></li>
+      </ul>`,
+    'youngnak.net/news/reference-room': `
+      <table>
+        <tr class="kboard-list-notice"><td class="kboard-list-title"><a href="/news/reference-room/?mod=document&#038;uid=22462"><div class="kboard-default-cut-strings">영락교회 청빙 지원서 양식</div></a></td><td class="kboard-list-date">2026.01.01.</td></tr>
+        <tr><td class="kboard-list-title"><a href="/news/reference-room/?mod=document&#038;uid=22950"><div class="kboard-default-cut-strings">소그룹전담부 11월 구역예배 교안(예시)</div></a></td><td class="kboard-list-date">2026.11.06.</td></tr>
+        <tr><td class="kboard-list-title"><a href="/news/reference-room/?keyword=%EC%98%88%EB%B0%B0&#038;mod=document&#038;uid=22736"><div class="kboard-default-cut-strings">2026 추석 가정예배모범 <span class="kboard-comments-count"></span></div></a></td><td class="kboard-list-date">2026.09.11.</td></tr>
+        <tr><td class="kboard-list-title"><a href="/news/reference-room/?mod=document&#038;uid=23062"><div class="kboard-default-cut-strings">2026 영락교회 성탄카드</div></a></td><td class="kboard-list-date">2026.12.01.</td></tr>
+      </table>`,
+    'dreamforestchurch.org': `
+      <table>
+        <tr><td>93</td><td><a href="/Board/Detail/143/179506">2026년 12월 25일 성탄절 연합예배 순서지</a></td><td>2026-12-24</td></tr>
+        <tr><td>92</td><td><a href="/Board/Detail/143/176697">2026년 추석명절 가정예배 순서지</a></td><td>2026-09-20</td></tr>
+        <tr><td>90</td><td><a href="/Board/Detail/143/171864">2026 성금요일 성찬예배 순서지</a></td><td>2026-04-02</td></tr>
+      </table>`,
+    'ydpc.org': `
+      <table>
+        <tr><td>374</td><td><a href="/Board/Detail/50926/193573">2026년 추석가정예배순서지</a></td><td>2026-09-12</td></tr>
+        <tr><td>370</td><td><a href="/Board/Detail/50926/180499">2025년 은퇴, 추대 및 임직예식(순서지)</a></td><td>2025-12-14</td></tr>
+        <tr><td>373</td><td><a href="/Board/Detail/50926/168883">스마트 성도 앱(App) 설치 안내</a></td><td>2026-09-01</td></tr>
+      </table>`,
+    'phnsrc.com': `
+      <table>
+        <tr><td>15</td><td><a href="/Board/Detail/62/9497">${toNumericEntities('2026-09-25-추석가정예배순서지')}</a></td><td>2026-09-20</td></tr>
+        <tr><td>13</td><td><a href="/Board/Detail/62/7742">2025년 송구영신예배 순서지</a></td><td>2025-12-31</td></tr>
+        <tr><td>12</td><td><a href="/Board/Detail/62/7683">2025년 성탄연합예배 순서지</a></td><td>2025-12-25</td></tr>
+        <tr><td>10</td><td><a href="/Board/Detail/62/5000">133기 영남사랑의동산</a></td><td>2025-02-09</td></tr>
+      </table>`,
+    'hanyoung.org': `
+      <div>
+        <a href="/Board/Detail/27/33282">by 한영교회 2026-09-17 503 Views</a>
+        <a href="/Board/Detail/27/33282">2026년 추석 가정예배 순서지 및 설교 영상 2026-09-17</a>
+      </div>`,
+    'gwks.org': `
+      <table>
+        <tr><td>585</td><td><a href="/Board/Detail/61/45060">2026년 추석 가정예배 순서지</a></td><td>2026-09-09</td></tr>
+      </table>`,
+    'jiguchon.or.kr': `
+      <table>
+        <tr class="bo_notice"><td class="td_subject"><a href="https://www.jiguchon.or.kr/bbs/board.php?bo_table=G01&amp;wr_id=701">직원모집 공고</a></td><td class="td_date">2026-11-25</td></tr>
+        <tr><td class="td_subject"><a href="https://www.jiguchon.or.kr/bbs/board.php?bo_table=G01&amp;wr_id=644">2025 송구영신예배 &amp; 2026 신년감사예배 순서지</a></td><td class="td_date">2025-12-31</td></tr>
+        <tr><td class="td_subject"><a href="https://www.jiguchon.or.kr/bbs/board.php?bo_table=G01&amp;wr_id=650">2026년 설 명절 추모 가정예배 순서지</a></td><td class="td_date">2026-02-05</td></tr>
+      </table>`,
+    'dskehc.org': `
+      <table>
+        <tr><td class="document-number">24</td><td class="document-title"><a href="/Board/Detail/6573/35152">${toNumericEntities('2026 추석예배 순서지(찬송가)')}</a></td><td class="document-writer">김현수 목사</td></tr>
+      </table>`,
+    'joongshin.org': `
+      <table>
+        <tr><td>32</td><td>예배순서지</td><td><a href="javascript:read_post(13789)" class="titleHref"><span class="titleTxt">2026 추석 명절 예배 순서 <span class='comment_count'></span> <span class="visible-xs" style="font-size:14px;">운영자 26.09.18</span></span></a></td></tr>
+      </table>`,
+    'kidok.com': `
+      <section id="section-list">
+        <ul>
+          <li>
+            <a href="https://www.kidok.com/news/articleView.html?idxno=509565"><img src="https://cdn.kidok.com/news/thumbnail/202611/509565_v150.jpg" /></a>
+            <h2 class="titles"><a href="https://www.kidok.com/news/articleView.html?idxno=509565">[가정예배] 잘 되시거든 저를 기억해 주세요</a></h2>
+            <div class="byline">11-24 11:53</div>
+          </li>
+          <li>
+            <h2 class="titles"><a href="https://www.kidok.com/news/articleView.html?idxno=509600">노회 정기총회 개최 안내</a></h2>
+            <div class="byline">11-25 09:00</div>
+          </li>
+        </ul>
+      </section>`,
+    'pckworld.com': `
+      <div>
+        <a href='/article.php?aid=11319782754' class='sectiontitle'>아기 예수님의 따뜻한 가정</a>
+        <font class='title2'> 2026년 12월 23일 드리는 가정예배</font>
+      </div>`,
+    'christiantoday.co.kr': `
+      <article>
+        <h2 class="h1"><a href="https://www.christiantoday.co.kr/news/377569">2026년 추석 가정예배(추도예배) 순서지(분당우리교회)</a></h2>
+      </article>
+      <ul>
+        <li>
+          <h3 class="h3"><a href="https://www.christiantoday.co.kr/news/377534">2026년 추석 명절 가정예배 순서지(두레온라인교회)</a></h3>
+          <div class="date-line"><time datetime="2026-09-24 06:58:36">2026.09.24 06:58</time></div>
+        </li>
+        <li>
+          <h3 class="h3"><a href="https://www.christiantoday.co.kr/news/364899">[카드뉴스] 수능 치기 전 읽어볼 성경 말씀 5</a></h3>
+          <div class="date-line"><time datetime="2026-11-10 09:00:00">2026.11.10 09:00</time></div>
+        </li>
+      </ul>`,
+    'kmib.co.kr': `
+      <div>
+        <a href="https://www.kmib.co.kr/article/20261225500370">[가정예배 365-12월 26일] 먼 길을 걸어온 경배</a>
+        <a href="https://www.kmib.co.kr/article/20261225500399">일반 교계 뉴스 소식</a>
+      </div>`
+  };
 
-  // 2. Domain verification passes for gapck.org / woorichurch.org
-  const domainOk = verifyHapdongDenomination({
-    url: 'https://www.woorichurch.org/modu/s_board/read.asp?seq=419272',
-    rawText: '1. 묵도\n2. 찬송 491장\n3. 주기도문'
-  });
-  assert.equal(domainOk.verified, true);
-  assert.equal(domainOk.method, 'verified_domain');
+  return async (url) => {
+    const s = String(url);
+    for (const bad of failSet) {
+      if (s.includes(bad)) {
+        return { ok: false, status: 500, text: async () => 'boom' };
+      }
+    }
+    const key = Object.keys(fixtures).find((k) => s.includes(k));
+    const body = key ? fixtures[key] : '';
+    return { ok: true, status: 200, text: async () => body };
+  };
+}
 
-  // 3. Other denomination is strictly rejected
-  const otherDenom = verifyHapdongDenomination({
-    rawText: '대한예수교장로회(통합) OO교회 추도예배 순서지\n1. 묵도\n2. 주기도문'
-  });
-  assert.equal(otherDenom.verified, false);
-  assert.equal(otherDenom.code, 'OTHER_DENOMINATION');
+test('Worship directory extracts metadata from all 19 full-text direct sources with zero outline-only bulletins, zero Google News, and caches', async () => {
+  clearDirectoryCache();
+  assert.equal(WORSHIP_SOURCES.length, 19);
+  const mockFetch = createMockWorshipFetch({ failSources: ['gwks.org'] });
 
-  assert.throws(
-    () => parseWorshipOrderText('기독교대한감리회 OO교회 추도예배\n1. 묵도\n2. 주기도문'),
-    (err) => err.code === 'OTHER_DENOMINATION'
+  const first = await fetchLiveWorshipDirectory({ fetchImpl: mockFetch, now: () => 1_700_000_000_000 });
+  assert.equal(first.cached, false);
+  assert.equal(first.sources.length, 19);
+  const okSources = first.sources.filter((s) => s.ok);
+  assert.equal(okSources.length, 18);
+  assert.ok(okSources.every((s) => s.count >= 1), `Expected every healthy source to emit >=1 item`);
+
+  // Zero parsed body / steps fields, zero Google News links, zero outline-only church bulletins, NFC titles, and noise filtered out
+  for (const item of first.items) {
+    assert.equal('steps' in item, false);
+    assert.equal('body' in item, false);
+    assert.equal(item.url.includes('news.google.com'), false, `Google News link leaked: ${item.url}`);
+    assert.equal(item.title.includes('-->'), false, `HTML comment leaked: ${item.title}`);
+    assert.equal(item.title, item.title.normalize('NFC'), `Non-NFC title leaked: ${item.title}`);
+    assert.ok(item.url.startsWith('https://'));
+    assert.equal(
+      /지원서|결혼예배|채용공고|성탄카드|일반 뉴스|셔틀|영남사랑의동산|설치 안내|수능 치기 전|정기총회|일반 교계 뉴스|성탄감사예배|성탄절 연합예배|성탄연합예배|성금요일|임직|은퇴식|일정 안내|교안|신년감사예배/.test(item.title),
+      false,
+      `Outline-only or noise item leaked: ${item.title}`
+    );
+  }
+
+  // Woorichurch seq= not shadowed by board_seq=
+  const wooriHome = first.items.filter((i) => i.sourceId === 'woorichurch-home');
+  assert.equal(wooriHome.length, 2, `Expected 2 woorichurch-home items, got ${wooriHome.length}`);
+  assert.ok(wooriHome.some((i) => i.url.endsWith('&seq=428590')));
+  assert.ok(wooriHome.some((i) => i.url.endsWith('&seq=428589')));
+
+  // Byschurch skips noti_color pinned notice
+  const bysItems = first.items.filter((i) => i.sourceId === 'byschurch-notice');
+  assert.equal(bysItems.some((i) => i.title.includes('송구영신예배 안내')), false);
+  assert.ok(bysItems.some((i) => i.url.endsWith('board_seq=1&seq=782')));
+
+  // Mixed boards keep full-text family/memorial worship orders only
+  assert.ok(first.items.some((i) => i.sourceId === 'dreamforest-orders' && i.title.includes('추석명절 가정예배')));
+  assert.ok(first.items.some((i) => i.sourceId === 'oryun-downloads' && i.title.includes('추모예배')));
+  assert.ok(first.items.some((i) => i.sourceId === 'samil-news' && i.title.includes('추석 가정예배')));
+  assert.ok(first.items.some((i) => i.sourceId === 'jiguchon-orders' && i.title.includes('설 명절 추모 가정예배')));
+
+  // Joongshin, Youngnak, Ohmychurch (entities + board date priority + dual-anchor), yhdch (NFD->NFC), holiness group
+  const joongshin = first.items.find((i) => i.sourceId === 'joongshin-orders');
+  assert.ok(joongshin && joongshin.title === '2026 추석 명절 예배 순서' && joongshin.publishedAt === '2026-09-18');
+  const youngnak = first.items.find((i) => i.sourceId === 'youngnak-ref');
+  assert.ok(youngnak && youngnak.publishedAt === '2026-09-11' && !youngnak.title.includes('운영자'));
+  const phnsrc = first.items.find((i) => i.sourceId === 'phnsrc-orders');
+  assert.ok(phnsrc && phnsrc.title === '2026-09-25-추석가정예배순서지' && phnsrc.publishedAt === '2026-09-20');
+  const hanyoung = first.items.find((i) => i.sourceId === 'hanyoung-family');
+  assert.ok(hanyoung && hanyoung.title === '2026년 추석 가정예배 순서지 및 설교 영상' && hanyoung.publishedAt === '2026-09-17');
+  const yhdchMemorial = first.items.find((i) => i.sourceId === 'yhdch-memorial' && i.title === '가족추도 예배순서지');
+  assert.ok(yhdchMemorial && yhdchMemorial.topics.includes('memorial'));
+
+  // 4 Direct Christian press sources
+  const kidok = first.items.find((i) => i.sourceId === 'kidok-family');
+  assert.ok(kidok && kidok.publishedAt === '2026-11-24' && kidok.denominationGroup === 'hapdong' && kidok.url === 'https://www.kidok.com/news/articleView.html?idxno=509565');
+  const pckworld = first.items.find((i) => i.sourceId === 'pckworld-family');
+  assert.ok(pckworld && pckworld.title === '[가정예배] 아기 예수님의 따뜻한 가정' && pckworld.publishedAt === '2026-12-23' && pckworld.denominationGroup === 'tonghap');
+  const ctItems = first.items.filter((i) => i.sourceId === 'christiantoday-orders');
+  assert.equal(ctItems.length, 2);
+  assert.ok(ctItems.every((i) => i.url.startsWith('https://www.christiantoday.co.kr/news/')));
+  assert.ok(ctItems.some((i) => i.publishedAt === '2026-09-24'));
+  const kmib = first.items.find((i) => i.sourceId === 'kmib-family365');
+  assert.ok(kmib && kmib.publishedAt === '2026-12-25' && kmib.url === 'https://www.kmib.co.kr/article/20261225500370');
+
+  // Undated 2026 dskehc item keeps empty publishedAt, holiness group, and sorts above 2022 item
+  const dskehcIdx = first.items.findIndex((i) => i.sourceId === 'dskehc-orders');
+  const old2022Idx = first.items.findIndex((i) => i.title.includes('2022년 설날'));
+  assert.ok(
+    dskehcIdx >= 0 &&
+      first.items[dskehcIdx].publishedAt === '' &&
+      first.items[dskehcIdx].title === '2026 추석예배 순서지(찬송가)' &&
+      first.items[dskehcIdx].denominationGroup === 'holiness'
   );
+  assert.ok(old2022Idx > dskehcIdx, 'Undated 2026 item should sort above 2022 item');
 
-  // 4. Unverified church without Hapdong proof is strictly rejected
-  assert.throws(
-    () => parseWorshipOrderText('어느 교회 추도예배 순서지\n1. 묵도\n2. 찬송 491장\n3. 주기도문'),
-    (err) => err.code === 'UNVERIFIED_DENOMINATION'
-  );
+  // Multi-topic classification check
+  const multiTopic = classifyWorshipTopics('2026년 설 명절 추모 가정예배 순서지', 'holiday');
+  assert.ok(multiTopic.topics.includes('holiday'));
+  assert.ok(multiTopic.topics.includes('memorial'));
+  assert.ok(multiTopic.topics.includes('family'));
+  const seolFamily = classifyWorshipTopics('2026년 설맞이 가족예배 모범', 'memorial');
+  assert.ok(seolFamily.topics.includes('holiday'));
+  assert.ok(seolFamily.topics.includes('family'));
+  assert.ok(seolFamily.topics.includes('memorial'));
 
-  assert.equal(extractBibleRef('요한복음 14:1-6').chapterKey, 'jhn:14');
-  assert.equal(extractHymnNumber('새찬송가 305장 나 같은 죄인 살리신'), 305);
+  // Failure isolation: one 500 board doesn't break the rest
+  const failedGwks = first.sources.find((s) => s.id === 'gwks-news');
+  assert.equal(failedGwks.ok, false);
+
+  // Second call hits 15-min TTL cache and supports denomination filtering
+  const second = await fetchLiveWorshipDirectory({
+    fetchImpl: mockFetch,
+    denomination: 'hapdong',
+    now: () => 1_700_000_005_000
+  });
+  assert.equal(second.cached, true);
+  assert.ok(second.items.length > 0 && second.items.every((i) => i.denominationGroup === 'hapdong'));
+
+  // Legacy dummy datasets removed from data.js
+  const dataMod = await import('../public/js/data.js');
+  assert.equal('INITIAL_WORSHIP_ORDERS' in dataMod, false);
+  assert.equal('STANDARD_TEXTS' in dataMod, false);
 });
 
-test('PWA HTTP Server serves static assets, enforces Hapdong denomination on liturgy APIs, and blocks SSRF', async () => {
-  const server = createServer();
+test('PWA HTTP Server serves static assets, live worship directory APIs, and removes legacy parser endpoints', async () => {
+  clearDirectoryCache();
+  const server = createServer({ fetchImpl: createMockWorshipFetch() });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
   const base = `http://127.0.0.1:${port}`;
@@ -225,59 +423,74 @@ test('PWA HTTP Server serves static assets, enforces Hapdong denomination on lit
     const html = await home.text();
     assert.ok(html.includes('말씀25'));
 
-    const catalog = await fetch(`${base}/api/worship-orders/catalog`);
-    assert.equal(catalog.status, 200);
-    const catJson = await catalog.json();
-    assert.equal(catJson.denominationPolicy, '대한예수교장로회(합동)');
-    assert.ok(Array.isArray(catJson.orders) && catJson.orders.length >= 4);
+    const sourcesRes = await fetch(`${base}/api/worship-orders/sources`);
+    assert.equal(sourcesRes.status, 200);
+    const sourcesJson = await sourcesRes.json();
+    assert.equal(sourcesJson.sources.length, 19);
+    assert.ok(Array.isArray(sourcesJson.topics) && sourcesJson.topics.some((t) => t.id === 'memorial'));
+    assert.equal(sourcesJson.topics.some((t) => t.id === 'weekly'), false);
+    assert.ok(Array.isArray(sourcesJson.denominations) && sourcesJson.denominations.some((d) => d.id === 'holiness'));
 
-    // Valid Hapdong text returns 200
-    const parsedRes = await fetch(`${base}/api/worship-orders/parse-text`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        text: '대한예수교장로회(합동) 사랑의교회 아버님 기일 추도예배\n1. 묵도\n2. 찬송 338장\n3. 성경봉독: 요한복음 14장 1-6절\n4. 주기도문'
-      })
-    });
-    assert.equal(parsedRes.status, 200);
-    const parsedJson = await parsedRes.json();
-    assert.equal(parsedJson.order.category, '추도예배');
-    assert.equal(parsedJson.order.denomination, '대한예수교장로회(합동)');
-    assert.equal(parsedJson.order.denominationVerified, true);
-    assert.equal(parsedJson.order.steps[1].hymnNumber, 338);
-    assert.equal(parsedJson.order.steps[2].bibleRef.chapterKey, 'jhn:14');
+    const liveRes = await fetch(`${base}/api/worship-orders/live`);
+    assert.equal(liveRes.status, 200);
+    const liveJson = await liveRes.json();
+    assert.ok(Array.isArray(liveJson.items) && liveJson.items.length >= 19);
 
-    // Non-Hapdong (통합) text returns 422
-    const rejectedOther = await fetch(`${base}/api/worship-orders/parse-text`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        text: '대한예수교장로회(통합) OO교회 추도예배\n1. 묵도\n2. 주기도문'
-      })
-    });
-    assert.equal(rejectedOther.status, 422);
-    const rejJson = await rejectedOther.json();
-    assert.equal(rejJson.code, 'OTHER_DENOMINATION');
+    const hapdongRes = await fetch(`${base}/api/worship-orders/live?denomination=hapdong`);
+    assert.equal(hapdongRes.status, 200);
+    const hapdongJson = await hapdongRes.json();
+    assert.ok(hapdongJson.items.length > 0);
+    assert.ok(hapdongJson.items.every((i) => i.denominationGroup === 'hapdong'));
 
-    // Unverified church returns 422
-    const rejectedUnverified = await fetch(`${base}/api/worship-orders/parse-text`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        text: '일반 추도예배 순서지\n1. 묵도\n2. 주기도문'
-      })
-    });
-    assert.equal(rejectedUnverified.status, 422);
+    const holinessRes = await fetch(`${base}/api/worship-orders/live?denomination=holiness`);
+    assert.equal(holinessRes.status, 200);
+    const holinessJson = await holinessRes.json();
+    assert.ok(holinessJson.items.length >= 1);
+    assert.ok(holinessJson.items.every((i) => i.denominationGroup === 'holiness'));
 
-    const ssrf = await fetch(`${base}/api/worship-orders/fetch-url`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: 'http://127.0.0.1:8080/secret' })
-    });
-    assert.equal(ssrf.status, 400);
+    // Obsolete content-parsing endpoints must return 404
+    for (const legacyPath of ['/api/worship-orders/fetch-url', '/api/worship-orders/parse-text']) {
+      const legacy = await fetch(`${base}${legacyPath}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: 'https://example.com', text: '1. 묵도' })
+      });
+      assert.equal(legacy.status, 404, `${legacyPath} should be removed`);
+    }
   } finally {
     server.close();
   }
+});
+
+test('resolveBookmarkNavigation opens safe external URLs for worship bookmarks and rejects javascript: URLs', () => {
+  const stateSrc = fs.readFileSync(new URL('../public/js/state.js', import.meta.url), 'utf8');
+  const extractFn = stateSrc.match(/export function extractSafeHttpUrl[\s\S]*?\n\}/)?.[0].replace(/^export /, '');
+  const resolveFn = stateSrc.match(/export function resolveBookmarkNavigation[\s\S]*?\n\}/)?.[0].replace(/^export /, '');
+  assert.ok(extractFn && resolveFn, 'Expected extractSafeHttpUrl and resolveBookmarkNavigation in state.js');
+
+  const { resolveBookmarkNavigation } = new Function(
+    'HYMNS',
+    'hasChapterKey',
+    'state',
+    `${extractFn}\n${resolveFn}\nreturn { resolveBookmarkNavigation };`
+  )(HYMNS, () => true, { customChapters: {} });
+
+  const safeNav = resolveBookmarkNavigation({
+    type: 'worship',
+    refKey: 'worship:oryun-downloads-5159',
+    content: 'https://oryun.org/life/?menu=430&mode=view&bid=5159'
+  });
+  assert.deepEqual(safeNav, {
+    label: '예배',
+    action: { externalUrl: 'https://oryun.org/life/?menu=430&mode=view&bid=5159' }
+  });
+
+  const unsafeNav = resolveBookmarkNavigation({
+    type: 'worship',
+    refKey: 'worship:bad',
+    content: 'javascript:alert(1)'
+  });
+  assert.deepEqual(unsafeNav, { label: '예배', action: { tab: 'worship' } });
 });
 
 test('All built-in hymn 4-part grand-staff ABC scores parse cleanly with complete lyrics and exact Treble/Bass sync', async () => {

@@ -24909,340 +24909,6 @@ var DAILY_DEVOTIONALS = [
     crossThought: "십자가에서 화평을 이루신 주님만이 세상이 줄 수 없는 참 평안을 주십니다."
   }
 ];
-var STANDARD_TEXTS = {
-  apostlesCreed: "전능하사 천지를 만드신 하나님 아버지를 내가 믿사오며, 그 외아들 우리 주 예수 그리스도를 믿사오니, 이는 성령으로 잉태하사 동정녀 마리아에게 나시고, 본디오 빌라도에게 고난을 받으사, 십자가에 못 박혀 죽으시고, 장사한 지 사흘 만에 죽은 자 가운데서 다시 살아나시며, 하늘에 오르사 전능하신 하나님 우편에 앉아 계시다가, 저리로서 산 자와 죽은 자를 심판하러 오시리라. 성령을 믿사오며, 거룩한 공회와, 성도가 서로 교통하는 것과, 죄를 사하여 주시는 것과, 몸이 다시 사는 것과, 영원히 사는 것을 믿사옵나이다. 아멘.",
-  lordsPrayer: "하늘에 계신 우리 아버지여, 이름이 거룩히 여김을 받으시오며, 나라이 임하옵시며, 뜻이 하늘에서 이룬 것 같이 땅에서도 이루어지이다. 오늘날 우리에게 일용할 양식을 주옵시고, 우리가 우리에게 죄 지은 자를 사하여 준 것 같이 우리 죄를 사하여 주옵시고, 우리를 시험에 들게 하지 마옵시고, 다만 악에서 구하옵소서. 대개 나라와 권세와 영광이 아버지께 영원히 있사옵나이다. 아멘."
-};
-var INITIAL_WORSHIP_ORDERS = [
-  {
-    id: "order-memorial-anniversary",
-    category: "추도예배",
-    title: "기일 추도예배 표준 순서지",
-    subtitle: "사랑하는 고인의 신앙과 삶을 기리며 천국 소망을 나누는 예배",
-    sourceName: "대한예수교장로회(합동) 표준 가정 추도예배 예식 (기본 내장)",
-    sourceUrl: "https://gapck.org/",
-    denomination: "대한예수교장로회(합동)",
-    denominationVerified: true,
-    verificationEvidence: "총회 표준 예식 검증: 대한예수교장로회(합동)",
-    syncedAt: "2026-12-26T00:00:00Z",
-    isLiveFetched: false,
-    meta: {
-      honoree: "故 홍길동 님",
-      occasion: "기일 추도예배",
-      leader: "가족 대표 (인도자)",
-      prayerPerson: "가족 중 한 분",
-      date: ""
-    },
-    steps: [
-      {
-        order: 1,
-        type: "묵도",
-        title: "묵도 (예배로의 부름)",
-        leader: "다같이",
-        content: `지금부터 사랑하는 {{honoree}}의 {{occasion}}를 하나님 앞에 경건히 드리겠습니다.
-"여호와는 나의 목자시니 내가 부족함이 없으리로다"(시편 23:1)`,
-        bibleRef: { chapterKey: "psa:23", label: "시편 23편" }
-      },
-      {
-        order: 2,
-        type: "신앙고백",
-        title: "신앙고백 (사도신경)",
-        leader: "다같이",
-        content: STANDARD_TEXTS.apostlesCreed
-      },
-      {
-        order: 3,
-        type: "찬송",
-        title: "찬송 491장 (저 높은 곳을 향하여)",
-        leader: "다같이",
-        content: "저 높은 곳을 향하여 날마다 나아갑니다. 내 뜻과 정성 모아서 날마다 기도합니다.",
-        hymnNumber: 491
-      },
-      {
-        order: 4,
-        type: "기도",
-        title: "대표기도",
-        leader: "{{prayerPerson}}",
-        content: "영원부터 영원까지 살아 계신 하나님 아버지, 오늘 {{honoree}}를 추모하며 온 가족이 한자리에 모여 예배드리게 하심을 감사드립니다. 고인을 통해 우리 가정에 허락하신 사랑과 귀한 가르침을 잊지 않게 하시고, 먼저 천국 본향에 거한 고인을 다시 만날 부활의 소망으로 슬픔을 이기게 하소서. 남은 가족 모두가 믿음 안에서 화목하며 주님을 기쁘시게 하는 가정이 되게 하옵소서. 예수님의 이름으로 기도드립니다. 아멘."
-      },
-      {
-        order: 5,
-        type: "성경봉독",
-        title: "성경봉독: 요한복음 14장 1~6절 (또는 데살로니가전서 4:13~18)",
-        leader: "인도자 또는 다같이",
-        content: '"너희는 마음에 근심하지 말라 하나님을 믿으니 또 나를 믿으라. 내 아버지 집에 거할 곳이 많도다... 내가 너희를 위하여 처소를 예비하러 가노니"',
-        bibleRef: { chapterKey: "jhn:14", label: "요한복음 14장" }
-      },
-      {
-        order: 6,
-        type: "말씀",
-        title: "말씀 나눔 및 고인 회고",
-        leader: "{{leader}}",
-        content: `1) 말씀 묵상: 예수님께서는 우리를 위해 영원한 아버지 집의 거처를 예비하시겠다고 약속하셨습니다. 기독교의 추도예배는 슬픔에 머무는 자리가 아니라, 영원한 생명을 주신 하나님께 감사하고 부활과 재회의 소망을 확인하는 시간입니다.
-2) 고인 회고: 가족들이 돌아가며 {{honoree}}와 함께했던 감사한 기억, 고인이 남기신 믿음과 삶의 교훈을 나누며 서로 위로합니다.`
-      },
-      {
-        order: 7,
-        type: "찬송",
-        title: "찬송 608장 (후일에 생명 그칠 때) 또는 413장",
-        leader: "다같이",
-        content: "후일에 생명 그칠 때 여전히 찬송 못하나, 성부의 집에 깰 때에 내 기쁨 한량없겠네.",
-        hymnNumber: 608
-      },
-      {
-        order: 8,
-        type: "주기도문",
-        title: "주기도문 (폐회)",
-        leader: "다같이",
-        content: STANDARD_TEXTS.lordsPrayer
-      }
-    ]
-  },
-  {
-    id: "order-holiday-family",
-    category: "명절예배",
-    title: "설날·추석 명절 가정예배 순서지",
-    subtitle: "온 가족이 한자리에 모여 지난 은혜를 감사하고 가정을 축복하는 명절 예배",
-    sourceName: "대한예수교장로회(합동) 명절 가정예배 표준안 (기본 내장)",
-    sourceUrl: "https://gapck.org/",
-    denomination: "대한예수교장로회(합동)",
-    denominationVerified: true,
-    verificationEvidence: "총회 표준 예식 검증: 대한예수교장로회(합동)",
-    syncedAt: "2026-12-26T00:00:00Z",
-    isLiveFetched: false,
-    meta: {
-      honoree: "우리 가정과 조상",
-      occasion: "명절 감사 가정예배",
-      leader: "가장 또는 인도자",
-      prayerPerson: "가족 대표",
-      date: ""
-    },
-    steps: [
-      {
-        order: 1,
-        type: "묵도",
-        title: "묵상기도 및 예배 선언",
-        leader: "다같이",
-        content: `풍성한 은혜로 우리 가정을 지켜주신 하나님께 감사하며 {{occasion}}를 드리겠습니다.
-"내가 산을 향하여 눈을 들리라 나의 도움이 천지를 지으신 여호와에게서로다"(시편 121:1-2)`,
-        bibleRef: { chapterKey: "psa:121", label: "시편 121편" }
-      },
-      {
-        order: 2,
-        type: "신앙고백",
-        title: "사도신경",
-        leader: "다같이",
-        content: STANDARD_TEXTS.apostlesCreed
-      },
-      {
-        order: 3,
-        type: "찬송",
-        title: "찬송 301장 (지금까지 지내온 것)",
-        leader: "다같이",
-        content: "지금까지 지내온 것 주의 크신 은혜라, 한이 없는 주의 사랑 어찌 이루 말하랴.",
-        hymnNumber: 301
-      },
-      {
-        order: 4,
-        type: "기도",
-        title: "대표기도",
-        leader: "{{prayerPerson}}",
-        content: "사랑과 은혜가 풍성하신 하나님 아버지, 귀한 명절을 맞아 흩어졌던 가족들이 건강한 모습으로 한자리에 모여 예배드리게 하심을 감사드립니다. 지난 시간 우리의 출입을 지키시고 일용할 양식을 채워주신 은혜를 기억합니다. 부모님께 건강과 평안을 주시고, 자녀들의 앞길을 선하게 인도하시며, 대를 이어 주님을 섬기는 복된 믿음의 가문이 되게 하옵소서. 예수님의 이름으로 기도드립니다. 아멘."
-      },
-      {
-        order: 5,
-        type: "성경봉독",
-        title: "성경봉독: 시편 121편 1~8절 (또는 히브리서 11:1~6)",
-        leader: "다같이 교독",
-        content: '"여호와께서 너의 출입을 지금부터 영원까지 지키시리로다"',
-        bibleRef: { chapterKey: "psa:121", label: "시편 121편" }
-      },
-      {
-        order: 6,
-        type: "말씀",
-        title: "말씀 나눔 및 가족 감사 제목 나누기",
-        leader: "{{leader}}",
-        content: `우리 가정의 진정한 복은 천지를 지으시고 졸지도 주무시지도 않으시는 하나님이 우리의 보호자가 되시는 것입니다.
-가족 한 사람씩 돌아가며 최근 감사했던 일 한 가지와 서로를 위한 기도 제목을 나눕니다.`
-      },
-      {
-        order: 7,
-        type: "찬송",
-        title: "찬송 559장 (사철에 봄바람 불어 잇고)",
-        leader: "다같이",
-        content: "사철에 봄바람 불어 잇고 하나님 아버지 모셨으니, 믿음의 반석도 든든하다 우리 집 즐거운 동산이라.",
-        hymnNumber: 559
-      },
-      {
-        order: 8,
-        type: "주기도문",
-        title: "주기도문 및 가족 축복 인사",
-        leader: "다같이",
-        content: STANDARD_TEXTS.lordsPrayer + `
-
-(예배 후 서로 축복하며 인사합니다: "하나님의 은혜와 평강이 가득하시길 축복합니다!")`
-      }
-    ]
-  },
-  {
-    id: "order-sunday-home",
-    category: "주일예배",
-    title: "주일 가정·소그룹 예배 순서지",
-    subtitle: "부득이 교회에 참석하지 못할 때 가정에서 온전히 드리는 주일 예배",
-    sourceName: "대한예수교장로회(합동) 주일 가정예배 예식 (기본 내장)",
-    sourceUrl: "https://gapck.org/",
-    denomination: "대한예수교장로회(합동)",
-    denominationVerified: true,
-    verificationEvidence: "총회 표준 예식 검증: 대한예수교장로회(합동)",
-    syncedAt: "2026-12-26T00:00:00Z",
-    isLiveFetched: false,
-    meta: {
-      honoree: "주일 예배",
-      occasion: "주일 가정예배",
-      leader: "인도자",
-      prayerPerson: "가족 대표",
-      date: ""
-    },
-    steps: [
-      {
-        order: 1,
-        type: "묵도",
-        title: "예배의 부름과 묵도",
-        leader: "다같이",
-        content: `복된 주일을 허락하신 하나님께 신령과 진정으로 예배드리겠습니다.
-"태초에 말씀이 계시니라 이 말씀이 하나님과 함께 계셨으니"(요한복음 1:1)`,
-        bibleRef: { chapterKey: "jhn:1", label: "요한복음 1장" }
-      },
-      {
-        order: 2,
-        type: "찬송",
-        title: "찬송 1장 (만복의 근원 하나님) / 79장",
-        leader: "다같이",
-        content: "만복의 근원 하나님 온 백성 찬송드리고 저 천사여 찬송하세.",
-        hymnNumber: 79
-      },
-      {
-        order: 3,
-        type: "신앙고백",
-        title: "사도신경",
-        leader: "다같이",
-        content: STANDARD_TEXTS.apostlesCreed
-      },
-      {
-        order: 4,
-        type: "기도",
-        title: "대표기도",
-        leader: "{{prayerPerson}}",
-        content: "거룩하신 하나님 아버지, 한 주간도 우리를 지켜주시고 복된 주일에 예배하게 하심을 감사합니다. 지난 한 주간의 연약함과 허물을 주님 보혈로 씻어 주시고, 오늘 들려주시는 말씀을 통해 영혼이 새로워지게 하소서. 예수님의 이름으로 기도합니다. 아멘."
-      },
-      {
-        order: 5,
-        type: "성경봉독",
-        title: "성경봉독: 로마서 8장 28~39절",
-        leader: "다같이",
-        content: '"우리가 알거니와 하나님을 사랑하는 자 곧 그 뜻대로 부르심을 입은 자들에게는 모든 것이 합력하여 선을 이루느니라"',
-        bibleRef: { chapterKey: "rom:8", label: "로마서 8장" }
-      },
-      {
-        order: 6,
-        type: "말씀",
-        title: "말씀 묵상 및 적용",
-        leader: "{{leader}}",
-        content: "그리스도 예수 안에 있는 하나님의 사랑에서는 그 어떤 환난이나 어려움도 우리를 끊을 수 없습니다. 이번 한 주간 이 확신 속에서 담대히 살아갈 구체적 실천을 한 가지 정해 봅시다."
-      },
-      {
-        order: 7,
-        type: "찬송",
-        title: "찬송 305장 (나 같은 죄인 살리신)",
-        leader: "다같이",
-        content: "나 같은 죄인 살리신 주 은혜 놀라워 잃었던 생명 찾았고 광명을 얻었네.",
-        hymnNumber: 305
-      },
-      {
-        order: 8,
-        type: "주기도문",
-        title: "주기도문으로 예배를 마침",
-        leader: "다같이",
-        content: STANDARD_TEXTS.lordsPrayer
-      }
-    ]
-  },
-  {
-    id: "order-thanksgiving",
-    category: "감사예배",
-    title: "입주·개업·생일 감사예배 순서지",
-    subtitle: "인생의 기쁜 날과 새로운 출발을 하나님께 감사하며 축복하는 예배",
-    sourceName: "대한예수교장로회(합동) 감사예배 예식 (기본 내장)",
-    sourceUrl: "https://gapck.org/",
-    denomination: "대한예수교장로회(합동)",
-    denominationVerified: true,
-    verificationEvidence: "총회 표준 예식 검증: 대한예수교장로회(합동)",
-    syncedAt: "2026-12-26T00:00:00Z",
-    isLiveFetched: false,
-    meta: {
-      honoree: "감사 주인공 / 가정",
-      occasion: "감사예배",
-      leader: "인도자",
-      prayerPerson: "축복 기도자",
-      date: ""
-    },
-    steps: [
-      {
-        order: 1,
-        type: "묵도",
-        title: "묵도",
-        leader: "다같이",
-        content: "선하신 은혜를 베푸신 하나님께 {{honoree}}의 {{occasion}}를 올려드립니다.",
-        bibleRef: { chapterKey: "pro:3", label: "잠언 3장" }
-      },
-      {
-        order: 2,
-        type: "찬송",
-        title: "찬송 28장 (복의 근원 강림하사)",
-        leader: "다같이",
-        content: "복의 근원 강림하사 찬송하게 하소서 한량없이 자비하심 측량할 길 없도다.",
-        hymnNumber: 28
-      },
-      {
-        order: 3,
-        type: "기도",
-        title: "감사 및 축복 기도",
-        leader: "{{prayerPerson}}",
-        content: "모든 좋은 것의 근원 되신 하나님, 오늘 기쁜 날을 허락해 주심을 감사드립니다. 이 자리와 {{honoree}}의 모든 날 위에 하늘의 지혜와 평강이 넘치게 하시고, 이웃에게 복을 흘려보내는 통로가 되게 하옵소서. 예수님의 이름으로 기도합니다. 아멘."
-      },
-      {
-        order: 4,
-        type: "성경봉독",
-        title: "성경봉독: 빌립보서 4장 4~7절, 13절",
-        leader: "다같이",
-        content: '"주 안에서 항상 기뻐하라 내가 다시 말하노니 기뻐하라 ... 내게 능력 주시는 자 안에서 내가 모든 것을 할 수 있느니라"',
-        bibleRef: { chapterKey: "php:4", label: "빌립보서 4장" }
-      },
-      {
-        order: 5,
-        type: "말씀",
-        title: "축복의 말씀과 격려",
-        leader: "{{leader}}",
-        content: "감사함으로 시작하는 모든 길에는 하나님의 평강이 마음과 생각을 지켜주십니다. 주님께 범사를 인정하며 기쁨으로 나아가길 축복합니다."
-      },
-      {
-        order: 6,
-        type: "찬송",
-        title: "찬송 301장 (지금까지 지내온 것)",
-        leader: "다같이",
-        content: "지금까지 지내온 것 주의 크신 은혜라.",
-        hymnNumber: 301
-      },
-      {
-        order: 7,
-        type: "주기도문",
-        title: "주기도문",
-        leader: "다같이",
-        content: STANDARD_TEXTS.lordsPrayer
-      }
-    ]
-  }
-];
 
 // public/js/fuzzySearch.js
 var CHOSUNG = [
@@ -56486,315 +56152,15 @@ var HIGHLIGHT_COLORS = [
   { id: "amber", label: "주황", hex: "#fed7aa", darkHex: "rgba(251, 146, 60, 0.26)" }
 ];
 
-// public/js/worshipParser.js
-var HAPDONG_DENOMINATION = "대한예수교장로회(합동)";
-var VERIFIED_HAPDONG_DOMAINS = Object.freeze({
-  "gapck.org": "대한예수교장로회(합동) 총회",
-  "woorichurch.org": "분당우리교회 (대한예수교장로회 합동)",
-  "sarang.org": "사랑의교회 (대한예수교장로회 합동)",
-  "sooyoungro.org": "수영로교회 (대한예수교장로회 합동)",
-  "saeeden.kr": "새에덴교회 (대한예수교장로회 합동)",
-  "saeden.or.kr": "새에덴교회 (대한예수교장로회 합동)",
-  "choonghyun.or.kr": "충현교회 (대한예수교장로회 합동)",
-  "yullin.org": "열린교회 (대한예수교장로회 합동)",
-  "wangsung.or.kr": "왕성교회 (대한예수교장로회 합동)",
-  "daegudongshin.org": "대구동신교회 (대한예수교장로회 합동)",
-  "banyawol.or.kr": "반야월교회 (대한예수교장로회 합동)",
-  "seohyun.or.kr": "서현교회 (대한예수교장로회 합동)",
-  "chongshin.ac.kr": "총신대학교 (대한예수교장로회 합동)"
-});
-var VERIFIED_HAPDONG_CHURCH_NAMES = [
-  "분당우리교회",
-  "사랑의교회",
-  "수영로교회",
-  "새에덴교회",
-  "충현교회",
-  "열린교회",
-  "왕성교회",
-  "대구동신교회",
-  "반야월교회",
-  "서현교회"
-];
-var OTHER_DENOMINATION_RULES = [
-  { name: "대한예수교장로회(통합)", pattern: /대한예수교장로회\s*[\(\[]?\s*통합\s*[\)\]]?|예장\s*[\(\[]?\s*통합\s*[\)\]]?|pck\.or\.kr/i },
-  { name: "대한예수교장로회(고신)", pattern: /대한예수교장로회\s*[\(\[]?\s*고신\s*[\)\]]?|예장\s*[\(\[]?\s*고신\s*[\)\]]?|kosin\.org/i },
-  { name: "대한예수교장로회(백석)", pattern: /대한예수교장로회\s*[\(\[]?\s*백석\s*[\)\]]?|예장\s*[\(\[]?\s*백석\s*[\)\]]?|pgak\.net/i },
-  { name: "대한예수교장로회(합신)", pattern: /대한예수교장로회\s*[\(\[]?\s*합신\s*[\)\]]?|예장\s*[\(\[]?\s*합신\s*[\)\]]?/i },
-  { name: "대한예수교장로회(대신)", pattern: /대한예수교장로회\s*[\(\[]?\s*대신\s*[\)\]]?|예장\s*[\(\[]?\s*대신\s*[\)\]]?/i },
-  { name: "기독교대한감리회", pattern: /기독교대한감리회|감리교|kmc\.or\.kr/i },
-  { name: "기독교한국침례회", pattern: /기독교한국침례회|침례교/i },
-  { name: "성결교회", pattern: /기독교대한성결교회|예수교대한성결교회|성결교/i },
-  { name: "기독교대한하나님의성회(순복음)", pattern: /기독교대한하나님의성회|기하성|여의도순복음|순복음교회/i },
-  { name: "한국기독교장로회(기장)", pattern: /한국기독교장로회|기장\s*총회/i },
-  { name: "타 종교/교파", pattern: /천주교|가톨릭|구세군|대한성공회|기독교한국루터회/i }
-];
-var HAPDONG_EXPLICIT_PATTERNS = [
-  /대한예수교장로회\s*[\(\[]?\s*합동\s*[\)\]]?/i,
-  /대한예수교장로회합동/i,
-  /예장\s*[\(\[]?\s*합동\s*[\)\]]?/i,
-  /예장합동/i,
-  /총회\s*[\(\[]\s*합동\s*[\)\]]/i,
-  /gapck\.org/i,
-  /\bGAPCK\b/
-];
-var STEP_TYPE_RULES = [
-  { type: "묵도", keywords: ["묵도", "예배로의 부름", "예배의 부름", "묵상기도", "개회", "기원"] },
-  { type: "신앙고백", keywords: ["사도신경", "신앙고백", "신앙 고백"] },
-  { type: "찬송", keywords: ["찬송", "찬양", "경배와 찬양", "송영", "입례송"] },
-  { type: "기도", keywords: ["대표기도", "기도", "통성기도", "합심기도", "축복기도"] },
-  { type: "성경봉독", keywords: ["성경봉독", "성경 봉독", "말씀봉독", "본문", "교독문"] },
-  { type: "말씀", keywords: ["설교", "말씀", "메시지", "권면", "회고", "추모", "약력", "나눔"] },
-  { type: "헌금", keywords: ["헌금", "봉헌"] },
-  { type: "주기도문", keywords: ["주기도문", "주 기도문", "축도", "폐회", "마침기도"] }
-];
-function htmlToCleanText(html) {
-  if (!html)
-    return "";
-  return html.replace(/<script[\s\S]*?<\/script>/gi, `
-`).replace(/<style[\s\S]*?<\/style>/gi, `
-`).replace(/<(br|p|div|li|tr|h[1-6])[^>]*>/gi, `
-`).replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, `
-`).trim();
-}
-function matchVerifiedHapdongDomain(url) {
-  if (!url)
-    return null;
-  try {
-    const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
-    for (const [domain, churchLabel] of Object.entries(VERIFIED_HAPDONG_DOMAINS)) {
-      if (host === domain || host.endsWith(`.${domain}`)) {
-        return { domain, churchLabel };
-      }
-    }
-  } catch {}
-  return null;
-}
-function verifyHapdongDenomination({ rawText = "", url = "", title = "", sourceName = "" } = {}) {
-  const cleanBody = /<[a-z][\s\S]*>/i.test(rawText) ? htmlToCleanText(rawText) : String(rawText || "");
-  const combined = [title, sourceName, url, cleanBody].filter(Boolean).join(`
-`);
-  for (const rule of OTHER_DENOMINATION_RULES) {
-    if (rule.pattern.test(combined)) {
-      return {
-        verified: false,
-        code: "OTHER_DENOMINATION",
-        detectedDenomination: rule.name,
-        reason: `타 교단(${rule.name}) 표기가 감지되어 가져오기가 차단되었습니다. 대한예수교장로회(합동) 소속 교회에서 발행한 순서지만 허용됩니다.`
-      };
-    }
-  }
-  const domainMatch = matchVerifiedHapdongDomain(url);
-  if (domainMatch) {
-    return {
-      verified: true,
-      denomination: HAPDONG_DENOMINATION,
-      method: "verified_domain",
-      evidence: `공식 도메인 검증: ${domainMatch.churchLabel} (${domainMatch.domain})`
-    };
-  }
-  for (const pattern of HAPDONG_EXPLICIT_PATTERNS) {
-    const m = combined.match(pattern);
-    if (m) {
-      return {
-        verified: true,
-        denomination: HAPDONG_DENOMINATION,
-        method: "explicit_denomination",
-        evidence: `교단 표기 검증: "${m[0].trim()}" 확인`
-      };
-    }
-  }
-  for (const churchName of VERIFIED_HAPDONG_CHURCH_NAMES) {
-    if (combined.includes(churchName)) {
-      return {
-        verified: true,
-        denomination: HAPDONG_DENOMINATION,
-        method: "verified_church",
-        evidence: `소속 교회 검증: ${churchName} (${HAPDONG_DENOMINATION})`
-      };
-    }
-  }
-  return {
-    verified: false,
-    code: "UNVERIFIED_DENOMINATION",
-    detectedDenomination: null,
-    reason: '대한예수교장로회(합동) 소속 교회 발행 여부를 확인할 수 없어 가져오기가 거부되었습니다. 합동 소속 교회 공식 홈페이지 URL을 입력하거나 본문에 "대한예수교장로회(합동)" 또는 "예장합동" 소속 교회 표기가 포함된 순서지를 사용해 주세요.'
-  };
-}
-function extractBibleRef(text) {
-  if (!text)
-    return null;
-  const sorted = [...BIBLE_BOOKS].sort((a, b2) => b2.name.length - a.name.length);
-  for (const book of sorted) {
-    const names = [book.name, book.abbr].filter(Boolean);
-    for (const label of names) {
-      const re2 = new RegExp(`${label}\\s*(\\d{1,3})\\s*(?:장|편|:|\\s)`, "i");
-      const m = text.match(re2);
-      if (m) {
-        const ch = parseInt(m[1], 10);
-        if (ch >= 1 && ch <= book.chapters) {
-          return {
-            chapterKey: `${book.id}:${ch}`,
-            label: `${book.name} ${ch}${book.id === "psa" ? "편" : "장"}`
-          };
-        }
-      }
-    }
-  }
-  return null;
-}
-function extractHymnNumber(text) {
-  if (!text)
-    return null;
-  const m = text.match(/(?:새?찬송가?|찬양)\s*(?:제\s*)?(\d{1,3})\s*장?/);
-  if (m) {
-    const num = parseInt(m[1], 10);
-    if (num >= 1 && num <= 645)
-      return num;
-  }
-  return null;
-}
-function inferWorshipCategory(text) {
-  if (/추도|추모|기일|장례|소천|고인/.test(text))
-    return "추도예배";
-  if (/명절|설날|추석|한가위|구정/.test(text))
-    return "명절예배";
-  if (/주일|주일예배/.test(text))
-    return "주일예배";
-  if (/감사|입주|개업|생일|회갑|칠순|팔순/.test(text))
-    return "감사예배";
-  if (/결혼|혼인|임직|취임|송구영신|신년/.test(text))
-    return "특별예배";
-  return "가정예배";
-}
-function classifyStepType(line) {
-  for (const rule of STEP_TYPE_RULES) {
-    for (const kw of rule.keywords) {
-      if (line.includes(kw))
-        return rule.type;
-    }
-  }
-  return null;
-}
-function parseWorshipOrderText(rawInput, options = {}) {
-  const { requireHapdong = true } = options;
-  const isHtml = /<[a-z][\s\S]*>/i.test(rawInput);
-  const titleMatch = isHtml ? rawInput.match(/<title[^>]*>([\s\S]*?)<\/title>/i) : null;
-  const cleanText = isHtml ? htmlToCleanText(rawInput) : (rawInput || "").trim();
-  const lines = cleanText.split(`
-`).map((l2) => l2.trim()).filter((l2) => l2.length > 0);
-  const detectedTitle = options.title || titleMatch && titleMatch[1].trim() || lines.find((l2) => /예배|순서지|추도|가정예배/.test(l2) && l2.length <= 60) || "대한예수교장로회(합동) 예배순서지";
-  const verification = verifyHapdongDenomination({
-    rawText: rawInput,
-    url: options.sourceUrl || "",
-    title: detectedTitle,
-    sourceName: options.sourceName || ""
-  });
-  if (requireHapdong && !verification.verified) {
-    const err = new Error(verification.reason);
-    err.code = verification.code;
-    err.verification = verification;
-    throw err;
-  }
-  const steps = [];
-  let currentStep = null;
-  for (const line of lines) {
-    const stripped = line.replace(/^[\d①-⑮]+[.)]\s*|^[-•◈■▶★●※]\s*|^\(\d+\)\s*/, "").trim();
-    if (!stripped)
-      continue;
-    const stepType = classifyStepType(stripped.slice(0, 26));
-    const isLikelyHeader = stepType && (stripped.length <= 65 || /[:：·\-|]/.test(stripped.slice(0, 24)) || /^[\d①-⑮◈■▶(]/.test(line));
-    if (isLikelyHeader) {
-      if (currentStep)
-        steps.push(currentStep);
-      const parts = stripped.split(/[:：]/);
-      const headerTitle = parts[0].trim();
-      const rest = parts.slice(1).join(":").trim();
-      let leader = "다같이";
-      if (/인도자|사회자|집례/.test(stripped))
-        leader = "{{leader}}";
-      else if (/대표기도|기도자|가족\s*중/.test(stripped))
-        leader = "{{prayerPerson}}";
-      let content = rest;
-      if (!content && stepType === "신앙고백")
-        content = STANDARD_TEXTS.apostlesCreed;
-      if (!content && stepType === "주기도문" && stripped.includes("주기도문"))
-        content = STANDARD_TEXTS.lordsPrayer;
-      currentStep = {
-        order: steps.length + 1,
-        type: stepType,
-        title: stripped.length <= 50 ? stripped : headerTitle,
-        leader,
-        content,
-        bibleRef: extractBibleRef(stripped),
-        hymnNumber: extractHymnNumber(stripped)
-      };
-    } else if (currentStep) {
-      currentStep.content = currentStep.content ? `${currentStep.content}
-${stripped}` : stripped;
-      if (!currentStep.bibleRef)
-        currentStep.bibleRef = extractBibleRef(stripped);
-      if (!currentStep.hymnNumber)
-        currentStep.hymnNumber = extractHymnNumber(stripped);
-    }
-  }
-  if (currentStep)
-    steps.push(currentStep);
-  const finalSteps = steps.length >= 2 ? steps.map((s, idx) => ({
-    ...s,
-    order: idx + 1,
-    content: s.content || `${s.title} 순서에 따라 경건히 진행합니다.`
-  })) : [
-    {
-      order: 1,
-      type: "묵도",
-      title: "가져온 예배순서지 원문",
-      leader: "다같이",
-      content: lines.slice(0, 40).join(`
-`),
-      bibleRef: extractBibleRef(cleanText),
-      hymnNumber: extractHymnNumber(cleanText)
-    }
-  ];
-  const category = options.category || inferWorshipCategory(`${detectedTitle} ${cleanText.slice(0, 400)}`);
-  return {
-    id: options.id || `order-live-${Date.now()}`,
-    category,
-    title: detectedTitle.slice(0, 80),
-    subtitle: options.subtitle || `${options.sourceName || "대한예수교장로회(합동) 온라인 수집"} 예배순서지`,
-    sourceName: options.sourceName || "대한예수교장로회(합동) 온라인 가져오기",
-    sourceUrl: options.sourceUrl || "",
-    denomination: HAPDONG_DENOMINATION,
-    denominationVerified: verification.verified,
-    verificationEvidence: verification.evidence || "",
-    syncedAt: new Date().toISOString(),
-    isLiveFetched: true,
-    meta: {
-      honoree: category === "추도예배" ? "故 사랑하는 가족" : "우리 가정",
-      occasion: category,
-      leader: "인도자",
-      prayerPerson: "대표기도자",
-      date: new Date().toISOString().slice(0, 10)
-    },
-    steps: finalSteps
-  };
-}
-
 // public/js/cloudStore.js
 var VALID_COLORS = new Set(HIGHLIGHT_COLORS.map((c) => c.id));
 var VALID_BM_TYPES = new Set(["bible", "devotional", "hymn", "dictionary", "worship"]);
-var VALID_WORSHIP_CATS = new Set(["추도예배", "명절예배", "주일예배", "감사예배", "특별예배", "가정예배"]);
 var VALID_MANAGED_ROLES = new Set(["pending", "approved", "rejected"]);
 function normalizeRefKey(refKey) {
   return String(refKey || "").replace(/[^a-zA-Z0-9:_-]/g, "_").slice(0, 90);
 }
 function makeUidDocId(ownerId, refKey) {
   return `${ownerId}_${normalizeRefKey(refKey)}`;
-}
-function normalizeUrlScheme(raw) {
-  const trimmed = String(raw || "").trim();
-  if (!/^https?:\/\//i.test(trimmed))
-    return "";
-  return trimmed.replace(/^https?:\/\//i, (m) => m.toLowerCase()).slice(0, 500);
 }
 
 class CloudUserStore {
@@ -56806,8 +56172,6 @@ class CloudUserStore {
     this.authReady = false;
     this.bookmarks = [];
     this.highlights = {};
-    this.savedOrders = [];
-    this.sharedOrders = [];
     this.hymnLinks = {};
     this.allUsers = [];
     this._profileUnsub = null;
@@ -56855,8 +56219,6 @@ class CloudUserStore {
       this.lastError = null;
       this.bookmarks = [];
       this.highlights = {};
-      this.savedOrders = [];
-      this.sharedOrders = [];
       this.hymnLinks = {};
       this.allUsers = [];
       if (!user) {
@@ -56939,8 +56301,6 @@ class CloudUserStore {
       this._clearProtectedListeners();
       this.bookmarks = [];
       this.highlights = {};
-      this.savedOrders = [];
-      this.sharedOrders = [];
       this.hymnLinks = {};
       return;
     }
@@ -56951,8 +56311,6 @@ class CloudUserStore {
     const uid = this.user.uid;
     const bmQuery = query(collection(db, "bookmarks"), where("ownerId", "==", uid));
     const hlQuery = query(collection(db, "highlights"), where("ownerId", "==", uid));
-    const ordQuery = query(collection(db, "worshipOrders"), where("ownerId", "==", uid));
-    const sharedOrdQuery = collection(db, "sharedWorshipOrders");
     const hymnLinksQuery = collection(db, "hymnLinks");
     this._protectedUnsubs.push(onSnapshot(bmQuery, (snap) => {
       this.bookmarks = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b2) => String(b2.createdAt || "").localeCompare(String(a.createdAt || "")));
@@ -56975,22 +56333,6 @@ class CloudUserStore {
       this.lastError = err?.message || "형광펜을 불러오지 못했습니다.";
       this.onUpdate?.();
       handleFirestoreError(err, OperationType2.LIST, "highlights");
-    }));
-    this._protectedUnsubs.push(onSnapshot(ordQuery, (snap) => {
-      this.savedOrders = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b2) => String(b2.updatedAt || b2.syncedAt || "").localeCompare(String(a.updatedAt || a.syncedAt || "")));
-      this.onUpdate?.();
-    }, (err) => {
-      this.lastError = err?.message || "개인 예배순서지를 불러오지 못했습니다.";
-      this.onUpdate?.();
-      handleFirestoreError(err, OperationType2.LIST, "worshipOrders");
-    }));
-    this._protectedUnsubs.push(onSnapshot(sharedOrdQuery, (snap) => {
-      this.sharedOrders = snap.docs.map((d) => ({ id: d.id, isShared: true, ...d.data() })).sort((a, b2) => String(b2.updatedAt || b2.syncedAt || "").localeCompare(String(a.updatedAt || a.syncedAt || "")));
-      this.onUpdate?.();
-    }, (err) => {
-      this.lastError = err?.message || "교회 공용 예배순서지를 불러오지 못했습니다.";
-      this.onUpdate?.();
-      handleFirestoreError(err, OperationType2.LIST, "sharedWorshipOrders");
     }));
     this._protectedUnsubs.push(onSnapshot(hymnLinksQuery, (snap) => {
       const map = {};
@@ -57197,131 +56539,6 @@ class CloudUserStore {
       await setDoc(Ye(db, "highlights", docId), payload);
     } catch (err) {
       handleFirestoreError(err, OperationType2.WRITE, path);
-    }
-  }
-  _buildVerifiedOrderPayload(order, u, existingDoc = null) {
-    const alreadyVerified = order.denomination === HAPDONG_DENOMINATION && order.denominationVerified === true;
-    const verification = alreadyVerified ? {
-      verified: true,
-      denomination: HAPDONG_DENOMINATION,
-      evidence: order.verificationEvidence || "대한예수교장로회(합동) 교단 검증 완료"
-    } : verifyHapdongDenomination({
-      rawText: (order.steps || []).map((s) => `${s.title || ""} ${s.content || ""}`).join(`
-`),
-      url: order.sourceUrl || "",
-      title: order.title || "",
-      sourceName: order.sourceName || ""
-    });
-    if (!verification.verified) {
-      const err = new Error(verification.reason);
-      err.code = verification.code;
-      throw err;
-    }
-    const now = new Date().toISOString();
-    const meta = order.meta || {};
-    const rawSteps = Array.isArray(order.steps) && order.steps.length > 0 ? order.steps : [{ order: 1, type: "묵도", title: "묵도", leader: "다같이", content: "예배를 시작합니다." }];
-    const steps = rawSteps.slice(0, 15).map((s, i2) => {
-      const cleanStep = {
-        order: Math.max(1, Math.min(15, Math.trunc(Number(s.order) || i2 + 1))),
-        type: String(s.type || "순서").trim().slice(0, 40) || "순서",
-        title: String(s.title || "순서").trim().slice(0, 180) || "순서",
-        leader: String(s.leader || "다같이").trim().slice(0, 80) || "다같이",
-        content: String(s.content || "").slice(0, 3000)
-      };
-      if (s.bibleRef && s.bibleRef.chapterKey) {
-        cleanStep.bibleRef = {
-          chapterKey: String(s.bibleRef.chapterKey).slice(0, 32),
-          label: String(s.bibleRef.label || s.bibleRef.chapterKey).slice(0, 80)
-        };
-      }
-      const parsedHymn = Number.isFinite(Number(s.hymnNumber)) ? Math.trunc(Number(s.hymnNumber)) : null;
-      if (parsedHymn && parsedHymn >= 1 && parsedHymn <= 645) {
-        cleanStep.hymnNumber = parsedHymn;
-      }
-      return cleanStep;
-    });
-    const safeUrl = existingDoc ? normalizeUrlScheme(existingDoc.sourceUrl || "") : normalizeUrlScheme(order.sourceUrl || "");
-    const safeCat = VALID_WORSHIP_CATS.has(order.category) ? order.category : "가정예배";
-    return {
-      ownerId: existingDoc ? existingDoc.ownerId : u.uid,
-      category: safeCat,
-      title: String(order.title || "예배순서지").trim().slice(0, 200) || "예배순서지",
-      subtitle: String(order.subtitle || "").slice(0, 300),
-      sourceName: existingDoc ? existingDoc.sourceName : String(order.sourceName || "대한예수교장로회(합동)").trim().slice(0, 120) || "대한예수교장로회(합동)",
-      sourceUrl: safeUrl,
-      denomination: HAPDONG_DENOMINATION,
-      denominationVerified: true,
-      verificationEvidence: existingDoc ? existingDoc.verificationEvidence : String(verification.evidence || "대한예수교장로회(합동) 검증 완료").slice(0, 200),
-      isLiveFetched: existingDoc ? Boolean(existingDoc.isLiveFetched) : Boolean(order.isLiveFetched),
-      meta: {
-        honoree: String(meta.honoree || "").slice(0, 120),
-        occasion: String(meta.occasion || "").slice(0, 120),
-        leader: String(meta.leader || "").slice(0, 120),
-        prayerPerson: String(meta.prayerPerson || "").slice(0, 120),
-        date: String(meta.date || "").slice(0, 40)
-      },
-      steps,
-      syncedAt: existingDoc ? existingDoc.syncedAt : String(order.syncedAt || now).slice(0, 64),
-      updatedAt: now
-    };
-  }
-  async saveWorshipOrder(order) {
-    const u = auth2.currentUser;
-    if (!u)
-      throw new Error("AUTH_REQUIRED");
-    if (!this.isApprovedOrAdmin())
-      throw new Error("APPROVAL_REQUIRED");
-    const existingOwned = !order.isShared && order.ownerId === u.uid && order.id && String(order.id).startsWith(`${u.uid}_`) ? this.savedOrders.find((o) => o.id === order.id) : null;
-    const docId = existingOwned ? existingOwned.id : `${u.uid}_${Date.now()}`;
-    const payload = this._buildVerifiedOrderPayload(order, u, existingOwned);
-    const path = `worshipOrders/${docId}`;
-    try {
-      await setDoc(Ye(db, "worshipOrders", docId), payload);
-    } catch (err) {
-      handleFirestoreError(err, existingOwned ? OperationType2.UPDATE : OperationType2.CREATE, path);
-    }
-    return { id: docId, ...payload };
-  }
-  async deleteWorshipOrder(orderId) {
-    const u = auth2.currentUser;
-    if (!u)
-      throw new Error("AUTH_REQUIRED");
-    if (!this.isApprovedOrAdmin())
-      throw new Error("APPROVAL_REQUIRED");
-    if (!this.savedOrders.some((o) => o.id === orderId))
-      return;
-    const path = `worshipOrders/${orderId}`;
-    try {
-      await deleteDoc(Ye(db, "worshipOrders", orderId));
-    } catch (err) {
-      handleFirestoreError(err, OperationType2.DELETE, path);
-    }
-  }
-  async publishSharedWorshipOrder(order) {
-    const u = auth2.currentUser;
-    if (!u || !this.isAdmin())
-      throw new Error("ADMIN_REQUIRED");
-    const existingShared = order.isShared && order.id ? this.sharedOrders.find((o) => o.id === order.id) : null;
-    const docId = existingShared ? existingShared.id : `shared_${Date.now()}`;
-    const payload = this._buildVerifiedOrderPayload(order, u, existingShared);
-    const path = `sharedWorshipOrders/${docId}`;
-    try {
-      await setDoc(Ye(db, "sharedWorshipOrders", docId), payload);
-    } catch (err) {
-      handleFirestoreError(err, existingShared ? OperationType2.UPDATE : OperationType2.CREATE, path);
-    }
-    return { id: docId, isShared: true, ...payload };
-  }
-  async deleteSharedWorshipOrder(orderId) {
-    if (!this.isAdmin())
-      throw new Error("ADMIN_REQUIRED");
-    if (!this.sharedOrders.some((o) => o.id === orderId))
-      return;
-    const path = `sharedWorshipOrders/${orderId}`;
-    try {
-      await deleteDoc(Ye(db, "sharedWorshipOrders", orderId));
-    } catch (err) {
-      handleFirestoreError(err, OperationType2.DELETE, path);
     }
   }
   getHymnLink(hymnNumber) {
@@ -58150,7 +57367,8 @@ var ICONS = {
   volume: '<path d="M5 9v6h4l5 4V5L9 9ZM17.5 8.5a5 5 0 0 1 0 7M19.8 6.2a8.5 8.5 0 0 1 0 11.6"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   edit: '<path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17ZM13.5 6.5l4 4"/>',
-  check: '<path d="m5 12.5 4.5 4.5L19 7"/>'
+  check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0 2 5.3"/><path d="M20 4v7h-7"/>'
 };
 function icon(name4, size = 15) {
   const paths = ICONS[name4] || "";
@@ -58196,17 +57414,15 @@ var state = {
   searchCategory: "all",
   bookmarkTag: "ALL",
   bookmarkQuery: "",
-  draftMetaOverrides: {},
-  activeOrderId: INITIAL_WORSHIP_ORDERS[0].id,
-  worshipCategory: "ALL",
-  worshipEditOpen: false,
-  worshipImportTab: "search",
-  liveSearchQuery: "추도예배 순서지",
-  liveSearchResults: [],
-  liveSearchStatus: "",
-  liveVerificationError: "",
-  liveFetching: false,
-  showLiveImporter: false,
+  worshipItems: [],
+  worshipSources: [],
+  worshipFetchedAt: "",
+  worshipLoading: false,
+  worshipLoaded: false,
+  worshipError: "",
+  worshipTopic: "all",
+  worshipDenomination: "all",
+  worshipQuery: "",
   adminRoleFilter: "ALL",
   adminSearchQuery: "",
   activeHymnNumber: HYMNS[0].number,
@@ -58236,29 +57452,33 @@ function applyThemeAndFont() {
 function getBook(bookId) {
   return BIBLE_BOOKS.find((b2) => b2.id === bookId) || BIBLE_BOOKS[0];
 }
-function getAllWorshipOrders(cloud) {
-  return [...cloud.sharedOrders, ...cloud.savedOrders, ...INITIAL_WORSHIP_ORDERS];
-}
 function getActiveTabs(cloud) {
   if (!cloud.isAdmin())
     return BASE_TABS;
   return [...BASE_TABS, { id: "admin", label: "관리", icon: "shield" }];
 }
-function interpolateMeta(text, meta = {}) {
-  return String(text || "").replace(/\{\{honoree\}\}/g, meta.honoree || "고인/가정").replace(/\{\{occasion\}\}/g, meta.occasion || "예배").replace(/\{\{leader\}\}/g, meta.leader || "인도자").replace(/\{\{prayerPerson\}\}/g, meta.prayerPerson || "기도자");
+function extractSafeHttpUrl(text) {
+  const raw = String(text || "").trim();
+  if (!raw)
+    return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:")
+      return null;
+    return parsed.href;
+  } catch {
+    return null;
+  }
 }
-function getEffectiveMeta(order) {
-  return { ...order.meta || {}, ...state.draftMetaOverrides[order.id] || {} };
-}
-function buildWorshipSearchCorpus(cloud) {
-  return getAllWorshipOrders(cloud).map((o) => ({
-    id: `worship:${o.id}`,
+function buildWorshipSearchCorpus() {
+  return (state.worshipItems || []).map((item) => ({
+    id: `worship:${item.id}`,
     type: "worship",
-    title: o.title,
-    subtitle: `${o.category} · ${o.sourceName}`,
-    body: `${o.subtitle || ""} ${(o.steps || []).map((s) => `${s.title} ${s.content}`).join(" ")}`,
-    tags: ["예배순서지", o.category],
-    action: { tab: "worship", orderId: o.id }
+    title: item.title,
+    subtitle: `${item.sourceName} · ${item.domain} · ${item.denomination}`,
+    body: `${item.sourceName} ${item.domain} ${item.denomination} ${item.publishedAt || ""}`,
+    tags: [item.denomination, item.sourceName, item.domain].filter(Boolean),
+    action: { externalUrl: item.url }
   }));
 }
 function searchAllHymnsForUnified(query2, limit = 30) {
@@ -58270,7 +57490,7 @@ function searchAllHymnsForUnified(query2, limit = 30) {
     }
   }));
 }
-function runUnifiedSearch(cloud, query2, category = "all", limit = 50) {
+function runUnifiedSearch(_cloud, query2, category = "all", limit = 50) {
   const trimmed = String(query2 || "").trim();
   if (!trimmed)
     return [];
@@ -58279,11 +57499,11 @@ function runUnifiedSearch(cloud, query2, category = "all", limit = 50) {
   if (category === "hymn")
     return searchAllHymnsForUnified(trimmed, limit);
   if (category === "worship") {
-    return fuzzySearchItems(buildWorshipSearchCorpus(cloud), trimmed, { category: "worship", limit });
+    return fuzzySearchItems(buildWorshipSearchCorpus(), trimmed, { category: "worship", limit });
   }
   const bibleHits = searchFullBible(trimmed, { limit: 35 });
   const hymnHits = searchAllHymnsForUnified(trimmed, 18);
-  const worshipHits = fuzzySearchItems(buildWorshipSearchCorpus(cloud), trimmed, { category: "worship", limit: 12 });
+  const worshipHits = fuzzySearchItems(buildWorshipSearchCorpus(), trimmed, { category: "worship", limit: 12 });
   return [...bibleHits, ...hymnHits, ...worshipHits].sort((a, b2) => b2.score - a.score).slice(0, limit);
 }
 function resolveBookmarkNavigation(b2) {
@@ -58296,8 +57516,11 @@ function resolveBookmarkNavigation(b2) {
     return { label: "찬송", action: { tab: "hymns", hymnNumber } };
   }
   if (b2.type === "worship" || refKey.startsWith("worship:")) {
-    const orderId = refKey.replace(/^worship:/, "");
-    return { label: "예배", action: { tab: "worship", orderId, worshipCategory: "ALL" } };
+    const url = extractSafeHttpUrl(b2.content);
+    if (url) {
+      return { label: "예배", action: { externalUrl: url } };
+    }
+    return { label: "예배", action: { tab: "worship" } };
   }
   let chapterKey = b2.chapterKey || "";
   let verse = b2.verse ? parseInt(b2.verse, 10) : null;
@@ -58318,6 +57541,12 @@ function createNavigator({ render }) {
   return function navigateTo(action) {
     if (!action)
       return;
+    if (action.externalUrl) {
+      const safeUrl = extractSafeHttpUrl(action.externalUrl);
+      if (safeUrl)
+        window.open(safeUrl, "_blank", "noopener,noreferrer");
+      return;
+    }
     if (action.tab)
       state.tab = action.tab;
     if (action.chapterKey && hasChapterKey(action.chapterKey, state.customChapters)) {
@@ -58338,10 +57567,8 @@ function createNavigator({ render }) {
       state.showHymnLinkForm = false;
       state.hymnSidebarOpen = false;
     }
-    if (action.worshipCategory)
-      state.worshipCategory = action.worshipCategory;
-    if (action.orderId)
-      state.activeOrderId = action.orderId;
+    if (action.worshipTopic)
+      state.worshipTopic = action.worshipTopic;
     render();
     if (action.tab === "bible" && action.verse) {
       requestAnimationFrame(() => {
@@ -58425,7 +57652,7 @@ function openBookmarkModal(ctx, entry) {
   const existing = cloud.getBookmarkByRefKey(entry.refKey) || {
     ...entry,
     tags: entry.tags || ["위로"],
-    note: "",
+    note: entry.note || "",
     color: cloud.getHighlight(entry.refKey) || "yellow"
   };
   const allTags = cloud.allTags();
@@ -58444,7 +57671,7 @@ function openBookmarkModal(ctx, entry) {
             <button class="icon-btn" id="bm-modal-close" aria-label="닫기">${icon("close", 16)}</button>
           </div>
 
-          <p class="modal-excerpt scripture-font">${esc(existing.content)}</p>
+          <p class="modal-excerpt ${existing.type === "worship" ? "worship-url-excerpt" : "scripture-font"}">${esc(existing.content)}</p>
 
           <div class="stack-sm">
             <div class="field">
@@ -58644,7 +57871,6 @@ function renderAdmin(ctx) {
     <div class="reading-col stack-md">
       <div class="toolbar">
         <h1 style="font-size:18px;font-weight:600;letter-spacing:-0.02em;">권한 관리</h1>
-        <span class="soft" style="font-size:12px;">공용 순서지 ${cloud.sharedOrders.length}</span>
       </div>
 
       <div class="stack-sm">
@@ -59050,7 +58276,7 @@ function renderBookmarkResultsHtml(ctx) {
                   ${nav ? `<span class="badge-subtle">${esc(nav.label)}</span>` : ""}
                   <span class="list-row-title">${esc(b2.title)}</span>
                 </div>
-                <div class="list-row-snippet">${esc(b2.content)}</div>
+                <div class="list-row-snippet ${b2.type === "worship" ? "worship-url-snippet" : ""}">${esc(b2.content)}</div>
                 ${b2.note ? `<div class="verse-note" style="padding-left:0;">${esc(b2.note)}</div>` : ""}
                 <div class="pill-row" style="margin-top:6px;">
                   ${(b2.tags || []).map((t) => `<span class="badge-subtle">#${esc(t)}</span>`).join("")}
@@ -59058,6 +58284,7 @@ function renderBookmarkResultsHtml(ctx) {
                 </div>
               </div>
               <div class="list-row-actions">
+                ${nav?.action?.externalUrl ? `<span class="soft" style="padding:0 3px;" aria-hidden="true">${icon("external", 13)}</span>` : ""}
                 <button type="button" class="icon-btn" data-bm-edit="${esc(b2.refKey)}" aria-label="메모 편집" title="메모">${icon("edit", 14)}</button>
                 <button type="button" class="icon-btn" data-bm-del="${esc(b2.refKey)}" aria-label="삭제" title="삭제">${icon("trash", 14)}</button>
               </div>
@@ -59795,6 +59022,300 @@ function mountHymns(ctx) {
   });
 }
 
+// public/js/views/worship.js
+var DENOMINATIONS = [
+  ["all", "전체"],
+  ["hapdong", "예장합동"],
+  ["tonghap", "예장통합"],
+  ["baptist", "기침"],
+  ["holiness", "기성"],
+  ["other", "기타"]
+];
+var TOPICS = [
+  ["all", "전체"],
+  ["family", "가정"],
+  ["holiday", "명절"],
+  ["memorial", "추모"],
+  ["newyear", "신년·송구영신"],
+  ["season", "절기"]
+];
+var TOPIC_LABEL = Object.fromEntries(TOPICS);
+var fetchSeq = 0;
+function getFilteredItems(state2) {
+  let items = Array.isArray(state2.worshipItems) ? state2.worshipItems : [];
+  if (state2.worshipDenomination && state2.worshipDenomination !== "all") {
+    items = items.filter((item) => item.denominationGroup === state2.worshipDenomination);
+  }
+  if (state2.worshipTopic && state2.worshipTopic !== "all") {
+    items = items.filter((item) => Array.isArray(item.topics) && item.topics.includes(state2.worshipTopic));
+  }
+  const q = String(state2.worshipQuery || "").trim();
+  if (q) {
+    const corpus = items.map((item) => ({
+      id: item.id,
+      type: "worship",
+      title: item.title,
+      subtitle: `${item.sourceName} ${item.domain}`,
+      body: `${item.denomination} ${item.publishedAt || ""}`,
+      tags: item.topics || [],
+      raw: item
+    }));
+    items = fuzzySearchItems(corpus, q, { limit: 120 }).map((r) => r.item.raw);
+  }
+  return items;
+}
+function renderResultsHtml(ctx) {
+  const { state: state2, cloud } = ctx;
+  const items = getFilteredItems(state2);
+  if (state2.worshipLoading && items.length === 0) {
+    return `<div class="empty-state"><span>불러오는 중...</span></div>`;
+  }
+  if (state2.worshipError && items.length === 0) {
+    return `
+      <div class="empty-state">
+        <span>${esc(state2.worshipError)}</span>
+        <button type="button" class="btn btn-sm" id="btn-worship-retry">다시 시도</button>
+      </div>`;
+  }
+  if (items.length === 0) {
+    return `<div class="empty-state"><span>조건에 맞는 링크가 없습니다</span></div>`;
+  }
+  return `
+    <div class="list-stack">
+      ${items.map((item) => {
+    const isBm = cloud.isBookmarked(`worship:${item.id}`);
+    const metaPrefix = [item.sourceName, item.domain, item.denomination].filter(Boolean).join(" · ");
+    const metaHtml = item.publishedAt ? `${esc(metaPrefix)} · <span class="nowrap">${esc(item.publishedAt)}</span>` : esc(metaPrefix);
+    return `
+            <div class="list-row worship-row">
+              <a
+                class="worship-row-link"
+                href="${esc(item.url)}"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <div class="list-row-title worship-title">${esc(item.title)}</div>
+                <div class="list-row-meta">${metaHtml}</div>
+              </a>
+              <div class="list-row-actions worship-row-actions">
+                <span class="soft worship-ext-icon" aria-hidden="true">${icon("external", 13)}</span>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  data-worship-bm="${esc(item.id)}"
+                  aria-label="${isBm ? "북마크 편집" : "북마크"}"
+                  title="${isBm ? "북마크 편집" : "북마크"}"
+                >
+                  ${icon(isBm ? "bookmarkFilled" : "bookmark", 14)}
+                </button>
+              </div>
+            </div>`;
+  }).join("")}
+    </div>
+  `;
+}
+function bindResultEvents(ctx, scope) {
+  if (!scope)
+    return;
+  const { state: state2, openBookmarkModal: openBookmarkModal2 } = ctx;
+  const retryBtn = scope.querySelector("#btn-worship-retry");
+  if (retryBtn) {
+    retryBtn.onclick = () => ensureWorshipDirectoryLoaded(ctx, { forceRefresh: true });
+  }
+  scope.querySelectorAll("[data-worship-bm]").forEach((el) => {
+    el.onclick = (e2) => {
+      e2.preventDefault();
+      e2.stopPropagation();
+      const id = el.dataset.worshipBm;
+      const item = (state2.worshipItems || []).find((x2) => x2.id === id);
+      if (!item)
+        return;
+      openBookmarkModal2({
+        type: "worship",
+        refKey: `worship:${item.id}`,
+        title: item.title,
+        content: item.url,
+        tags: [TOPIC_LABEL[item.topic] || "예배"],
+        note: `${item.sourceName} · ${item.domain} · ${item.denomination}`
+      });
+    };
+  });
+}
+function refreshWorshipDom(ctx) {
+  const { state: state2 } = ctx;
+  const resultsEl = document.getElementById("worship-results");
+  const countEl = document.getElementById("worship-count");
+  const refreshBtn = document.getElementById("btn-worship-refresh");
+  if (countEl) {
+    const count = getFilteredItems(state2).length;
+    countEl.textContent = state2.worshipLoaded ? `${count}` : "";
+  }
+  if (refreshBtn) {
+    refreshBtn.disabled = Boolean(state2.worshipLoading);
+    const svg = refreshBtn.querySelector("svg");
+    if (svg)
+      svg.classList.toggle("icon-spin", Boolean(state2.worshipLoading));
+  }
+  if (resultsEl) {
+    resultsEl.innerHTML = renderResultsHtml(ctx);
+    bindResultEvents(ctx, resultsEl);
+  }
+}
+async function ensureWorshipDirectoryLoaded(ctx, { forceRefresh = false, onDone = null } = {}) {
+  const { state: state2 } = ctx;
+  if (!forceRefresh && state2.worshipLoaded) {
+    onDone?.();
+    return;
+  }
+  const seq = ++fetchSeq;
+  state2.worshipLoading = true;
+  state2.worshipError = "";
+  refreshWorshipDom(ctx);
+  const params = new URLSearchParams;
+  if (forceRefresh)
+    params.set("refresh", "1");
+  try {
+    const qs = params.toString();
+    const res = await fetch(`/api/worship-orders/live${qs ? `?${qs}` : ""}`, { cache: "no-store" });
+    if (!res.ok)
+      throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (seq !== fetchSeq)
+      return;
+    state2.worshipItems = Array.isArray(data.items) ? data.items : [];
+    state2.worshipSources = Array.isArray(data.sources) ? data.sources : [];
+    state2.worshipFetchedAt = data.fetchedAt || "";
+    state2.worshipLoaded = true;
+    state2.worshipError = "";
+    if (forceRefresh)
+      showToast("최신 목록으로 갱신되었습니다.");
+  } catch {
+    if (seq !== fetchSeq)
+      return;
+    state2.worshipError = "목록을 불러오지 못했습니다.";
+    if (forceRefresh)
+      showToast("갱신에 실패했습니다.");
+  } finally {
+    if (seq === fetchSeq) {
+      state2.worshipLoading = false;
+      refreshWorshipDom(ctx);
+      onDone?.();
+    }
+  }
+}
+function renderWorship(ctx) {
+  const { state: state2 } = ctx;
+  const count = getFilteredItems(state2).length;
+  return `
+    <div class="reading-col stack-md">
+      <div class="toolbar">
+        <div class="inline-row">
+          <h1 style="font-size:18px;font-weight:600;letter-spacing:-0.02em;">예배순서지</h1>
+          <span class="soft" id="worship-count" style="font-size:12.5px;">${state2.worshipLoaded ? count : ""}</span>
+        </div>
+        <button
+          type="button"
+          class="icon-btn"
+          id="btn-worship-refresh"
+          title="새로고침"
+          aria-label="새로고침"
+          ${state2.worshipLoading ? "disabled" : ""}
+        >
+          ${icon("refresh", 15)}
+        </button>
+      </div>
+
+      <div class="stack-sm">
+        <form id="worship-search-form" class="search-field" role="search">
+          <span class="search-icon">${icon("search", 15)}</span>
+          <input
+            class="input"
+            id="worship-search-input"
+            value="${esc(state2.worshipQuery)}"
+            placeholder="제목, 교회, 도메인 검색"
+            autocomplete="off"
+          />
+          <span class="search-trailing">
+            <button
+              type="button"
+              class="icon-btn"
+              id="btn-worship-clear"
+              aria-label="지우기"
+              style="${state2.worshipQuery ? "" : "display:none;"}"
+            >
+              ${icon("close", 14)}
+            </button>
+          </span>
+        </form>
+
+        <div class="segmented" role="tablist" aria-label="교단 필터">
+          ${DENOMINATIONS.map(([id, lbl]) => `<button type="button" class="${state2.worshipDenomination === id ? "active" : ""}" data-w-denom="${id}">${lbl}</button>`).join("")}
+        </div>
+
+        <div class="pill-row" aria-label="주제 필터">
+          ${TOPICS.map(([id, lbl]) => `<button type="button" class="chip ${state2.worshipTopic === id ? "active" : ""}" data-w-topic="${id}">${lbl}</button>`).join("")}
+        </div>
+      </div>
+
+      <div id="worship-results">${renderResultsHtml(ctx)}</div>
+    </div>
+  `;
+}
+function mountWorship(ctx) {
+  const { state: state2, render } = ctx;
+  const refreshBtn = document.getElementById("btn-worship-refresh");
+  if (refreshBtn) {
+    if (state2.worshipLoading)
+      refreshBtn.querySelector("svg")?.classList.add("icon-spin");
+    refreshBtn.onclick = () => ensureWorshipDirectoryLoaded(ctx, { forceRefresh: true });
+  }
+  const input = document.getElementById("worship-search-input");
+  const clearBtn = document.getElementById("btn-worship-clear");
+  bindImeInput(input, (value) => {
+    state2.worshipQuery = value;
+    if (clearBtn)
+      clearBtn.style.display = value ? "" : "none";
+    refreshWorshipDom(ctx);
+  });
+  if (clearBtn) {
+    clearBtn.onclick = () => {
+      if (input)
+        input.value = "";
+      state2.worshipQuery = "";
+      clearBtn.style.display = "none";
+      refreshWorshipDom(ctx);
+      input?.focus();
+    };
+  }
+  const form = document.getElementById("worship-search-form");
+  if (form) {
+    form.onsubmit = (e2) => {
+      e2.preventDefault();
+      state2.worshipQuery = (input?.value || "").trim();
+      refreshWorshipDom(ctx);
+      if (!state2.worshipLoaded && !state2.worshipLoading) {
+        ensureWorshipDirectoryLoaded(ctx);
+      }
+    };
+  }
+  document.querySelectorAll("[data-w-denom]").forEach((el) => {
+    el.onclick = () => {
+      state2.worshipDenomination = el.dataset.wDenom;
+      render();
+    };
+  });
+  document.querySelectorAll("[data-w-topic]").forEach((el) => {
+    el.onclick = () => {
+      state2.worshipTopic = el.dataset.wTopic;
+      render();
+    };
+  });
+  bindResultEvents(ctx, document.getElementById("worship-results"));
+  if (!state2.worshipLoaded && !state2.worshipLoading) {
+    ensureWorshipDirectoryLoaded(ctx);
+  }
+}
+
 // public/js/views/search.js
 var lastSearchResults = [];
 var TYPE_LABEL = {
@@ -59802,7 +59323,7 @@ var TYPE_LABEL = {
   hymn: "찬송",
   worship: "예배"
 };
-function renderResultsHtml(ctx) {
+function renderResultsHtml2(ctx) {
   const { state: state2, cloud } = ctx;
   const query2 = state2.searchQuery.trim();
   if (!query2) {
@@ -59831,7 +59352,7 @@ function renderResultsHtml(ctx) {
     </div>
   `;
 }
-function bindResultEvents(ctx, scope) {
+function bindResultEvents2(ctx, scope) {
   if (!scope)
     return;
   scope.querySelectorAll("[data-result-idx]").forEach((el) => {
@@ -59846,8 +59367,8 @@ function refreshSearchResults(ctx) {
   const resultsEl = document.getElementById("fuzzy-search-results");
   if (!resultsEl)
     return;
-  resultsEl.innerHTML = renderResultsHtml(ctx);
-  bindResultEvents(ctx, resultsEl);
+  resultsEl.innerHTML = renderResultsHtml2(ctx);
+  bindResultEvents2(ctx, resultsEl);
 }
 function renderSearch(ctx) {
   const { state: state2 } = ctx;
@@ -59880,7 +59401,7 @@ function renderSearch(ctx) {
         </div>
       </div>
 
-      <div id="fuzzy-search-results">${renderResultsHtml(ctx)}</div>
+      <div id="fuzzy-search-results">${renderResultsHtml2(ctx)}</div>
     </div>
   `;
 }
@@ -59908,9 +59429,15 @@ function mountSearch(ctx) {
     el.onclick = () => {
       state2.searchCategory = el.dataset.searchCat;
       render();
+      if (state2.searchCategory === "worship" && !state2.worshipLoaded) {
+        ensureWorshipDirectoryLoaded(ctx, { onDone: () => refreshSearchResults(ctx) });
+      }
     };
   });
-  bindResultEvents(ctx, document.getElementById("fuzzy-search-results"));
+  bindResultEvents2(ctx, document.getElementById("fuzzy-search-results"));
+  if ((state2.searchCategory === "worship" || state2.searchCategory === "all") && !state2.worshipLoaded && !state2.worshipLoading) {
+    ensureWorshipDirectoryLoaded(ctx, { onDone: () => refreshSearchResults(ctx) });
+  }
 }
 
 // public/js/views/today.js
@@ -60004,451 +59531,6 @@ function mountToday(ctx) {
       render();
     };
   }
-}
-
-// public/js/ui/worshipImporter.js
-async function performLiveWorshipSearch(ctx, query2) {
-  const { state: state2, render } = ctx;
-  state2.liveSearchQuery = query2;
-  state2.liveFetching = true;
-  state2.liveSearchStatus = "검색 중...";
-  render();
-  try {
-    const res = await fetch(`/api/worship-orders/search?q=${encodeURIComponent(query2)}`);
-    const data = await res.json();
-    state2.liveSearchResults = data.results || [];
-    state2.liveSearchStatus = data.message || `${state2.liveSearchResults.length}건`;
-  } catch (err) {
-    state2.liveSearchStatus = err.message || "검색 오류";
-  } finally {
-    state2.liveFetching = false;
-    render();
-  }
-}
-async function fetchWorshipOrderFromUrl(ctx, url, title = "") {
-  const { state: state2, cloud, render, ensureApprovedUser } = ctx;
-  state2.liveFetching = true;
-  state2.liveVerificationError = "";
-  state2.liveSearchStatus = "검증 중...";
-  render();
-  try {
-    const res = await fetch("/api/worship-orders/fetch-url", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url, title })
-    });
-    const data = await res.json();
-    if (!res.ok || !data.order) {
-      if (res.status === 422) {
-        state2.liveVerificationError = data.error || "예장합동 소속 검증에 실패했습니다.";
-        state2.liveSearchStatus = "";
-        showToast("교단 검증 실패");
-        return;
-      }
-      throw new Error(data.error || "가져오기 실패");
-    }
-    const user = await ensureApprovedUser();
-    if (!user)
-      return;
-    const saved = await cloud.saveWorshipOrder(data.order);
-    state2.activeOrderId = saved.id;
-    state2.worshipCategory = "ALL";
-    state2.showLiveImporter = false;
-    state2.liveVerificationError = "";
-    showToast(`"${saved.title}" 저장됨`);
-  } catch (err) {
-    state2.liveSearchStatus = err.message || "수집 실패";
-    showToast("수집에 실패했습니다.");
-  } finally {
-    state2.liveFetching = false;
-    render();
-  }
-}
-function renderWorshipImporter(state2) {
-  const tab = state2.worshipImportTab || "search";
-  return `
-    <div class="surface no-print stack-sm">
-      <div class="between">
-        <div class="inline-row">
-          <strong style="font-size:13.5px;">순서지 가져오기</strong>
-          <span class="badge-subtle">예장합동 전용</span>
-        </div>
-        <button type="button" class="icon-btn" id="btn-close-importer" aria-label="닫기">${icon("close", 15)}</button>
-      </div>
-
-      <div class="segmented" role="tablist">
-        ${[
-    ["search", "검색"],
-    ["url", "URL"],
-    ["text", "붙여넣기"]
-  ].map(([id, lbl]) => `<button type="button" class="${tab === id ? "active" : ""}" data-import-tab="${id}">${lbl}</button>`).join("")}
-      </div>
-
-      ${state2.liveVerificationError ? `<div role="alert" class="banner banner-danger" style="margin-top:0;">${esc(state2.liveVerificationError)}</div>` : ""}
-
-      ${tab === "search" ? `
-            <form id="live-search-form" class="inline-row">
-              <input class="input" id="live-search-input" value="${esc(state2.liveSearchQuery)}" placeholder="추도예배, 분당우리교회" />
-              <button class="btn btn-primary" type="submit" ${state2.liveFetching ? "disabled" : ""}>${state2.liveFetching ? "..." : "검색"}</button>
-            </form>
-            ${state2.liveSearchStatus ? `<div class="soft" style="font-size:12px;">${esc(state2.liveSearchStatus)}</div>` : ""}
-            ${state2.liveSearchResults.length ? `<div class="list-stack" style="max-height:220px;overflow-y:auto;">
-                    ${state2.liveSearchResults.map((item, idx) => `
-                        <div class="list-row" style="align-items:center;">
-                          <div class="list-row-main">
-                            <div class="list-row-title">${esc(item.title)}</div>
-                            <div class="list-row-meta">${esc(item.source)}</div>
-                          </div>
-                          <button type="button" class="btn btn-sm" data-fetch-result="${idx}">가져오기</button>
-                        </div>`).join("")}
-                  </div>` : ""}
-          ` : tab === "url" ? `
-            <form id="live-url-form" class="inline-row">
-              <input class="input" id="live-url-input" placeholder="https://..." />
-              <button class="btn btn-primary" type="submit" ${state2.liveFetching ? "disabled" : ""}>수집</button>
-            </form>
-          ` : `
-            <textarea class="textarea" id="paste-order-text" placeholder="대한예수교장로회(합동) 교회 예배순서지 본문"></textarea>
-            <div style="display:flex;justify-content:flex-end;">
-              <button type="button" class="btn btn-primary btn-sm" id="btn-parse-pasted">검증·저장</button>
-            </div>
-          `}
-    </div>
-  `;
-}
-function mountWorshipImporter(ctx) {
-  const { state: state2, cloud, render, ensureApprovedUser } = ctx;
-  const closeImp = document.getElementById("btn-close-importer");
-  if (closeImp)
-    closeImp.onclick = () => {
-      state2.showLiveImporter = false;
-      render();
-    };
-  document.querySelectorAll("[data-import-tab]").forEach((el) => {
-    el.onclick = () => {
-      state2.worshipImportTab = el.dataset.importTab;
-      render();
-    };
-  });
-  const searchForm = document.getElementById("live-search-form");
-  if (searchForm) {
-    searchForm.onsubmit = (e2) => {
-      e2.preventDefault();
-      performLiveWorshipSearch(ctx, document.getElementById("live-search-input").value);
-    };
-  }
-  document.querySelectorAll("[data-fetch-result]").forEach((el) => {
-    el.onclick = () => {
-      const item = state2.liveSearchResults[parseInt(el.dataset.fetchResult, 10)];
-      if (item)
-        fetchWorshipOrderFromUrl(ctx, item.link, item.title);
-    };
-  });
-  const urlForm = document.getElementById("live-url-form");
-  if (urlForm) {
-    urlForm.onsubmit = (e2) => {
-      e2.preventDefault();
-      const url = document.getElementById("live-url-input").value.trim();
-      if (url)
-        fetchWorshipOrderFromUrl(ctx, url);
-    };
-  }
-  const parseBtn = document.getElementById("btn-parse-pasted");
-  if (parseBtn) {
-    parseBtn.onclick = async () => {
-      const raw = document.getElementById("paste-order-text")?.value.trim();
-      if (!raw)
-        return showToast("본문을 붙여넣어 주세요.");
-      state2.liveVerificationError = "";
-      let order;
-      try {
-        order = parseWorshipOrderText(raw, { sourceName: "직접 붙여넣기", requireHapdong: true });
-      } catch (err) {
-        state2.liveVerificationError = err.message;
-        render();
-        return;
-      }
-      const user = await ensureApprovedUser();
-      if (!user)
-        return;
-      try {
-        const saved = await cloud.saveWorshipOrder(order);
-        state2.activeOrderId = saved.id;
-        state2.worshipCategory = "ALL";
-        state2.showLiveImporter = false;
-        showToast(`"${saved.title}" 저장됨`);
-        render();
-      } catch (err) {
-        state2.liveVerificationError = err.message || "저장에 실패했습니다.";
-        render();
-      }
-    };
-  }
-}
-
-// public/js/views/worship.js
-var WORSHIP_CATS = [
-  ["ALL", "전체"],
-  ["추도예배", "추도"],
-  ["명절예배", "명절"],
-  ["주일예배", "주일"],
-  ["감사예배", "감사"],
-  ["특별예배", "특별"],
-  ["가정예배", "가정"]
-];
-function renderWorship(ctx) {
-  const { state: state2, cloud } = ctx;
-  const allOrders = getAllWorshipOrders(cloud);
-  const filtered = allOrders.filter((o) => state2.worshipCategory === "ALL" || o.category === state2.worshipCategory);
-  const activeOrder = allOrders.find((o) => o.id === state2.activeOrderId) || filtered[0] || allOrders[0];
-  const meta = activeOrder ? getEffectiveMeta(activeOrder) : {};
-  const isBm = activeOrder && cloud.isBookmarked(`worship:${activeOrder.id}`);
-  const isOwned = Boolean(activeOrder && !activeOrder.isShared && cloud.user && activeOrder.ownerId === cloud.user.uid);
-  const isShared = Boolean(activeOrder?.isShared);
-  return `
-    <div class="split-pane">
-      <aside class="split-sidebar no-print">
-        <div class="between">
-          <strong style="font-size:15px;letter-spacing:-0.02em;">예배순서지</strong>
-          <button type="button" class="icon-btn" id="btn-open-importer" title="가져오기" aria-label="가져오기">
-            ${icon("plus", 16)}
-          </button>
-        </div>
-
-        <div class="pill-row">
-          ${WORSHIP_CATS.map(([id, lbl]) => `<button type="button" class="chip ${state2.worshipCategory === id ? "active" : ""}" data-w-cat="${id}">${lbl}</button>`).join("")}
-        </div>
-
-        <div class="list-stack split-list">
-          ${filtered.map((o) => {
-    const origin = o.isShared ? "공용" : o.ownerId ? "내 저장" : "표준";
-    return `
-                <button type="button" class="list-row ${activeOrder && o.id === activeOrder.id ? "active" : ""}" data-order-id="${esc(o.id)}">
-                  <div class="list-row-main">
-                    <div class="list-row-title">${esc(o.title)}</div>
-                    <div class="list-row-meta">${esc(o.category)} · ${origin}</div>
-                  </div>
-                </button>`;
-  }).join("")}
-        </div>
-      </aside>
-
-      <div class="stack-md">
-        ${state2.showLiveImporter ? renderWorshipImporter(state2) : ""}
-
-        ${activeOrder ? `
-          <article class="sheet-paper">
-            <div class="sheet-head">
-              <div style="min-width:0;flex:1;">
-                <h1>${esc(activeOrder.title)}</h1>
-                <div class="sheet-meta">${esc(activeOrder.category)} · ${esc(activeOrder.sourceName)} · 예장합동</div>
-              </div>
-              <div class="inline-row no-print" style="flex-wrap:wrap;gap:4px;">
-                <button type="button" class="btn btn-sm ${state2.worshipEditOpen ? "active" : ""}" id="btn-order-edit">
-                  ${icon("sliders", 13)} 편집
-                </button>
-                <button type="button" class="icon-btn" id="btn-order-bm" title="북마크" aria-label="북마크">
-                  ${icon(isBm ? "bookmarkFilled" : "bookmark", 15)}
-                </button>
-                <button type="button" class="icon-btn" id="btn-order-copy" title="복사" aria-label="복사">${icon("copy", 15)}</button>
-                <button type="button" class="icon-btn" id="btn-order-print" title="인쇄" aria-label="인쇄">${icon("print", 15)}</button>
-                ${isOwned ? `<button type="button" class="icon-btn" id="btn-order-delete" title="삭제" aria-label="삭제">${icon("trash", 15)}</button>` : ""}
-                ${isShared && cloud.isAdmin() ? `<button type="button" class="btn btn-sm btn-danger-ghost" id="btn-shared-order-delete">공용 삭제</button>` : ""}
-              </div>
-            </div>
-
-            ${state2.worshipEditOpen ? `
-              <div class="surface no-print stack-sm" style="margin-top:16px;background:var(--surface-2);">
-                <div class="meta-grid">
-                  <div class="field"><label>고인 / 대상</label><input class="input" data-meta-field="honoree" value="${esc(meta.honoree || "")}" maxlength="120" /></div>
-                  <div class="field"><label>예배 명칭</label><input class="input" data-meta-field="occasion" value="${esc(meta.occasion || "")}" maxlength="120" /></div>
-                  <div class="field"><label>인도자</label><input class="input" data-meta-field="leader" value="${esc(meta.leader || "")}" maxlength="120" /></div>
-                  <div class="field"><label>대표기도자</label><input class="input" data-meta-field="prayerPerson" value="${esc(meta.prayerPerson || "")}" maxlength="120" /></div>
-                </div>
-                <div class="inline-row" style="justify-content:flex-end;">
-                  ${cloud.isAdmin() ? '<button type="button" class="btn btn-sm" id="btn-publish-shared-order">공용 배포</button>' : ""}
-                  <button type="button" class="btn btn-sm btn-primary" id="btn-save-order-cloud">저장</button>
-                </div>
-              </div>` : ""}
-
-            <div style="margin-top:6px;">
-              ${(activeOrder.steps || []).map((s) => `
-                  <div class="liturgy-step">
-                    <div class="liturgy-num">${s.order}</div>
-                    <div>
-                      <div class="liturgy-head">
-                        <strong>${esc(interpolateMeta(s.title, meta))}</strong>
-                        <span class="soft" style="font-size:12px;" data-step-leader>${esc(interpolateMeta(s.leader, meta))}</span>
-                      </div>
-                      <div class="liturgy-content scripture-font">${esc(interpolateMeta(s.content, meta))}</div>
-                      <div class="pill-row no-print" style="margin-top:8px;">
-                        ${s.bibleRef && hasChapterKey(s.bibleRef.chapterKey, state2.customChapters) ? `<button type="button" class="btn btn-sm btn-ghost" data-jump-bible="${esc(s.bibleRef.chapterKey)}">${icon("book", 13)} ${esc(s.bibleRef.label)}</button>` : ""}
-                        ${s.hymnNumber && Number(s.hymnNumber) >= 1 && Number(s.hymnNumber) <= 645 ? `<button type="button" class="btn btn-sm btn-ghost" data-jump-hymn="${Number(s.hymnNumber)}">${icon("music", 13)} ${Number(s.hymnNumber)}장</button>` : ""}
-                      </div>
-                    </div>
-                  </div>`).join("")}
-            </div>
-          </article>` : `<div class="empty-state">순서지가 없습니다</div>`}
-      </div>
-    </div>
-  `;
-}
-function mountWorship(ctx) {
-  const { state: state2, cloud, render, navigateTo, ensureApprovedUser, openBookmarkModal: openBookmarkModal2 } = ctx;
-  const activeOrder = () => getAllWorshipOrders(cloud).find((o) => o.id === state2.activeOrderId);
-  const openImp = document.getElementById("btn-open-importer");
-  if (openImp) {
-    openImp.onclick = () => {
-      state2.showLiveImporter = !state2.showLiveImporter;
-      render();
-      if (state2.showLiveImporter && state2.worshipImportTab === "search" && !state2.liveSearchResults.length) {
-        performLiveWorshipSearch(ctx, state2.liveSearchQuery);
-      }
-    };
-  }
-  mountWorshipImporter(ctx);
-  document.querySelectorAll("[data-w-cat]").forEach((el) => {
-    el.onclick = () => {
-      state2.worshipCategory = el.dataset.wCat;
-      render();
-    };
-  });
-  document.querySelectorAll("[data-order-id]").forEach((el) => {
-    el.onclick = () => {
-      state2.activeOrderId = el.dataset.orderId;
-      render();
-    };
-  });
-  const editBtn = document.getElementById("btn-order-edit");
-  if (editBtn)
-    editBtn.onclick = () => {
-      state2.worshipEditOpen = !state2.worshipEditOpen;
-      render();
-    };
-  document.querySelectorAll("[data-meta-field]").forEach((el) => {
-    el.oninput = (e2) => {
-      const order = activeOrder();
-      if (!order)
-        return;
-      state2.draftMetaOverrides[order.id] = {
-        ...state2.draftMetaOverrides[order.id] || {},
-        [el.dataset.metaField]: e2.target.value
-      };
-      const meta = getEffectiveMeta(order);
-      document.querySelectorAll(".liturgy-step").forEach((stepEl, i2) => {
-        const s = order.steps[i2];
-        if (!s)
-          return;
-        const titleEl = stepEl.querySelector("strong");
-        const leaderEl = stepEl.querySelector("[data-step-leader]");
-        const contentEl = stepEl.querySelector(".liturgy-content");
-        if (titleEl)
-          titleEl.textContent = interpolateMeta(s.title, meta);
-        if (leaderEl)
-          leaderEl.textContent = interpolateMeta(s.leader, meta);
-        if (contentEl)
-          contentEl.textContent = interpolateMeta(s.content, meta);
-      });
-    };
-  });
-  const saveBtn = document.getElementById("btn-save-order-cloud");
-  if (saveBtn) {
-    saveBtn.onclick = async () => {
-      const order = activeOrder();
-      if (!order || !await ensureApprovedUser())
-        return;
-      try {
-        const saved = await cloud.saveWorshipOrder({ ...order, meta: getEffectiveMeta(order) });
-        delete state2.draftMetaOverrides[order.id];
-        state2.activeOrderId = saved.id;
-        showToast("저장되었습니다.");
-        render();
-      } catch {
-        showToast("저장에 실패했습니다.");
-      }
-    };
-  }
-  const pubBtn = document.getElementById("btn-publish-shared-order");
-  if (pubBtn) {
-    pubBtn.onclick = async () => {
-      if (!cloud.isAdmin())
-        return;
-      const order = activeOrder();
-      if (!order)
-        return;
-      try {
-        const published = await cloud.publishSharedWorshipOrder({ ...order, meta: getEffectiveMeta(order) });
-        delete state2.draftMetaOverrides[order.id];
-        state2.activeOrderId = published.id;
-        showToast("공용 순서지가 배포되었습니다.");
-        render();
-      } catch {
-        showToast("배포에 실패했습니다.");
-      }
-    };
-  }
-  const delBtn = document.getElementById("btn-order-delete");
-  if (delBtn) {
-    delBtn.onclick = async () => {
-      if (!await ensureApprovedUser())
-        return;
-      await cloud.deleteWorshipOrder(state2.activeOrderId);
-      state2.activeOrderId = INITIAL_WORSHIP_ORDERS[0].id;
-      showToast("삭제되었습니다.");
-    };
-  }
-  const sharedDelBtn = document.getElementById("btn-shared-order-delete");
-  if (sharedDelBtn) {
-    sharedDelBtn.onclick = async () => {
-      if (!cloud.isAdmin())
-        return;
-      await cloud.deleteSharedWorshipOrder(state2.activeOrderId);
-      state2.activeOrderId = INITIAL_WORSHIP_ORDERS[0].id;
-      showToast("삭제되었습니다.");
-    };
-  }
-  const bmBtn = document.getElementById("btn-order-bm");
-  if (bmBtn) {
-    bmBtn.onclick = () => {
-      const order = activeOrder();
-      if (!order)
-        return;
-      openBookmarkModal2({
-        type: "worship",
-        refKey: `worship:${order.id}`,
-        title: `[예배순서지] ${order.title}`,
-        content: (order.steps || []).map((s) => `${s.order}. ${s.title}`).join(" · "),
-        tags: [order.category === "추도예배" ? "추모" : "기도"]
-      });
-    };
-  }
-  const copyBtn = document.getElementById("btn-order-copy");
-  if (copyBtn) {
-    copyBtn.onclick = () => {
-      const order = activeOrder();
-      if (!order)
-        return;
-      const meta = getEffectiveMeta(order);
-      const text = [
-        `[${order.title}]`,
-        ...(order.steps || []).map((s) => `${s.order}. ${interpolateMeta(s.title, meta)} (${interpolateMeta(s.leader, meta)})
-${interpolateMeta(s.content, meta)}`)
-      ].join(`
-
-`);
-      navigator.clipboard?.writeText(text).catch(() => {});
-      showToast("복사되었습니다.");
-    };
-  }
-  const printBtn = document.getElementById("btn-order-print");
-  if (printBtn)
-    printBtn.onclick = () => window.print();
-  document.querySelectorAll("[data-jump-bible]").forEach((el) => {
-    el.onclick = () => navigateTo({ tab: "bible", chapterKey: el.dataset.jumpBible });
-  });
-  document.querySelectorAll("[data-jump-hymn]").forEach((el) => {
-    el.onclick = () => navigateTo({ tab: "hymns", hymnNumber: parseInt(el.dataset.jumpHymn, 10) });
-  });
 }
 
 // public/js/app.js

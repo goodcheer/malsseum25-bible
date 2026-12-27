@@ -5,6 +5,7 @@
 import { highlightText } from '../fuzzySearch.js';
 import { runUnifiedSearch } from '../state.js';
 import { bindImeInput, esc, icon } from '../ui/dom.js';
+import { ensureWorshipDirectoryLoaded } from './worship.js';
 
 let lastSearchResults = [];
 
@@ -138,8 +139,15 @@ export function mountSearch(ctx) {
     el.onclick = () => {
       state.searchCategory = el.dataset.searchCat;
       render();
+      if (state.searchCategory === 'worship' && !state.worshipLoaded) {
+        ensureWorshipDirectoryLoaded(ctx, { onDone: () => refreshSearchResults(ctx) });
+      }
     };
   });
 
   bindResultEvents(ctx, document.getElementById('fuzzy-search-results'));
+
+  if ((state.searchCategory === 'worship' || state.searchCategory === 'all') && !state.worshipLoaded && !state.worshipLoading) {
+    ensureWorshipDirectoryLoaded(ctx, { onDone: () => refreshSearchResults(ctx) });
+  }
 }

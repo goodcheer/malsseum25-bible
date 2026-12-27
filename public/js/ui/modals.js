@@ -73,7 +73,7 @@ export function openBookmarkModal(ctx, entry) {
   const existing = cloud.getBookmarkByRefKey(entry.refKey) || {
     ...entry,
     tags: entry.tags || ['위로'],
-    note: '',
+    note: entry.note || '',
     color: cloud.getHighlight(entry.refKey) || 'yellow'
   };
   const allTags = cloud.allTags();
@@ -98,7 +98,7 @@ export function openBookmarkModal(ctx, entry) {
             <button class="icon-btn" id="bm-modal-close" aria-label="닫기">${icon('close', 16)}</button>
           </div>
 
-          <p class="modal-excerpt scripture-font">${esc(existing.content)}</p>
+          <p class="modal-excerpt ${existing.type === 'worship' ? 'worship-url-excerpt' : 'scripture-font'}">${esc(existing.content)}</p>
 
           <div class="stack-sm">
             <div class="field">

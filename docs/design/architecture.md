@@ -12,25 +12,26 @@
 ## 2. 모듈 구조
 
 ```text
+server/
+└── worshipDirectory.js # 검증된 교회 게시판·RSS 실시간 링크 집계기 (본문 미파싱, 15분 TTL 캐시)
+
 public/js/
 ├── app.js              # 얇은 컨트롤러 (<= 280줄): 셸, 인증, 단축키(⌘K, /, Esc), 뷰 마운트, SW 등록
 ├── state.js            # 중앙 상태, 도메인 셀렉터, 통합 검색, 북마크 내비게이션, createNavigator
 ├── ui/
 │   ├── dom.js          # esc, showToast, bindImeInput, 단색 SVG icon()
 │   ├── modals.js       # 승인 요청 모달, 북마크/메모 편집 모달
-│   ├── hymnSheet.js    # abcjs 대보표 렌더링, 실시간 음표 하이라이트, 클릭 점프/미리듣기
-│   └── worshipImporter.js # 예장합동 검증 실시간 검색·URL 수집·붙여넣기 파서 패널
+│   └── hymnSheet.js    # abcjs 대보표 렌더링, 실시간 음표 하이라이트, 클릭 점프/미리듣기
 ├── views/              # 각 뷰 <= 420줄, render*(ctx) + mount*(ctx) 규약
 │   ├── today.js        # 오늘의 묵상 + 빠른 검색
 │   ├── bible.js        # 성경 리더 + 2단 권/장 피커 + 선택 구절 플로팅 바 + Study
 │   ├── search.js       # 통합 Fuzzy 검색 (bindImeInput)
 │   ├── bookmarks.js    # 인증 게이트, 승인 요청 폼, 태그 필터, Fuzzy 검색 (bindImeInput)
-│   ├── worship.js      # Split-pane 예배순서지 + 예장합동 임포터(검색/URL/붙여넣기) + 편집 패널
+│   ├── worship.js      # 실시간 예배순서지 링크 디렉토리 (교단·주제 필터, 새 탭, 북마크, bindImeInput)
 │   ├── hymns.js        # Split-pane 찬송가 색인 + abcjs 대보표 싱크 + 피아노 재생 + YouTube 링크
 │   └── admin.js        # 관리자 RBAC 승인 테이블 (bindImeInput)
 └── (domain modules)    # bibleLoader.js, fuzzySearch.js, bookmarks.js, cloudStore.js,
-                        # worshipParser.js, hymnCatalog.js, hymnScores.js, audioPlayer.js,
-                        # data.js, firebase.js
+                        # hymnCatalog.js, hymnScores.js, audioPlayer.js, data.js, firebase.js
 ```
 
 모든 뷰는 `app.js`에서 주입하는 동일한 컨텍스트 `ctx`를 사용합니다.
@@ -49,11 +50,11 @@ public/js/
 - **라이트(Warm Paper Linen)**: `#fbfaf8` 배경, `#ffffff` 시트, `rgba(24,24,27,0.09)` 헤어라인 보더, `#18181b` 잉크, `#b47b26` 웜 앰버 악센트.
 - **다크(Graphite)**: `#0f1012` 배경, `#16171a` 시트, `#f4f4f5` 잉크, `#e0b25c` 악센트. 보라색 그라데이션이나 과한 그림자를 사용하지 않습니다.
 - **타이포그래피**: UI는 `Inter`, 본문/묵상/기도문은 `Noto Serif KR` (`--scripture-size`, 13–26px 조절).
-- **레이아웃**: 읽기 중심 화면은 `680px` `.reading-col`, 탐색+본문 화면(예배·찬송)은 `>= 860px`에서 2단 `.split-pane`을 사용합니다.
+- **레이아웃**: 읽기·목록 중심 화면(오늘·검색·북마크·예배·관리)은 `680px` `.reading-col`, 찬송 탐색+악보 화면은 `>= 860px`에서 2단 `.split-pane`을 사용합니다.
 
 ## 4. 한글 IME 안전성 계약
 
-모든 검색 입력창(`#fuzzy-search-input`, `#bm-search-input`, `#hymn-search-input`, `#admin-user-search`)은 `public/js/ui/dom.js`의 `bindImeInput(inputEl, onUpdate, { debounceMs })`를 통해 연결합니다.
+모든 검색 입력창(`#fuzzy-search-input`, `#bm-search-input`, `#hymn-search-input`, `#admin-user-search`, `#worship-search-input`)은 `public/js/ui/dom.js`의 `bindImeInput(inputEl, onUpdate, { debounceMs })`를 통해 연결합니다.
 
 - 입력 중 전체 `render()`를 절대 호출하지 않습니다.
 - 결과 컨테이너만 부분 갱신합니다.
@@ -64,6 +65,6 @@ public/js/
 `tests/properties.test.js`의 **Property 11** 및 기존 **Property 1~10**이 다음을 자동 검증합니다.
 
 - `public/js/app.js` `<= 280`줄, `public/js/views/*.js` 정확히 7개 파일 및 각 `<= 420`줄 (`render*`, `mount*` export 필수).
-- 4개 검색 입력창이 `bindImeInput`을 통해 연결되고 `dom.js`에 `compositionend` 핸들러가 존재.
-- 제거된 문구/클래스(`brand-sub`, `추천 테스트:`, `card-hero`, `FREE_PUBLIC_HYMN_RESOURCES`, `state.chapters`) 재유입 금지.
+- 5개 검색 입력창이 `bindImeInput`을 통해 연결되고 `dom.js`에 `compositionend` 핸들러가 존재.
+- 더미 템플릿(`INITIAL_WORSHIP_ORDERS`), 구 파서(`worshipImporter`/`worshipParser`), 제거된 문구·클래스(`brand-sub`, `추천 테스트:`, `card-hero`, `FREE_PUBLIC_HYMN_RESOURCES`, `state.chapters`) 재유입 금지.
 - `public/index.html`과 `public/sw.js`의 `?v=N` 및 캐시 버전 동기화.

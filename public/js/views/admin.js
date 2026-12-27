@@ -113,7 +113,6 @@ export function renderAdmin(ctx) {
     <div class="reading-col stack-md">
       <div class="toolbar">
         <h1 style="font-size:18px;font-weight:600;letter-spacing:-0.02em;">권한 관리</h1>
-        <span class="soft" style="font-size:12px;">공용 순서지 ${cloud.sharedOrders.length}</span>
       </div>
 
       <div class="stack-sm">

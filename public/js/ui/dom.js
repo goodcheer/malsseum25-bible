@@ -70,7 +70,8 @@ const ICONS = {
   volume: '<path d="M5 9v6h4l5 4V5L9 9ZM17.5 8.5a5 5 0 0 1 0 7M19.8 6.2a8.5 8.5 0 0 1 0 11.6"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   edit: '<path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17ZM13.5 6.5l4 4"/>',
-  check: '<path d="m5 12.5 4.5 4.5L19 7"/>'
+  check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0 2 5.3"/><path d="M20 4v7h-7"/>'
 };
 
 export function icon(name, size = 15) {

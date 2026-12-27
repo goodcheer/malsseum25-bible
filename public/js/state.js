@@ -2,7 +2,7 @@
  * Central Application State, Domain Selectors, and Navigation Helpers
  */
 
-import { BIBLE_BOOKS, HYMNS, INITIAL_WORSHIP_ORDERS } from './data.js';
+import { BIBLE_BOOKS, HYMNS } from './data.js';
 import {
   hasChapterKey,
   parseChapterKey,
@@ -62,18 +62,16 @@ export const state = {
   bookmarkTag: 'ALL',
   bookmarkQuery: '',
 
-  // Worship Orders
-  draftMetaOverrides: {},
-  activeOrderId: INITIAL_WORSHIP_ORDERS[0].id,
-  worshipCategory: 'ALL',
-  worshipEditOpen: false,
-  worshipImportTab: 'search', // search | url | text
-  liveSearchQuery: '추도예배 순서지',
-  liveSearchResults: [],
-  liveSearchStatus: '',
-  liveVerificationError: '',
-  liveFetching: false,
-  showLiveImporter: false,
+  // Live Worship Order Link Directory
+  worshipItems: [],
+  worshipSources: [],
+  worshipFetchedAt: '',
+  worshipLoading: false,
+  worshipLoaded: false,
+  worshipError: '',
+  worshipTopic: 'all',
+  worshipDenomination: 'all',
+  worshipQuery: '',
 
   // Admin
   adminRoleFilter: 'ALL',
@@ -110,36 +108,32 @@ export function getBook(bookId) {
   return BIBLE_BOOKS.find((b) => b.id === bookId) || BIBLE_BOOKS[0];
 }
 
-export function getAllWorshipOrders(cloud) {
-  return [...cloud.sharedOrders, ...cloud.savedOrders, ...INITIAL_WORSHIP_ORDERS];
-}
-
 export function getActiveTabs(cloud) {
   if (!cloud.isAdmin()) return BASE_TABS;
   return [...BASE_TABS, { id: 'admin', label: '관리', icon: 'shield' }];
 }
 
-export function interpolateMeta(text, meta = {}) {
-  return String(text || '')
-    .replace(/\{\{honoree\}\}/g, meta.honoree || '고인/가정')
-    .replace(/\{\{occasion\}\}/g, meta.occasion || '예배')
-    .replace(/\{\{leader\}\}/g, meta.leader || '인도자')
-    .replace(/\{\{prayerPerson\}\}/g, meta.prayerPerson || '기도자');
+export function extractSafeHttpUrl(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return parsed.href;
+  } catch {
+    return null;
+  }
 }
 
-export function getEffectiveMeta(order) {
-  return { ...(order.meta || {}), ...(state.draftMetaOverrides[order.id] || {}) };
-}
-
-function buildWorshipSearchCorpus(cloud) {
-  return getAllWorshipOrders(cloud).map((o) => ({
-    id: `worship:${o.id}`,
+function buildWorshipSearchCorpus() {
+  return (state.worshipItems || []).map((item) => ({
+    id: `worship:${item.id}`,
     type: 'worship',
-    title: o.title,
-    subtitle: `${o.category} · ${o.sourceName}`,
-    body: `${o.subtitle || ''} ${(o.steps || []).map((s) => `${s.title} ${s.content}`).join(' ')}`,
-    tags: ['예배순서지', o.category],
-    action: { tab: 'worship', orderId: o.id }
+    title: item.title,
+    subtitle: `${item.sourceName} · ${item.domain} · ${item.denomination}`,
+    body: `${item.sourceName} ${item.domain} ${item.denomination} ${item.publishedAt || ''}`,
+    tags: [item.denomination, item.sourceName, item.domain].filter(Boolean),
+    action: { externalUrl: item.url }
   }));
 }
 
@@ -153,19 +147,19 @@ function searchAllHymnsForUnified(query, limit = 30) {
   }));
 }
 
-export function runUnifiedSearch(cloud, query, category = 'all', limit = 50) {
+export function runUnifiedSearch(_cloud, query, category = 'all', limit = 50) {
   const trimmed = String(query || '').trim();
   if (!trimmed) return [];
 
   if (category === 'bible') return searchFullBible(trimmed, { limit });
   if (category === 'hymn') return searchAllHymnsForUnified(trimmed, limit);
   if (category === 'worship') {
-    return fuzzySearchItems(buildWorshipSearchCorpus(cloud), trimmed, { category: 'worship', limit });
+    return fuzzySearchItems(buildWorshipSearchCorpus(), trimmed, { category: 'worship', limit });
   }
 
   const bibleHits = searchFullBible(trimmed, { limit: 35 });
   const hymnHits = searchAllHymnsForUnified(trimmed, 18);
-  const worshipHits = fuzzySearchItems(buildWorshipSearchCorpus(cloud), trimmed, { category: 'worship', limit: 12 });
+  const worshipHits = fuzzySearchItems(buildWorshipSearchCorpus(), trimmed, { category: 'worship', limit: 12 });
   return [...bibleHits, ...hymnHits, ...worshipHits]
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
@@ -182,8 +176,11 @@ export function resolveBookmarkNavigation(b) {
   }
 
   if (b.type === 'worship' || refKey.startsWith('worship:')) {
-    const orderId = refKey.replace(/^worship:/, '');
-    return { label: '예배', action: { tab: 'worship', orderId, worshipCategory: 'ALL' } };
+    const url = extractSafeHttpUrl(b.content);
+    if (url) {
+      return { label: '예배', action: { externalUrl: url } };
+    }
+    return { label: '예배', action: { tab: 'worship' } };
   }
 
   let chapterKey = b.chapterKey || '';
@@ -205,6 +202,11 @@ export function resolveBookmarkNavigation(b) {
 export function createNavigator({ render }) {
   return function navigateTo(action) {
     if (!action) return;
+    if (action.externalUrl) {
+      const safeUrl = extractSafeHttpUrl(action.externalUrl);
+      if (safeUrl) window.open(safeUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
     if (action.tab) state.tab = action.tab;
     if (action.chapterKey && hasChapterKey(action.chapterKey, state.customChapters)) {
       state.activeChapterKey = action.chapterKey;
@@ -224,8 +226,7 @@ export function createNavigator({ render }) {
       state.showHymnLinkForm = false;
       state.hymnSidebarOpen = false;
     }
-    if (action.worshipCategory) state.worshipCategory = action.worshipCategory;
-    if (action.orderId) state.activeOrderId = action.orderId;
+    if (action.worshipTopic) state.worshipTopic = action.worshipTopic;
     render();
     if (action.tab === 'bible' && action.verse) {
       requestAnimationFrame(() => {

@@ -23,8 +23,7 @@ import {
 import { BookmarkStore, HIGHLIGHT_COLORS } from '../public/js/bookmarks.js';
 import {
   BIBLE_BOOKS,
-  HYMNS,
-  INITIAL_WORSHIP_ORDERS
+  HYMNS
 } from '../public/js/data.js';
 import {
   setBibleData,
@@ -34,11 +33,15 @@ import {
   parseBibleReference
 } from '../public/js/bibleLoader.js';
 import {
-  HAPDONG_DENOMINATION,
-  VERIFIED_HAPDONG_DOMAINS,
-  verifyHapdongDenomination,
-  parseWorshipOrderText
-} from '../public/js/worshipParser.js';
+  WORSHIP_SOURCES,
+  WORSHIP_TOPICS,
+  WORSHIP_DENOMINATIONS,
+  classifyWorshipTopics,
+  filterDirectoryItems,
+  normalizeDirectoryItem,
+  isSafeExternalUrl,
+  makeSafeItemId
+} from '../server/worshipDirectory.js';
 import {
   HYMN_ABC_SCORES,
   BUILT_IN_SCORE_COUNT,
@@ -186,8 +189,8 @@ function createMockAudioContext(initialState = 'running') {
  * symmetric, and resilient to partial Jamo / Chosung / typos.
  * ============================================================================ */
 test('Property 1 [Bug #1]: IME-safe in-place search wiring & Hangul Jamo/Chosung/editDistance metric invariants', async () => {
-  // Structural UI invariant: all 4 search inputs are wired via shared IME-safe bindImeInput helper
-  for (const inputId of ['fuzzy-search-input', 'bm-search-input', 'hymn-search-input', 'admin-user-search']) {
+  // Structural UI invariant: all 5 search inputs are wired via shared IME-safe bindImeInput helper
+  for (const inputId of ['fuzzy-search-input', 'bm-search-input', 'hymn-search-input', 'admin-user-search', 'worship-search-input']) {
     assert.ok(UI_JS_SOURCE.includes(inputId), `Expected search input #${inputId} in UI sources`);
   }
   assert.ok(
@@ -195,7 +198,7 @@ test('Property 1 [Bug #1]: IME-safe in-place search wiring & Hangul Jamo/Chosung
       /addEventListener\(['"]compositionend['"]/.test(DOM_JS_SOURCE),
     'Expected bindImeInput in public/js/ui/dom.js to register compositionend listener'
   );
-  for (const viewFile of ['search.js', 'bookmarks.js', 'hymns.js', 'admin.js']) {
+  for (const viewFile of ['search.js', 'bookmarks.js', 'hymns.js', 'admin.js', 'worship.js']) {
     const src = fs.readFileSync(new URL(`../public/js/views/${viewFile}`, import.meta.url), 'utf8');
     assert.ok(src.includes('bindImeInput('), `Expected views/${viewFile} to wire search via bindImeInput()`);
   }
@@ -373,121 +376,150 @@ test('Property 2 [Bug #2]: Per-account bookmark isolation, JSON round-trip, and 
 });
 
 /* ============================================================================
- * PROPERTY 3 (Bug #3): Mandatory 대한예수교장로회(합동) Gate & SSRF Protection
- * Historical bug: Non-Hapdong or unverified worship orders had to be strictly
- * blocked (even under conflict-poisoning inputs), and private URLs blocked.
+ * PROPERTY 3 (Bug #3): Live Worship Link Directory Invariants & Zero Content Parsing
+ * Historical decision: Replaced dummy templates & Hapdong-only body parser with
+ * a live link directory across verified orthodox denominations.
  * ============================================================================ */
-test('Property 3 [Bug #3]: Hapdong denomination verifier strictly rejects all other/unverified sources & accepts genuine Hapdong', async () => {
-  const otherMarkers = [
-    '대한예수교장로회(통합)', '예장통합', 'pck.or.kr',
-    '대한예수교장로회(고신)', '예장고신', 'kosin.org',
-    '대한예수교장로회(백석)', '예장백석', 'pgak.net',
-    '대한예수교장로회(합신)', '예장합신',
-    '대한예수교장로회(대신)', '예장대신',
-    '기독교대한감리회', '감리교', 'kmc.or.kr',
-    '기독교한국침례회', '침례교',
-    '기독교대한성결교회', '성결교',
-    '기독교대한하나님의성회', '여의도순복음', '순복음교회',
-    '한국기독교장로회', '기장 총회',
-    '천주교', '가톨릭', '구세군', '대한성공회'
-  ];
-  const hapdongDomains = Object.keys(VERIFIED_HAPDONG_DOMAINS);
-  const hapdongMarkers = ['대한예수교장로회(합동)', '대한예수교장로회합동', '예장(합동)', '예장합동', 'GAPCK'];
-  const hapdongChurches = ['분당우리교회', '사랑의교회', '수영로교회', '새에덴교회', '충현교회'];
+test('Property 3 [Bug #3]: Live worship link directory enforces zero parsing, safe URLs, Firestore-safe IDs, and strict topic/denomination filters', async () => {
+  // Static guards: legacy parser/importer deleted & dummy catalog removed
+  assert.equal(fs.existsSync(new URL('../public/js/worshipParser.js', import.meta.url)), false);
+  assert.equal(fs.existsSync(new URL('../public/js/ui/worshipImporter.js', import.meta.url)), false);
+  const dataMod = await import('../public/js/data.js');
+  assert.equal('INITIAL_WORSHIP_ORDERS' in dataMod, false);
+  assert.equal('STANDARD_TEXTS' in dataMod, false);
 
-  // 3A. Poisoned / Other-denomination inputs MUST ALWAYS be rejected (even alongside Hapdong markers!)
+  const validDenomGroups = new Set(WORSHIP_DENOMINATIONS.map((d) => d.id).filter((id) => id !== 'all'));
+  const denomGroupList = [...validDenomGroups];
+  const validTopicIds = new Set(WORSHIP_TOPICS.map((t) => t.id).filter((id) => id !== 'all'));
+
+  const worshipDirSrc = fs.readFileSync(new URL('../server/worshipDirectory.js', import.meta.url), 'utf8');
+  assert.equal(worshipDirSrc.includes('news.google.com'), false, 'Google News RSS must not be used');
+  assert.equal(WORSHIP_TOPICS.some((t) => t.id === 'weekly'), false, 'weekly topic must be removed');
+
+  for (const src of WORSHIP_SOURCES) {
+    assert.equal(isSafeExternalUrl(src.url), true, `Source URL must be safe https: ${src.url}`);
+    assert.ok(src.url.startsWith('https://'));
+    assert.equal(src.url.includes('news.google.com'), false, `Source must not route through Google News: ${src.url}`);
+    assert.notEqual(src.domain, 'news.google.com');
+    assert.equal(src.id.endsWith('-weekly'), false, `Outline-only weekly source must be removed: ${src.id}`);
+    assert.notEqual(src.defaultTopic, 'weekly', `Weekly bulletin source must be removed: ${src.id}`);
+    assert.ok(src.domain && !src.domain.startsWith('www.'));
+    assert.equal(validDenomGroups.has(src.denominationGroup), true);
+    assert.equal(typeof src.extract, 'function');
+  }
+
+  // 3A. normalizeDirectoryItem rejects unsafe/SSRF/XSS URLs and never includes steps/body
   await assertProperty(
-    arb.record({
-      other: arb.constantFrom(...otherMarkers),
-      spoofHapdong: arb.boolean(),
-      hapdongDomain: arb.constantFrom(...hapdongDomains),
-      hapdongChurch: arb.constantFrom(...hapdongChurches),
-      hymnNum: arb.integer(1, 645)
-    }),
-    ({ other, spoofHapdong, hapdongDomain, hapdongChurch, hymnNum }) => {
-      const header = spoofHapdong ? `${hapdongChurch} ${other}` : `${other} 가정예배`;
-      const text = `${header}\n1. 묵도\n2. 찬송 ${hymnNum}장\n3. 주기도문`;
-      const url = spoofHapdong ? `https://${hapdongDomain}/worship` : '';
-
-      const res = verifyHapdongDenomination({ rawText: text, url });
-      assert.equal(res.verified, false);
-      assert.equal(res.code, 'OTHER_DENOMINATION');
-
-      assert.throws(
-        () => parseWorshipOrderText(text, { sourceUrl: url, requireHapdong: true }),
-        (err) => err.code === 'OTHER_DENOMINATION'
-      );
+    arb.oneOf(
+      arb.constantFrom(
+        'javascript:alert(1)',
+        'data:text/html,<script>alert(1)</script>',
+        'file:///etc/passwd',
+        'ftp://woorichurch.org/a.pdf',
+        'http://localhost:8080/secret',
+        'http://127.0.0.1/admin',
+        'http://10.0.0.5/internal',
+        'http://192.168.1.1/router',
+        'http://169.254.169.254/latest/meta-data/'
+      ),
+      arb.record({
+        host: arb.constantFrom('woorichurch.org', 'oryun.org', 'youngnak.net', 'jiguchon.or.kr', 'dskehc.org', 'kidok.com'),
+        id: arb.integer(1, 99999),
+        title: arb.hangulWord({ minLength: 2, maxLength: 8 }),
+        denomGroup: arb.constantFrom(...denomGroupList)
+      })
+    ),
+    (input) => {
+      if (typeof input === 'string') {
+        assert.equal(normalizeDirectoryItem({ sourceId: 's', title: '테스트', url: input }), null);
+      } else {
+        const item = normalizeDirectoryItem({
+          sourceId: 'src',
+          uniqueKey: `${input.id}-한글`,
+          title: `<b>${input.title.normalize('NFD')}</b> 순서지`,
+          url: `https://www.${input.host}/board/${input.id}`,
+          denominationGroup: input.denomGroup,
+          steps: [{ order: 1, title: 'should-not-exist' }],
+          body: 'should-not-exist'
+        });
+        assert.ok(item);
+        assert.equal('steps' in item, false);
+        assert.equal('body' in item, false);
+        assert.equal(item.domain, input.host);
+        assert.equal(item.title.includes('<b>'), false);
+        assert.equal(item.title, item.title.normalize('NFC'));
+        assert.match(item.id, /^[a-zA-Z0-9_-]{1,75}$/);
+        assert.ok((`worship:${item.id}`).length <= 90);
+      }
     },
     { runs: 150, seed: 1003 }
   );
 
-  // 3B. Unverified neutral liturgy text MUST ALWAYS be rejected
+  // 3B. makeSafeItemId always produces Firestore-safe refKey suffix
   await assertProperty(
     arb.record({
-      churchPrefix: arb.constantFrom('은혜', '소망', '평강', '새생명', '하늘'),
-      hymnNum: arb.integer(1, 645),
-      psalmCh: arb.integer(1, 150)
+      src: arb.oneOf(arb.asciiWord({ minLength: 1, maxLength: 20 }), arb.hangulWord({ minLength: 1, maxLength: 10 })),
+      key: arb.oneOf(arb.asciiWord({ minLength: 1, maxLength: 60 }), arb.hangulWord({ minLength: 1, maxLength: 15 }))
     }),
-    ({ churchPrefix, hymnNum, psalmCh }) => {
-      const text = `${churchPrefix}교회 가정 추도예배\n1. 묵도\n2. 찬송 ${hymnNum}장\n3. 성경봉독 시편 ${psalmCh}편\n4. 주기도문`;
-      const res = verifyHapdongDenomination({ rawText: text });
-      assert.equal(res.verified, false);
-      assert.equal(res.code, 'UNVERIFIED_DENOMINATION');
-      assert.throws(
-        () => parseWorshipOrderText(text, { requireHapdong: true }),
-        (err) => err.code === 'UNVERIFIED_DENOMINATION'
-      );
+    ({ src, key }) => {
+      const id = makeSafeItemId(src, key);
+      assert.match(id, /^[a-zA-Z0-9_-]{1,75}$/);
+      assert.match(`worship:${id}`, /^[a-zA-Z0-9:_-]+$/);
+      assert.ok(`worship:${id}`.length <= 90);
     },
-    { runs: 80, seed: 1004 }
+    { runs: 120, seed: 1004 }
   );
 
-  // 3C. Genuine Hapdong orders ALWAYS verify and extract valid Bible/Hymn references
+  // 3C. Topic classification & strict denomination/topic filtering invariants
+  const sampleTitles = [
+    '2026 추석 명절 가정예배 순서지',
+    '2026년 설 명절 추모 가정예배 순서지',
+    '2026 송구영신예배 및 신년감사예배',
+    '2026 성탄 감사예배 순서',
+    '2026 부활절 특별예배',
+    '일반 예배 모범'
+  ];
   await assertProperty(
     arb.record({
-      proofKind: arb.constantFrom('domain', 'explicit', 'church'),
-      domain: arb.constantFrom(...hapdongDomains),
-      marker: arb.constantFrom(...hapdongMarkers),
-      church: arb.constantFrom(...hapdongChurches),
-      bookIdx: arb.integer(0, BIBLE_BOOKS.length - 1),
-      chSeed: arb.integer(1, 150),
-      hymnNum: arb.integer(1, 645)
+      batch: arb.array(
+        arb.record({
+          title: arb.constantFrom(...sampleTitles),
+          denomGroup: arb.constantFrom(...denomGroupList),
+          defaultTopic: arb.constantFrom('family', 'holiday', 'memorial'),
+          idNum: arb.integer(1, 500)
+        }),
+        { minLength: 5, maxLength: 20 }
+      ),
+      filterDenom: arb.constantFrom(...WORSHIP_DENOMINATIONS.map((d) => d.id)),
+      filterTopic: arb.constantFrom(...WORSHIP_TOPICS.map((t) => t.id))
     }),
-    ({ proofKind, domain, marker, church, bookIdx, chSeed, hymnNum }) => {
-      const book = BIBLE_BOOKS[bookIdx];
-      const ch = ((chSeed - 1) % book.chapters) + 1;
-      const sourceUrl = proofKind === 'domain' ? `https://www.${domain}/bulletin/1` : '';
-      const heading =
-        proofKind === 'explicit'
-          ? `${marker} 은혜교회 추도예배 순서지`
-          : proofKind === 'church'
-          ? `${church} 가정예배 순서지`
-          : '가정 추도예배 순서지';
+    ({ batch, filterDenom, filterTopic }) => {
+      const items = batch.map((b) =>
+        normalizeDirectoryItem({
+          sourceId: 't',
+          uniqueKey: String(b.idNum),
+          title: b.title,
+          url: `https://woorichurch.org/p/${b.idNum}`,
+          denominationGroup: b.denomGroup,
+          defaultTopic: b.defaultTopic
+        })
+      );
+      for (const it of items) {
+        assert.ok(Array.isArray(it.topics) && it.topics.length >= 1);
+        assert.ok(it.topics.every((t) => validTopicIds.has(t)));
+        assert.equal(validTopicIds.has(it.topic), true);
+        assert.equal(classifyWorshipTopics(it.title, it.topic).topics.includes(it.topic), true);
+      }
 
-      const text = [
-        heading,
-        '1. 묵도: 예배로의 부름',
-        '2. 신앙고백: 사도신경',
-        `3. 찬송: 새찬송가 ${hymnNum}장`,
-        `4. 성경봉독: ${book.name} ${ch}장`,
-        '5. 주기도문: 폐회'
-      ].join('\n');
-
-      const order = parseWorshipOrderText(text, { sourceUrl, requireHapdong: true });
-      assert.equal(order.denominationVerified, true);
-      assert.equal(order.denomination, HAPDONG_DENOMINATION);
-      assert.ok(order.steps.length >= 4);
-
-      for (const step of order.steps) {
-        if (step.bibleRef) {
-          assert.equal(hasChapterKey(step.bibleRef.chapterKey), true);
-        }
-        if (step.hymnNumber !== undefined && step.hymnNumber !== null) {
-          assert.ok(step.hymnNumber >= 1 && step.hymnNumber <= 645);
-          assert.ok(getHymnEntry(step.hymnNumber));
-        }
+      const filtered = filterDirectoryItems(items, { denomination: filterDenom, topic: filterTopic });
+      if (filterDenom !== 'all') {
+        assert.ok(filtered.every((it) => it.denominationGroup === filterDenom));
+      }
+      if (filterTopic !== 'all') {
+        assert.ok(filtered.every((it) => it.topics.includes(filterTopic)));
       }
     },
-    { runs: 120, seed: 1005 }
+    { runs: 100, seed: 1005 }
   );
 });
 
@@ -499,20 +531,6 @@ test('Property 3 [Bug #3]: Hapdong denomination verifier strictly rejects all ot
 test('Property 4 [Bug #4]: Zero stale state.chapters references, exact hasChapterKey bounds, and 1,189-chapter navigation bijection', async () => {
   // Static guard: stale `state.chapters` must never reappear in any public/js file
   assert.equal(/\bstate\.chapters\b/.test(ALL_PUBLIC_JS_SOURCE), false, 'Stale state.chapters reference found in public/js');
-
-  // Every built-in worship order step must resolve cleanly via hasChapterKey & getHymnEntry
-  for (const order of INITIAL_WORSHIP_ORDERS) {
-    assert.equal(order.denominationVerified, true);
-    for (const step of order.steps) {
-      if (step.bibleRef) {
-        assert.equal(hasChapterKey(step.bibleRef.chapterKey), true);
-        assert.ok(getChapterData(step.bibleRef.chapterKey).verses.length > 0);
-      }
-      if (step.hymnNumber) {
-        assert.ok(getHymnEntry(step.hymnNumber));
-      }
-    }
-  }
 
   // Randomized bounds + bidirectional stepping bijection + reference parsing across all 66 books
   await assertProperty(
@@ -1065,7 +1083,7 @@ test('Property 10 [Bugs #11 & #12]: English PD UI removed, ?v=N/SW cache version
       { runs: 32, seed: 1014 }
     );
 
-    // 10B. Randomized SSRF URLs MUST ALWAYS return HTTP 400
+    // 10B. Randomized SSRF URLs MUST ALWAYS be rejected by isSafeExternalUrl, and legacy endpoints return 404
     await assertProperty(
       arb.oneOf(
         arb.record({ b: arb.integer(0, 255), c: arb.integer(0, 255), d: arb.integer(1, 254) })
@@ -1084,16 +1102,20 @@ test('Property 10 [Bugs #11 & #12]: English PD UI removed, ?v=N/SW cache version
           .map((h) => `http://${h}.local/admin`),
         arb.constantFrom('file:///etc/passwd', 'ftp://gapck.org/file', 'javascript:alert(1)', 'http://localhost:8080/api')
       ),
-      async (ssrfUrl) => {
-        const res = await fetch(`${base}/api/worship-orders/fetch-url`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: ssrfUrl })
-        });
-        assert.equal(res.status, 400, `SSRF URL must be blocked with 400: ${ssrfUrl}`);
+      (ssrfUrl) => {
+        assert.equal(isSafeExternalUrl(ssrfUrl), false, `SSRF URL must be rejected: ${ssrfUrl}`);
       },
       { runs: 40, seed: 1015 }
     );
+
+    for (const legacyPath of ['/api/worship-orders/fetch-url', '/api/worship-orders/parse-text']) {
+      const res = await fetch(`${base}${legacyPath}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: 'https://example.com' })
+      });
+      assert.equal(res.status, 404, `Legacy endpoint must remain removed: ${legacyPath}`);
+    }
 
     // 10C. Path traversal attempts MUST NEVER leak server.js or files outside public/
     for (const badPath of ['/../server.js', '/%2e%2e/server.js', '/../../package.json', '/..%2fserver.js']) {
@@ -1141,8 +1163,15 @@ test('Property 11: Modular view boundaries, slim app.js controller, and clutter-
 
   assert.equal(INDEX_HTML_SOURCE.includes('brand-sub'), false, 'index.html must not contain brand-sub tagline');
 
-  for (const banned of ['추천 테스트:', '💡 원하는 구절을 터치하면', '💡 재생 중 현재 음표가', 'card-hero']) {
-    assert.equal(UI_JS_SOURCE.includes(banned), false, `Removed clutter/style found in UI sources: ${banned}`);
+  for (const banned of [
+    '추천 테스트:',
+    '💡 원하는 구절을 터치하면',
+    '💡 재생 중 현재 음표가',
+    'card-hero',
+    'INITIAL_WORSHIP_ORDERS',
+    'worshipImporter'
+  ]) {
+    assert.equal(UI_JS_SOURCE.includes(banned), false, `Removed clutter/legacy found in UI sources: ${banned}`);
   }
 });
 

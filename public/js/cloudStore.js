@@ -2,11 +2,11 @@
  * Firestore-backed RBAC & User Data Store:
  * - Roles:
  *   1. admin (관리자): bootstrapped exact email (gooodcheer@gmail.com, verified)
- *      - Manages user approvals (/users/{uid}), publishes shared Hapdong worship orders (/sharedWorshipOrders), and full app access.
+ *      - Manages user approvals (/users/{uid}), curates hymn video links (/hymnLinks), and full app access.
  *   2. approved (승인된 사용자): users/{uid}.role == 'approved'
- *      - Full access to personal bookmarks, highlights, saved worshipOrders, and reading sharedWorshipOrders.
+ *      - Full access to personal bookmarks (including worship-order link bookmarks), highlights, and reading hymnLinks.
  *   3. pending / rejected (승인 대기 / 제한됨):
- *      - Can read public scripture/hymns/dictionary and submit/update their own approval request profile,
+ *      - Can read public scripture/hymns/worship directory and submit/update their own approval request profile,
  *        but cannot read/write protected collections until approved by admin.
  */
 
@@ -23,14 +23,12 @@ import {
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, db, handleFirestoreError, isBootstrappedAdmin, OperationType } from './firebase.js';
 import { DEFAULT_TAGS, HIGHLIGHT_COLORS } from './bookmarks.js';
-import { HAPDONG_DENOMINATION, verifyHapdongDenomination } from './worshipParser.js';
 import { extractYoutubeVideoId, isValidYoutubeId } from './hymnCatalog.js';
 
 export { DEFAULT_TAGS, HIGHLIGHT_COLORS };
 
 const VALID_COLORS = new Set(HIGHLIGHT_COLORS.map((c) => c.id));
 const VALID_BM_TYPES = new Set(['bible', 'devotional', 'hymn', 'dictionary', 'worship']);
-const VALID_WORSHIP_CATS = new Set(['추도예배', '명절예배', '주일예배', '감사예배', '특별예배', '가정예배']);
 const VALID_MANAGED_ROLES = new Set(['pending', 'approved', 'rejected']);
 
 function normalizeRefKey(refKey) {
@@ -39,12 +37,6 @@ function normalizeRefKey(refKey) {
 
 function makeUidDocId(ownerId, refKey) {
   return `${ownerId}_${normalizeRefKey(refKey)}`;
-}
-
-function normalizeUrlScheme(raw) {
-  const trimmed = String(raw || '').trim();
-  if (!/^https?:\/\//i.test(trimmed)) return '';
-  return trimmed.replace(/^https?:\/\//i, (m) => m.toLowerCase()).slice(0, 500);
 }
 
 export class CloudUserStore {
@@ -57,8 +49,6 @@ export class CloudUserStore {
 
     this.bookmarks = [];
     this.highlights = {};
-    this.savedOrders = [];
-    this.sharedOrders = [];
     this.hymnLinks = {};
     this.allUsers = [];
 
@@ -104,8 +94,6 @@ export class CloudUserStore {
       this.lastError = null;
       this.bookmarks = [];
       this.highlights = {};
-      this.savedOrders = [];
-      this.sharedOrders = [];
       this.hymnLinks = {};
       this.allUsers = [];
 
@@ -202,8 +190,6 @@ export class CloudUserStore {
       this._clearProtectedListeners();
       this.bookmarks = [];
       this.highlights = {};
-      this.savedOrders = [];
-      this.sharedOrders = [];
       this.hymnLinks = {};
       return;
     }
@@ -215,8 +201,6 @@ export class CloudUserStore {
     const uid = this.user.uid;
     const bmQuery = query(collection(db, 'bookmarks'), where('ownerId', '==', uid));
     const hlQuery = query(collection(db, 'highlights'), where('ownerId', '==', uid));
-    const ordQuery = query(collection(db, 'worshipOrders'), where('ownerId', '==', uid));
-    const sharedOrdQuery = collection(db, 'sharedWorshipOrders');
     const hymnLinksQuery = collection(db, 'hymnLinks');
 
     this._protectedUnsubs.push(
@@ -252,40 +236,6 @@ export class CloudUserStore {
           this.lastError = err?.message || '형광펜을 불러오지 못했습니다.';
           this.onUpdate?.();
           handleFirestoreError(err, OperationType.LIST, 'highlights');
-        }
-      )
-    );
-
-    this._protectedUnsubs.push(
-      onSnapshot(
-        ordQuery,
-        (snap) => {
-          this.savedOrders = snap.docs
-            .map((d) => ({ id: d.id, ...d.data() }))
-            .sort((a, b) => String(b.updatedAt || b.syncedAt || '').localeCompare(String(a.updatedAt || a.syncedAt || '')));
-          this.onUpdate?.();
-        },
-        (err) => {
-          this.lastError = err?.message || '개인 예배순서지를 불러오지 못했습니다.';
-          this.onUpdate?.();
-          handleFirestoreError(err, OperationType.LIST, 'worshipOrders');
-        }
-      )
-    );
-
-    this._protectedUnsubs.push(
-      onSnapshot(
-        sharedOrdQuery,
-        (snap) => {
-          this.sharedOrders = snap.docs
-            .map((d) => ({ id: d.id, isShared: true, ...d.data() }))
-            .sort((a, b) => String(b.updatedAt || b.syncedAt || '').localeCompare(String(a.updatedAt || a.syncedAt || '')));
-          this.onUpdate?.();
-        },
-        (err) => {
-          this.lastError = err?.message || '교회 공용 예배순서지를 불러오지 못했습니다.';
-          this.onUpdate?.();
-          handleFirestoreError(err, OperationType.LIST, 'sharedWorshipOrders');
         }
       )
     );
@@ -501,152 +451,6 @@ export class CloudUserStore {
       await setDoc(doc(db, 'highlights', docId), payload);
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, path);
-    }
-  }
-
-  /* ==================== WORSHIP ORDERS (PERSONAL & ADMIN SHARED) ==================== */
-  _buildVerifiedOrderPayload(order, u, existingDoc = null) {
-    const alreadyVerified =
-      order.denomination === HAPDONG_DENOMINATION && order.denominationVerified === true;
-    const verification = alreadyVerified
-      ? {
-          verified: true,
-          denomination: HAPDONG_DENOMINATION,
-          evidence: order.verificationEvidence || '대한예수교장로회(합동) 교단 검증 완료'
-        }
-      : verifyHapdongDenomination({
-          rawText: (order.steps || []).map((s) => `${s.title || ''} ${s.content || ''}`).join('\n'),
-          url: order.sourceUrl || '',
-          title: order.title || '',
-          sourceName: order.sourceName || ''
-        });
-
-    if (!verification.verified) {
-      const err = new Error(verification.reason);
-      err.code = verification.code;
-      throw err;
-    }
-
-    const now = new Date().toISOString();
-    const meta = order.meta || {};
-    const rawSteps =
-      Array.isArray(order.steps) && order.steps.length > 0
-        ? order.steps
-        : [{ order: 1, type: '묵도', title: '묵도', leader: '다같이', content: '예배를 시작합니다.' }];
-
-    const steps = rawSteps.slice(0, 15).map((s, i) => {
-      const cleanStep = {
-        order: Math.max(1, Math.min(15, Math.trunc(Number(s.order) || i + 1))),
-        type: String(s.type || '순서').trim().slice(0, 40) || '순서',
-        title: String(s.title || '순서').trim().slice(0, 180) || '순서',
-        leader: String(s.leader || '다같이').trim().slice(0, 80) || '다같이',
-        content: String(s.content || '').slice(0, 3000)
-      };
-      if (s.bibleRef && s.bibleRef.chapterKey) {
-        cleanStep.bibleRef = {
-          chapterKey: String(s.bibleRef.chapterKey).slice(0, 32),
-          label: String(s.bibleRef.label || s.bibleRef.chapterKey).slice(0, 80)
-        };
-      }
-      const parsedHymn = Number.isFinite(Number(s.hymnNumber)) ? Math.trunc(Number(s.hymnNumber)) : null;
-      if (parsedHymn && parsedHymn >= 1 && parsedHymn <= 645) {
-        cleanStep.hymnNumber = parsedHymn;
-      }
-      return cleanStep;
-    });
-
-    const safeUrl = existingDoc
-      ? normalizeUrlScheme(existingDoc.sourceUrl || '')
-      : normalizeUrlScheme(order.sourceUrl || '');
-    const safeCat = VALID_WORSHIP_CATS.has(order.category) ? order.category : '가정예배';
-
-    return {
-      ownerId: existingDoc ? existingDoc.ownerId : u.uid,
-      category: safeCat,
-      title: String(order.title || '예배순서지').trim().slice(0, 200) || '예배순서지',
-      subtitle: String(order.subtitle || '').slice(0, 300),
-      sourceName: existingDoc
-        ? existingDoc.sourceName
-        : String(order.sourceName || '대한예수교장로회(합동)').trim().slice(0, 120) || '대한예수교장로회(합동)',
-      sourceUrl: safeUrl,
-      denomination: HAPDONG_DENOMINATION,
-      denominationVerified: true,
-      verificationEvidence: existingDoc
-        ? existingDoc.verificationEvidence
-        : String(verification.evidence || '대한예수교장로회(합동) 검증 완료').slice(0, 200),
-      isLiveFetched: existingDoc ? Boolean(existingDoc.isLiveFetched) : Boolean(order.isLiveFetched),
-      meta: {
-        honoree: String(meta.honoree || '').slice(0, 120),
-        occasion: String(meta.occasion || '').slice(0, 120),
-        leader: String(meta.leader || '').slice(0, 120),
-        prayerPerson: String(meta.prayerPerson || '').slice(0, 120),
-        date: String(meta.date || '').slice(0, 40)
-      },
-      steps,
-      syncedAt: existingDoc ? existingDoc.syncedAt : String(order.syncedAt || now).slice(0, 64),
-      updatedAt: now
-    };
-  }
-
-  async saveWorshipOrder(order) {
-    const u = auth.currentUser;
-    if (!u) throw new Error('AUTH_REQUIRED');
-    if (!this.isApprovedOrAdmin()) throw new Error('APPROVAL_REQUIRED');
-
-    const existingOwned =
-      !order.isShared && order.ownerId === u.uid && order.id && String(order.id).startsWith(`${u.uid}_`)
-        ? this.savedOrders.find((o) => o.id === order.id)
-        : null;
-    const docId = existingOwned ? existingOwned.id : `${u.uid}_${Date.now()}`;
-    const payload = this._buildVerifiedOrderPayload(order, u, existingOwned);
-
-    const path = `worshipOrders/${docId}`;
-    try {
-      await setDoc(doc(db, 'worshipOrders', docId), payload);
-    } catch (err) {
-      handleFirestoreError(err, existingOwned ? OperationType.UPDATE : OperationType.CREATE, path);
-    }
-    return { id: docId, ...payload };
-  }
-
-  async deleteWorshipOrder(orderId) {
-    const u = auth.currentUser;
-    if (!u) throw new Error('AUTH_REQUIRED');
-    if (!this.isApprovedOrAdmin()) throw new Error('APPROVAL_REQUIRED');
-    if (!this.savedOrders.some((o) => o.id === orderId)) return;
-    const path = `worshipOrders/${orderId}`;
-    try {
-      await deleteDoc(doc(db, 'worshipOrders', orderId));
-    } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, path);
-    }
-  }
-
-  async publishSharedWorshipOrder(order) {
-    const u = auth.currentUser;
-    if (!u || !this.isAdmin()) throw new Error('ADMIN_REQUIRED');
-    const existingShared =
-      order.isShared && order.id ? this.sharedOrders.find((o) => o.id === order.id) : null;
-    const docId = existingShared ? existingShared.id : `shared_${Date.now()}`;
-    const payload = this._buildVerifiedOrderPayload(order, u, existingShared);
-
-    const path = `sharedWorshipOrders/${docId}`;
-    try {
-      await setDoc(doc(db, 'sharedWorshipOrders', docId), payload);
-    } catch (err) {
-      handleFirestoreError(err, existingShared ? OperationType.UPDATE : OperationType.CREATE, path);
-    }
-    return { id: docId, isShared: true, ...payload };
-  }
-
-  async deleteSharedWorshipOrder(orderId) {
-    if (!this.isAdmin()) throw new Error('ADMIN_REQUIRED');
-    if (!this.sharedOrders.some((o) => o.id === orderId)) return;
-    const path = `sharedWorshipOrders/${orderId}`;
-    try {
-      await deleteDoc(doc(db, 'sharedWorshipOrders', orderId));
-    } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, path);
     }
   }
 
