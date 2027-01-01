@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -12,6 +13,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.PluginHandle;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -38,6 +40,29 @@ public class MainActivity extends BridgeActivity {
             });
             ViewCompat.requestApplyInsets(content);
         }
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                SplitWebViewPlugin plugin = getSplitWebViewPlugin();
+                if (plugin != null && plugin.dispatchBackGesture()) {
+                    return;
+                }
+                if (plugin != null && plugin.closeOverlayIfOpen()) {
+                    return;
+                }
+                finish();
+            }
+        });
+    }
+
+    private SplitWebViewPlugin getSplitWebViewPlugin() {
+        if (getBridge() == null) return null;
+        PluginHandle handle = getBridge().getPlugin("SplitWebView");
+        if (handle != null && handle.getInstance() instanceof SplitWebViewPlugin) {
+            return (SplitWebViewPlugin) handle.getInstance();
+        }
+        return null;
     }
 
     @SuppressWarnings("deprecation")

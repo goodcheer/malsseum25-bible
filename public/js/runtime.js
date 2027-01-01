@@ -118,14 +118,30 @@ export async function getInitialAppLaunchUrl() {
 
 export function registerNativeBackHandler(handler) {
   if (!isNativeCapacitor()) return () => {};
+  const splitPlugin = window.Capacitor?.Plugins?.SplitWebView;
   const appPlugin = window.Capacitor?.Plugins?.App;
-  if (!appPlugin || typeof appPlugin.addListener !== 'function') return () => {};
+  const exitNativeApp = () => {
+    if (typeof splitPlugin?.exitApp === 'function') splitPlugin.exitApp();
+    else if (typeof appPlugin?.exitApp === 'function') appPlugin.exitApp();
+  };
   let removed = false;
+  if (splitPlugin && typeof splitPlugin.addListener === 'function') {
+    const listenerPromise = splitPlugin.addListener('nativeBack', () => {
+      if (removed) return;
+      const handled = handler();
+      if (!handled) exitNativeApp();
+    });
+    return () => {
+      if (removed) return;
+      removed = true;
+      Promise.resolve(listenerPromise).then((handle) => handle?.remove?.()).catch(() => {});
+    };
+  }
+  if (!appPlugin || typeof appPlugin.addListener !== 'function') return () => {};
   const listenerPromise = appPlugin.addListener('backButton', () => {
+    if (removed) return;
     const handled = handler();
-    if (!handled && typeof appPlugin.exitApp === 'function') {
-      appPlugin.exitApp();
-    }
+    if (!handled) exitNativeApp();
   });
   return () => {
     if (removed) return;

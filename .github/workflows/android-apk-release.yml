@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version_tag:
-        description: 'Release version tag (e.g. apk-v37.0.0)'
+        description: 'Release version tag (e.g. apk-v38.0.0)'
         required: true
-        default: 'apk-v37.0.0'
+        default: 'apk-v38.0.0'
       api_base_url:
         description: 'Cloud Run API base URL for live worship feeds & auth bridge'
         required: false
@@ -59,7 +59,7 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
         run: |
-          npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/app@7
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/app@7
           npx cap add android
           mkdir -p android/app/src/main/java/app/malsseum25/bible
           cp android-native/SplitWebViewPlugin.java android/app/src/main/java/app/malsseum25/bible/
@@ -106,7 +106,10 @@ jobs:
           "
 
       - name: Sync bundled static web assets into Android project
-        run: npx cap sync android
+        run: |
+          npx cap sync android
+          cat android/app/src/main/assets/capacitor.plugins.json
+          grep -q "AppPlugin" android/app/src/main/assets/capacitor.plugins.json
 
       - name: Build APK (Signed release if keystore secret exists, else debug APK)
         env:

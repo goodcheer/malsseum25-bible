@@ -236,6 +236,40 @@ public class SplitWebViewPlugin extends Plugin {
         });
     }
 
+    public boolean dispatchBackGesture() {
+        if (!hasListeners("nativeBack")) {
+            return false;
+        }
+        notifyListeners("nativeBack", new JSObject(), false);
+        return true;
+    }
+
+    public boolean closeOverlayIfOpen() {
+        if (overlayWebView == null) return false;
+        Activity activity = getActivity();
+        if (activity != null) {
+            activity.runOnUiThread(() -> {
+                if (overlayWebView != null) {
+                    ViewGroup parent = (ViewGroup) overlayWebView.getParent();
+                    if (parent != null) parent.removeView(overlayWebView);
+                    overlayWebView.stopLoading();
+                    overlayWebView.destroy();
+                    overlayWebView = null;
+                }
+            });
+        }
+        return true;
+    }
+
+    @PluginMethod
+    public void exitApp(PluginCall call) {
+        Activity activity = getActivity();
+        call.resolve();
+        if (activity != null) {
+            activity.runOnUiThread(activity::finish);
+        }
+    }
+
     @PluginMethod
     public void setSystemBarTheme(PluginCall call) {
         boolean dark = Boolean.TRUE.equals(call.getBoolean("dark", false));

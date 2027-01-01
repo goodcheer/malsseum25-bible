@@ -1066,6 +1066,98 @@ test('APK QR install promo shows on web, hides inside native Capacitor APK, and 
   assert.equal(shouldShowApkPromo({ isNative: false, sessionStore: mkStore(sess), localStore: mkStore(loc), now: () => 6000 }), true);
 });
 
+test('Native APK back gesture unwinds companion -> worship external viewer -> worship list -> root without premature exit', async () => {
+  const { createRouter } = await import('../public/js/router.js');
+  const { registerNativeBackHandler } = await import('../public/js/runtime.js');
+  const listeners = new Map();
+  let exitCalls = 0;
+  let splitCloseCalls = 0;
+  let nowMs = 1000;
+  const toasts = [];
+
+  const prevWindow = globalThis.window;
+  globalThis.window = {
+    Capacitor: {
+      isNativePlatform: () => true,
+      Plugins: {
+        SplitWebView: {
+          addListener: (evt, cb) => {
+            listeners.set(evt, cb);
+            return { remove: () => listeners.delete(evt) };
+          },
+          close: () => { splitCloseCalls++; },
+          exitApp: () => { exitCalls++; }
+        }
+      }
+    }
+  };
+
+  try {
+    const st = {
+      tab: 'worship',
+      requestedTab: 'worship',
+      activeChapterKey: 'psa:23',
+      showBookPicker: false,
+      companion: { open: true },
+      worshipSession: { open: false },
+      externalViewer: { open: true, nativeActive: true }
+    };
+    const router = createRouter({
+      state: st,
+      render: () => {},
+      onCloseCompanion: () => {},
+      onCloseExternalViewer: () => {
+        if (st.externalViewer.nativeActive) {
+          st.externalViewer.nativeActive = false;
+          globalThis.window.Capacitor.Plugins.SplitWebView.close();
+        }
+      },
+      showToast: (m) => toasts.push(m),
+      win: { scrollY: 0, scrollTo: () => {}, addEventListener: () => {} },
+      hist: { pushState: () => {}, replaceState: () => {}, back: () => {} },
+      now: () => nowMs
+    });
+
+    const unsub = registerNativeBackHandler(() => router.handleBack());
+    assert.equal(listeners.has('nativeBack'), true, 'Expected SplitWebView nativeBack listener');
+
+    // 1st back: closes companion drawer, stays inside worship external viewer
+    listeners.get('nativeBack')();
+    assert.equal(st.companion.open, false);
+    assert.equal(st.externalViewer.open, true);
+    assert.equal(st.tab, 'worship');
+    assert.equal(exitCalls, 0);
+
+    // 2nd back: closes worship external viewer & native SplitWebView -> back to worship list
+    listeners.get('nativeBack')();
+    assert.equal(st.externalViewer.open, false);
+    assert.equal(st.externalViewer.nativeActive, false);
+    assert.equal(splitCloseCalls, 1);
+    assert.equal(st.tab, 'worship');
+    assert.equal(exitCalls, 0);
+
+    // 3rd back: from worship list -> returns to root bible tab
+    listeners.get('nativeBack')();
+    assert.equal(st.tab, 'bible');
+    assert.equal(exitCalls, 0);
+
+    // 4th back at root: shows exit toast, does NOT exit
+    listeners.get('nativeBack')();
+    assert.equal(toasts.length, 1);
+    assert.equal(exitCalls, 0);
+
+    // 5th back within 2s at root: exits cleanly via SplitWebView.exitApp
+    nowMs += 500;
+    listeners.get('nativeBack')();
+    assert.equal(exitCalls, 1);
+
+    unsub();
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  }
+});
+
 
 
 

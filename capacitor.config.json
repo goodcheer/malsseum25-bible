@@ -20,5 +20,10 @@
       "accounts.google.com",
       "www.youtube-nocookie.com"
     ]
+  },
+  "plugins": {
+    "App": {
+      "disableBackButtonHandler": true
+    }
   }
 }
