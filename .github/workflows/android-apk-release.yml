@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version_tag:
-        description: 'Release version tag (e.g. apk-v33.0.0)'
+        description: 'Release version tag (e.g. apk-v33.0.1)'
         required: true
-        default: 'apk-v33.0.0'
+        default: 'apk-v33.0.1'
       api_base_url:
         description: 'Cloud Run API base URL for live worship feeds & auth bridge'
         required: false
@@ -23,18 +23,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
 
       - name: Setup Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '21'
@@ -112,19 +112,27 @@ jobs:
           fi
 
       - name: Upload APK build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: malsseum25-android-apk
           path: malsseum25-android.apk
 
       - name: Publish storeless APK to GitHub Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.event.inputs.version_tag || github.ref_name }}
-          name: "말씀25 Android APK (${{ github.event.inputs.version_tag || github.ref_name }})"
-          body: |
-            스토어 등록 없이 직접 설치 가능한 말씀25 Android APK입니다.
-            - 성경 66권(개역한글) · 찬송가 645곡 색인(공식 YouTube 임베드) 오프라인 정적 번들 포함
-            - 네이티브 뒤로가기 제스처 및 국민일보(kmib.co.kr) 등 X-Frame-Options 차단 사이트 포함 분할 웹뷰 지원
-            - 시스템 Chrome 브라우저 기반 Google 로그인 (`malsseum25://auth` 자동 복귀) 지원
-          files: malsseum25-android.apk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.event.inputs.version_tag || github.ref_name }}
+        run: |
+          NOTES=$(cat <<'EOF'
+          스토어 등록 없이 직접 설치 가능한 말씀25 Android APK입니다.
+          - 성경 66권(개역한글) · 찬송가 645곡 색인(공식 YouTube 임베드) 오프라인 정적 번들 포함
+          - 네이티브 뒤로가기 제스처 및 국민일보(kmib.co.kr) 등 X-Frame-Options 차단 사이트 포함 분할 웹뷰 지원
+          - 시스템 Chrome 브라우저 기반 Google 로그인 (`malsseum25://auth` 자동 복귀) 지원
+          EOF
+          )
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" malsseum25-android.apk --clobber
+          else
+            gh release create "$TAG_NAME" malsseum25-android.apk \
+              --title "말씀25 Android APK ($TAG_NAME)" \
+              --notes "$NOTES"
+          fi
