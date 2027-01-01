@@ -13,11 +13,11 @@
 import { getChapterData, parseChapterKey, getAdjacentChapterKey } from '../bibleLoader.js';
 import {
   buildOfficialHymnChannelSearchUrl,
-  buildYoutubeEmbedUrl,
   buildYoutubeSearchUrl,
   buildYoutubeWatchUrl,
   extractYoutubeVideoId,
   getHymnEntry,
+  resolveHymnVideo,
   searchHymnCatalog
 } from '../hymnCatalog.js';
 import {
@@ -266,8 +266,10 @@ function renderCompanionHymnBody(ctx) {
   const c = state.companion;
   const entry = getHymnEntry(c.hymnNumber) || getHymnEntry(305);
   const linked = cloud.getHymnLink(entry.number);
-  const embedUrl = linked ? buildYoutubeEmbedUrl(linked.youtubeId) : null;
-  const watchUrl = linked ? buildYoutubeWatchUrl(linked.youtubeId) : null;
+  const video = resolveHymnVideo(entry, linked);
+  const officialUrl = entry.officialVideoId
+    ? buildYoutubeWatchUrl(entry.officialVideoId)
+    : buildOfficialHymnChannelSearchUrl(entry);
   const hits = c.hymnQuery.trim() ? searchHymnCatalog(c.hymnQuery.trim(), { limit: 8 }) : [];
 
   return `
@@ -305,7 +307,7 @@ function renderCompanionHymnBody(ctx) {
           <div class="soft" style="font-size:12px;">${esc(entry.category)}${entry.oldNumber ? ` · 통일 ${entry.oldNumber}장` : ''}</div>
         </div>
         <div class="inline-row" style="gap:4px;">
-          <a class="btn btn-sm btn-primary" href="${esc(buildOfficialHymnChannelSearchUrl(entry))}" target="_blank" rel="noopener noreferrer">찬송가공회 ${icon('external', 12)}</a>
+          <a class="btn btn-sm btn-ghost" href="${esc(officialUrl)}" target="_blank" rel="noopener noreferrer">찬송가공회 ${icon('external', 12)}</a>
           <a class="btn btn-sm btn-ghost" href="${esc(buildYoutubeSearchUrl(entry, 'sheet_piano'))}" target="_blank" rel="noopener noreferrer">검색 ${icon('external', 12)}</a>
           ${cloud.isAdmin() ? `<button type="button" class="btn btn-sm btn-ghost" id="btn-comp-hymn-link">${linked ? '수정' : '영상연결'}</button>` : ''}
         </div>
@@ -324,11 +326,11 @@ function renderCompanionHymnBody(ctx) {
       }
 
       ${
-        embedUrl
+        video?.embedUrl
           ? `<div class="yt-embed-wrap">
-              <iframe src="${esc(embedUrl)}" title="${esc(entry.number + '장 ' + entry.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+              <iframe src="${esc(video.embedUrl)}" title="${esc(video.videoTitle || entry.number + '장 ' + entry.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
             </div>
-            ${watchUrl ? `<div class="between"><span class="soft" style="font-size:11.5px;">${esc(linked.channelName)}</span><a class="soft" style="font-size:11.5px;" href="${esc(watchUrl)}" target="_blank" rel="noopener noreferrer">YouTube에서 열기</a></div>` : ''}`
+            ${video.watchUrl ? `<div class="between"><span class="soft" style="font-size:11.5px;">${esc(video.channelName)}</span><a class="soft" style="font-size:11.5px;" href="${esc(video.watchUrl)}" target="_blank" rel="noopener noreferrer">YouTube에서 열기</a></div>` : ''}`
           : `<p class="soft" style="font-size:12.5px;">연결된 YouTube 영상이 없습니다. 위 찬송가공회 버튼을 눌러 재생하거나${cloud.isAdmin() ? ' [영상연결]로 앱 내 영상을 등록하세요.' : ' 관리자에게 영상 연결을 요청해 주세요.'}</p>`
       }
     </div>

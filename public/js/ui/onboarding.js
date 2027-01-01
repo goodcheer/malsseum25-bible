@@ -288,7 +288,7 @@ export function openOnboardingModal(ctx, { startStep = 0 } = {}) {
             ${
               step < TOTAL_STEPS - 1
                 ? `<button type="button" class="btn btn-primary onb-action-btn" id="btn-onb-next">다음 ${icon('chevronRight', 16)}</button>`
-                : `<button type="button" class="btn btn-primary onb-action-btn" id="btn-onb-start">오늘의 말씀 시작하기</button>`
+                : `<button type="button" class="btn btn-primary onb-action-btn" id="btn-onb-start">말씀 읽기 시작하기</button>`
             }
           </div>
         </div>
@@ -315,7 +315,7 @@ export function openOnboardingModal(ctx, { startStep = 0 } = {}) {
     const nextBtn = container.querySelector('#btn-onb-next');
     if (nextBtn) nextBtn.onclick = () => { step = Math.min(TOTAL_STEPS - 1, step + 1); draw(); };
     const startBtn = container.querySelector('#btn-onb-start');
-    if (startBtn) startBtn.onclick = () => finish('today');
+    if (startBtn) startBtn.onclick = () => finish('bible');
 
     container.querySelectorAll('[data-onb-jump]').forEach((el) => {
       el.onclick = () => finish(el.dataset.onbJump);

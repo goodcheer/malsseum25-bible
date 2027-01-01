@@ -1,6 +1,6 @@
 /**
  * 말씀25 — Minimal Application Controller
- * Coordinates shell navigation, History back-gesture router, auth/RBAC, overlays, and view mounting.
+ * Coordinates shell navigation, route persistence, back-gesture router, auth/RBAC, overlays, and views.
  */
 
 import { ensureKjvLoaded, ensureKrvLoaded, warmBibleSearchIndex } from './bibleLoader.js';
@@ -8,7 +8,10 @@ import { auth, getStandaloneUrl, normalizeLocalhostIfNeeded, signInWithGoogle, s
 import { ensureHymnIndexLoaded } from './hymnCatalog.js';
 import { createRouter } from './router.js';
 import { closeNativeSplitWebView, registerNativeBackHandler } from './runtime.js';
-import { applyThemeAndFont, createCloudStore, createNavigator, getActiveTabs, resolveAllowedTab, state } from './state.js';
+import {
+  applyRouteToState, applyThemeAndFont, clearPersistedRoute, createCloudStore, createNavigator,
+  getActiveTabs, hydrateRouteFromLocation, parseRouteFromHash, resolveAllowedTab, state, syncTabWithAuth
+} from './state.js';
 import {
   mountCompanionDrawer, mountExternalViewer, openBibleCompanion, openExternalViewer,
   openHymnCompanion, renderCompanionDrawer, renderExternalViewer
@@ -26,12 +29,10 @@ import { mountBible, renderBible } from './views/bible.js';
 import { mountBookmarks, renderBookmarks } from './views/bookmarks.js';
 import { mountHymns, refreshHymnList, renderHymns } from './views/hymns.js';
 import { mountSearch, refreshSearchResults, renderSearch } from './views/search.js';
-import { mountToday, renderToday } from './views/today.js';
 import { mountWorship, renderWorship } from './views/worship.js';
 
 const VIEWS = {
   approval: { render: renderApproval, mount: mountApproval },
-  today: { render: renderToday, mount: mountToday },
   bible: { render: renderBible, mount: mountBible },
   search: { render: renderSearch, mount: mountSearch },
   bookmarks: { render: renderBookmarks, mount: mountBookmarks },
@@ -120,7 +121,7 @@ function renderAuthControls() {
       document.getElementById('btn-sign-out').onclick = async () => {
         resetOnboardingSessionFlag();
         await signOutUser();
-        state.tab = 'approval';
+        clearPersistedRoute(state);
         showToast('로그아웃되었습니다.');
       };
     } else {
@@ -182,7 +183,7 @@ function renderNavs() {
 }
 
 function render() {
-  state.tab = resolveAllowedTab(cloud, state.tab);
+  syncTabWithAuth(cloud, state, resolveAllowedTab);
   renderAuthControls();
   renderNavs();
   const root = document.getElementById('app-root');
@@ -205,7 +206,7 @@ function openQuickSearch() {
   requestAnimationFrame(() => document.getElementById('fuzzy-search-input')?.focus());
 }
 
-document.getElementById('brand-home').onclick = () => navigateTo({ tab: 'today' });
+document.getElementById('brand-home').onclick = () => navigateTo({ tab: 'bible' });
 document.getElementById('btn-quick-search').onclick = openQuickSearch;
 document.getElementById('btn-open-guide').onclick = () => { if (cloud.isApprovedOrAdmin()) ctx.openOnboardingModal(); };
 document.getElementById('btn-theme-toggle').onclick = () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyThemeAndFont(); };
@@ -232,7 +233,11 @@ if ('serviceWorker' in navigator && window.location.protocol !== 'capacitor:') {
 }
 
 if (!normalizeLocalhostIfNeeded()) {
+  hydrateRouteFromLocation(state);
   router.init();
+  window.addEventListener('hashchange', () => {
+    if (applyRouteToState(parseRouteFromHash(window.location.hash), state)) render();
+  });
   registerNativeBackHandler(() => router.handleBack());
   applyThemeAndFont();
   cloud.startAuthListener();

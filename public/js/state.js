@@ -12,9 +12,17 @@ import { fuzzySearchItems } from './fuzzySearch.js';
 import { CloudUserStore } from './cloudStore.js';
 import { searchHymnCatalog } from './hymnCatalog.js';
 import { icon } from './ui/dom.js';
+export {
+  applyRouteToState,
+  clearPersistedRoute,
+  hydrateRouteFromLocation,
+  parseRouteFromHash,
+  serializeRouteToHash,
+  syncRouteToUrl,
+  syncTabWithAuth
+} from './router.js';
 
 export const BASE_TABS = [
-  { id: 'today', label: '오늘', icon: 'sun' },
   { id: 'bible', label: '성경', icon: 'book' },
   { id: 'search', label: '검색', icon: 'search' },
   { id: 'bookmarks', label: '북마크', icon: 'bookmark' },
@@ -51,17 +59,11 @@ function loadUiPrefs() {
 const savedPrefs = loadUiPrefs();
 
 export const state = {
-  tab: 'today',
+  tab: 'bible',
+  requestedTab: 'bible',
   theme: savedPrefs.theme || 'light',
   fontSize: savedPrefs.fontSize || 17,
   authBanner: null,
-
-  // Live Daily QT & Devotionals
-  devotionalItems: [],
-  devotionalLoading: false,
-  devotionalLoaded: false,
-  devotionalError: '',
-  devotionalCategory: 'all',
 
   // Bible (Korean KRV default; English KJV off unless toggled)
   customChapters: {},
@@ -98,7 +100,7 @@ export const state = {
     editing: false,
     activeId: null,
     draft: null,
-    expandedHymns: {}
+    expandedChapters: {}
   },
 
   // In-App Split External Viewer (iframe for embeddable / native WebView on Android APK)
@@ -131,7 +133,7 @@ export const state = {
   adminRoleFilter: 'ALL',
   adminSearchQuery: '',
 
-  // Hymns (645 catalog + YouTube links/embeds)
+  // Hymns (645 catalog + official YouTube embeds + admin overrides)
   activeHymnNumber: HYMNS[0].number,
   hymnSearchQuery: '',
   hymnFilterMode: 'all', // all | linked
@@ -161,8 +163,8 @@ export function getBook(bookId) {
 
 export function resolveAllowedTab(cloud, requestedTab) {
   if (!cloud?.isApprovedOrAdmin?.()) return 'approval';
-  if (!requestedTab || requestedTab === 'approval') return 'today';
-  if (requestedTab === 'admin' && !cloud.isAdmin()) return 'today';
+  if (!requestedTab || requestedTab === 'approval' || requestedTab === 'today') return 'bible';
+  if (requestedTab === 'admin' && !cloud.isAdmin()) return 'bible';
   return requestedTab;
 }
 
@@ -308,6 +310,7 @@ export function createNavigator({ render, cloud, getRouter = () => null, openExt
 
     getRouter()?.pushRoute?.(nextTab, nextChapterKey);
 
+    if (action.tab) state.requestedTab = action.tab;
     state.tab = nextTab;
     if (action.chapterKey && hasChapterKey(action.chapterKey, state.customChapters)) {
       state.activeChapterKey = action.chapterKey;

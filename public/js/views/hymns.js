@@ -5,16 +5,29 @@
 import { HYMNS } from '../data.js';
 import {
   buildOfficialHymnChannelSearchUrl,
-  buildYoutubeEmbedUrl,
   buildYoutubeSearchUrl,
   buildYoutubeWatchUrl,
   extractYoutubeVideoId,
   getAllHymnEntries,
   getHymnEntry,
+  resolveHymnVideo,
   searchHymnCatalog
 } from '../hymnCatalog.js';
 import { HYMN_RANGES } from '../state.js';
-import { bindImeInput, esc, icon, showToast } from '../ui/dom.js';
+import { bindImeInput, bindInfoPopovers, esc, icon, renderHymnSearchNoticeHtml, showToast } from '../ui/dom.js';
+
+function renderVideoEmbedHtml(video, fallbackTitle) {
+  if (!video?.embedUrl) return '';
+  return `
+    <div class="stack-sm no-print">
+      <div class="between">
+        <span class="soft" style="font-size:12px;">${esc(video.channelName)}${video.videoTitle ? ` · ${esc(video.videoTitle)}` : ''}</span>
+        ${video.watchUrl ? `<a class="btn btn-sm btn-ghost" href="${esc(video.watchUrl)}" target="_blank" rel="noopener noreferrer">YouTube ${icon('external', 12)}</a>` : ''}
+      </div>
+      <div class="yt-embed-wrap"><iframe src="${esc(video.embedUrl)}" title="${esc(video.videoTitle || fallbackTitle)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+    </div>
+  `;
+}
 
 function renderCatalogHtml(ctx) {
   const { state, cloud } = ctx;
@@ -83,27 +96,38 @@ export function renderHymns(ctx) {
   const entry = getHymnEntry(state.activeHymnNumber) || getHymnEntry(HYMNS[0].number);
   const isBm = cloud.isBookmarked(`hymn:${entry.number}`);
   const linked = cloud.getHymnLink(entry.number);
-  const embedUrl = linked ? buildYoutubeEmbedUrl(linked.youtubeId) : null;
-  const watchUrl = linked ? buildYoutubeWatchUrl(linked.youtubeId) : null;
+  const video = resolveHymnVideo(entry, linked);
   const linkedCount = cloud.getHymnLinkCount();
+  const showLinkedTab = linkedCount > 0 || cloud.isAdmin();
+  if (!showLinkedTab && state.hymnFilterMode === 'linked') state.hymnFilterMode = 'all';
+  const officialExternalUrl = entry.officialVideoId
+    ? buildYoutubeWatchUrl(entry.officialVideoId)
+    : buildOfficialHymnChannelSearchUrl(entry);
   const titleText = `${entry.number}장 ${entry.title}`;
   const metaParts = [entry.category, entry.oldNumber ? `통일 ${entry.oldNumber}장` : ''].filter(Boolean);
 
   return `
     <div class="split-pane">
       <aside class="split-sidebar no-print">
-        <div class="search-field">
-          <span class="search-icon">${icon('search', 15)}</span>
-          <input class="input" id="hymn-search-input" value="${esc(state.hymnSearchQuery)}" placeholder="장수, 제목 검색" autocomplete="off" />
-          <span class="search-trailing">
-            <button type="button" class="icon-btn" id="btn-clear-hymn-search" aria-label="지우기" style="${state.hymnSearchQuery ? '' : 'display:none;'}">${icon('close', 14)}</button>
-          </span>
+        <div class="search-field-group">
+          <div class="search-field">
+            <span class="search-icon">${icon('search', 15)}</span>
+            <input class="input" id="hymn-search-input" value="${esc(state.hymnSearchQuery)}" placeholder="장수, 제목 검색" autocomplete="off" />
+            <span class="search-trailing">
+              <button type="button" class="icon-btn" id="btn-clear-hymn-search" aria-label="지우기" style="${state.hymnSearchQuery ? '' : 'display:none;'}">${icon('close', 14)}</button>
+            </span>
+          </div>
+          ${renderHymnSearchNoticeHtml('hymn-lyrics-notice')}
         </div>
 
-        <div class="segmented" style="width:100%;justify-content:space-between;">
-          <button type="button" class="${state.hymnFilterMode === 'all' ? 'active' : ''}" data-hymn-filter="all" style="flex:1;">전체 645</button>
-          <button type="button" class="${state.hymnFilterMode === 'linked' ? 'active' : ''}" data-hymn-filter="linked" style="flex:1;">연결 영상 ${linkedCount}</button>
-        </div>
+        ${
+          showLinkedTab
+            ? `<div class="segmented" style="width:100%;justify-content:space-between;">
+                <button type="button" class="${state.hymnFilterMode === 'all' ? 'active' : ''}" data-hymn-filter="all" style="flex:1;">전체 645</button>
+                <button type="button" class="${state.hymnFilterMode === 'linked' ? 'active' : ''}" data-hymn-filter="linked" style="flex:1;">연결 ${linkedCount}</button>
+              </div>`
+            : ''
+        }
 
         ${
           state.hymnFilterMode === 'all' && !state.hymnSearchQuery.trim()
@@ -127,7 +151,7 @@ export function renderHymns(ctx) {
           </div>
 
           <div class="hymn-links no-print">
-            <a class="btn btn-sm btn-primary" href="${esc(buildOfficialHymnChannelSearchUrl(entry))}" target="_blank" rel="noopener noreferrer">찬송가공회 YouTube ${icon('external', 12)}</a>
+            <a class="btn btn-sm btn-ghost" href="${esc(officialExternalUrl)}" target="_blank" rel="noopener noreferrer">찬송가공회 YouTube ${icon('external', 12)}</a>
             <a class="btn btn-sm btn-ghost" href="${esc(buildYoutubeSearchUrl(entry, 'sheet_piano'))}" target="_blank" rel="noopener noreferrer">YouTube 검색 ${icon('external', 12)}</a>
             ${cloud.isAdmin() ? `<button type="button" class="btn btn-sm btn-ghost" id="btn-toggle-hymn-link-form">${linked ? '영상 수정' : '영상 연결'}</button>` : ''}
           </div>
@@ -150,15 +174,9 @@ export function renderHymns(ctx) {
           }
 
           ${
-            embedUrl
-              ? `<div class="stack-sm no-print">
-                  <div class="between">
-                    <span class="soft" style="font-size:12px;">${esc(linked.channelName)}${linked.videoTitle ? ` · ${esc(linked.videoTitle)}` : ''}</span>
-                    ${watchUrl ? `<a class="btn btn-sm btn-ghost" href="${esc(watchUrl)}" target="_blank" rel="noopener noreferrer">YouTube ${icon('external', 12)}</a>` : ''}
-                  </div>
-                  <div class="yt-embed-wrap"><iframe src="${esc(embedUrl)}" title="${esc(linked.videoTitle || titleText)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
-                </div>`
-              : `<p class="soft" style="font-size:13px;">연결된 YouTube 영상이 아직 없습니다. 위 찬송가공회 YouTube 링크를 이용하거나${cloud.isAdmin() ? ' [영상 연결]로 앱 내 반주 영상을 등록해 주세요.' : ' 관리자가 영상을 연결하면 앱 안에서 바로 재생됩니다.'}</p>`
+            video
+              ? renderVideoEmbedHtml(video, titleText)
+              : `<p class="soft" style="font-size:13px;">연결된 YouTube 영상이 아직 없습니다. 위 찬송가공회 YouTube 링크를 이용해 주세요.</p>`
           }
         </article>
       </div>
@@ -185,6 +203,7 @@ export function mountHymns(ctx) {
     };
   }
   bindHymnItems(ctx, document.getElementById('hymn-list-results'));
+  bindInfoPopovers(document);
   document.querySelectorAll('[data-hymn-filter]').forEach((el) => {
     el.onclick = () => { state.hymnFilterMode = el.dataset.hymnFilter; render(); };
   });

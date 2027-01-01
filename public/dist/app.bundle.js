@@ -31375,6 +31375,7 @@ async function signOutUser() {
 }
 
 // public/js/hymnCatalog.js
+var OFFICIAL_HYMN_CHANNEL_NAME = "(재)한국찬송가공회";
 var OFFICIAL_HYMN_YOUTUBE_CHANNEL_ID = "UCqkzDEVDiAoSgUP6Hkqyc3A";
 var OFFICIAL_HYMN_YOUTUBE_CHANNEL_URL = `https://www.youtube.com/channel/${OFFICIAL_HYMN_YOUTUBE_CHANNEL_ID}`;
 var TOTAL_HYMNS = 645;
@@ -31401,6 +31402,7 @@ function buildFallbackEntries() {
     title: h.title,
     oldNumber: null,
     category: h.category || "찬송가",
+    officialVideoId: null,
     builtIn: h
   })).sort((a, b2) => a.number - b2.number);
 }
@@ -31413,6 +31415,8 @@ function hydrateEntries(rawList) {
       continue;
     const rawOld = row?.o ?? row?.oldNumber;
     const o = Number.isInteger(Number(rawOld)) && Number(rawOld) > 0 ? Number(rawOld) : null;
+    const rawVideo = String(row?.v ?? row?.officialVideoId ?? "").trim();
+    const v2 = YOUTUBE_ID_RE.test(rawVideo) ? rawVideo : null;
     const builtIn = BUILT_IN_HYMN_MAP.get(n) || null;
     const c = String(row?.c ?? row?.category ?? builtIn?.category ?? "찬송가").trim();
     list.push({
@@ -31420,6 +31424,7 @@ function hydrateEntries(rawList) {
       title: t,
       oldNumber: o,
       category: c,
+      officialVideoId: v2,
       builtIn
     });
   }
@@ -31437,7 +31442,7 @@ async function ensureHymnIndexLoaded(onLoaded) {
   }
   if (!catalogPromise) {
     catalogStatus = "loading";
-    catalogPromise = fetch("/data/hymns-index.json").then((res) => {
+    catalogPromise = fetch("/data/hymns-index.json?v=27").then((res) => {
       if (!res.ok)
         throw new Error(`HTTP ${res.status}`);
       return res.json();
@@ -31472,6 +31477,7 @@ function getHymnEntry(num) {
     title: builtIn?.title || `새찬송가 ${n}장`,
     oldNumber: null,
     category: builtIn?.category || "찬송가",
+    officialVideoId: null,
     builtIn
   };
 }
@@ -31480,7 +31486,6 @@ function getSearchItems() {
     return searchItemsCache;
   searchItemsCache = catalogEntries.map((entry) => {
     const oldLabel = entry.oldNumber ? `통일${entry.oldNumber} 구${entry.oldNumber}` : "";
-    const lyricsSnippet = entry.builtIn ? (entry.builtIn.lyrics || []).join(" ") : "";
     return {
       id: `hymn:${entry.number}`,
       type: "hymn",
@@ -31488,7 +31493,7 @@ function getSearchItems() {
       oldNumber: entry.oldNumber,
       title: `새찬송가 ${entry.number}장. ${entry.title}`,
       subtitle: `${entry.category}${entry.oldNumber ? ` · 통일 ${entry.oldNumber}장` : ""}`,
-      body: lyricsSnippet || `${entry.title} ${entry.category} ${oldLabel}`,
+      body: `${entry.title} ${entry.category} ${oldLabel}`.trim(),
       tags: [
         `${entry.number}장`,
         String(entry.number),
@@ -31519,7 +31524,7 @@ function searchHymnCatalog(query2, options = {}) {
         oldNumber: entry.oldNumber,
         title: `새찬송가 ${entry.number}장. ${entry.title}`,
         subtitle: `${entry.category}${entry.oldNumber ? ` · 통일 ${entry.oldNumber}장` : ""}`,
-        body: entry.builtIn ? (entry.builtIn.lyrics || []).join(" ") : `${entry.title} (${entry.category})`,
+        body: `${entry.title} (${entry.category})`,
         entry
       },
       entry,
@@ -31640,10 +31645,162 @@ function buildOfficialHymnChannelSearchUrl(hymn) {
   const query2 = `${number}장 ${title}`.trim();
   return `${OFFICIAL_HYMN_YOUTUBE_CHANNEL_URL}/search?query=${encodeURIComponent(query2)}`;
 }
+function resolveHymnVideo(entry, customLink = null) {
+  const customId = customLink ? extractYoutubeVideoId(customLink.youtubeId) : null;
+  if (customId) {
+    return {
+      youtubeId: customId,
+      embedUrl: buildYoutubeEmbedUrl(customId),
+      watchUrl: buildYoutubeWatchUrl(customId),
+      channelName: String(customLink.channelName || "").trim() || "연결된 영상",
+      videoTitle: String(customLink.videoTitle || "").trim(),
+      source: "custom"
+    };
+  }
+  const officialId = entry ? extractYoutubeVideoId(entry.officialVideoId) : null;
+  if (officialId) {
+    return {
+      youtubeId: officialId,
+      embedUrl: buildYoutubeEmbedUrl(officialId),
+      watchUrl: buildYoutubeWatchUrl(officialId),
+      channelName: OFFICIAL_HYMN_CHANNEL_NAME,
+      videoTitle: `[찬송가 ${entry.number}장] ${entry.title}`,
+      source: "official"
+    };
+  }
+  return null;
+}
 
 // public/js/router.js
+var LAST_ROUTE_KEY = "bible25_last_route_v1";
+var VALID_ROUTE_TABS = new Set(["bible", "search", "bookmarks", "worship", "hymns", "admin"]);
+var HYMN_RANGE_COUNT = 7;
 var EXIT_GUARD_WINDOW_MS = 2000;
 var MAX_STACK_DEPTH = 40;
+function resolveTabAccess(cloud, requestedTab) {
+  if (!cloud?.isApprovedOrAdmin?.())
+    return "approval";
+  if (!requestedTab || requestedTab === "approval" || requestedTab === "today")
+    return "bible";
+  if (requestedTab === "admin" && !cloud.isAdmin())
+    return "bible";
+  return requestedTab;
+}
+function parseRouteFromHash(rawHash) {
+  const cleaned = String(rawHash || "").replace(/^#\/?/, "").trim();
+  if (!cleaned)
+    return null;
+  const [rawTab, ...rest] = cleaned.split("/");
+  const tab = rawTab.toLowerCase();
+  if (!VALID_ROUTE_TABS.has(tab))
+    return null;
+  const route = { tab };
+  const param = rest.join("/").trim();
+  if (tab === "hymns" && param) {
+    const num = parseInt(param, 10);
+    if (Number.isInteger(num) && num >= 1 && num <= 645)
+      route.hymnNumber = num;
+  } else if (tab === "bible" && param) {
+    const m = param.match(/^([a-z0-9]+):(\d+)(?::(\d+))?$/i);
+    if (m) {
+      const chKey = `${m[1].toLowerCase()}:${parseInt(m[2], 10)}`;
+      if (hasChapterKey(chKey)) {
+        route.chapterKey = chKey;
+        const v2 = m[3] ? parseInt(m[3], 10) : null;
+        if (Number.isInteger(v2) && v2 >= 1)
+          route.verse = v2;
+      }
+    }
+  }
+  return route;
+}
+function serializeRouteToHash(st2) {
+  const tab = String(st2?.tab || "").toLowerCase();
+  if (!VALID_ROUTE_TABS.has(tab))
+    return "";
+  if (tab === "hymns") {
+    const num = Math.max(1, Math.min(645, parseInt(st2.activeHymnNumber, 10) || 1));
+    return `#hymns/${num}`;
+  }
+  if (tab === "bible") {
+    const chKey = hasChapterKey(st2.activeChapterKey, st2.customChapters) ? st2.activeChapterKey : "psa:23";
+    const v2 = Number.isInteger(st2.selectedVerse) && st2.selectedVerse >= 1 ? `:${st2.selectedVerse}` : "";
+    return `#bible/${chKey}${v2}`;
+  }
+  return `#${tab}`;
+}
+function applyRouteToState(route, st2) {
+  if (!route || !VALID_ROUTE_TABS.has(route.tab))
+    return false;
+  st2.requestedTab = route.tab;
+  st2.tab = route.tab;
+  if (route.chapterKey && hasChapterKey(route.chapterKey, st2.customChapters)) {
+    st2.activeChapterKey = route.chapterKey;
+    st2.pickerBookId = parseChapterKey(route.chapterKey).bookId;
+    st2.selectedVerse = route.verse || null;
+    st2.showBookPicker = false;
+  }
+  if (route.hymnNumber) {
+    const num = Math.max(1, Math.min(645, Number(route.hymnNumber) || 1));
+    st2.activeHymnNumber = num;
+    st2.hymnRangeIdx = Math.min(HYMN_RANGE_COUNT - 1, Math.floor((num - 1) / 100));
+    st2.showHymnLinkForm = false;
+  }
+  return true;
+}
+function hydrateRouteFromLocation(st2) {
+  if (typeof window === "undefined")
+    return false;
+  const fromHash = parseRouteFromHash(window.location.hash);
+  if (fromHash)
+    return applyRouteToState(fromHash, st2);
+  try {
+    const saved = window.sessionStorage?.getItem(LAST_ROUTE_KEY);
+    const fromStorage = parseRouteFromHash(saved);
+    if (fromStorage)
+      return applyRouteToState(fromStorage, st2);
+  } catch {}
+  return false;
+}
+function syncRouteToUrl(st2) {
+  const hash = serializeRouteToHash(st2);
+  if (!hash || typeof window === "undefined")
+    return hash;
+  try {
+    window.sessionStorage?.setItem(LAST_ROUTE_KEY, hash);
+  } catch {}
+  try {
+    if (window.location.hash !== hash) {
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}${hash}`);
+    }
+  } catch {}
+  return hash;
+}
+function clearPersistedRoute(st2) {
+  st2.requestedTab = "bible";
+  st2.tab = "approval";
+  if (typeof window === "undefined")
+    return;
+  try {
+    window.sessionStorage?.removeItem(LAST_ROUTE_KEY);
+  } catch {}
+  try {
+    if (window.location.hash) {
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`);
+    }
+  } catch {}
+}
+function syncTabWithAuth(cloud, st2, resolveFn = resolveTabAccess) {
+  if (!cloud?.isApprovedOrAdmin?.()) {
+    st2.tab = "approval";
+    return st2.tab;
+  }
+  const desired = st2.tab === "approval" ? st2.requestedTab : st2.tab;
+  st2.tab = resolveFn(cloud, desired);
+  st2.requestedTab = st2.tab;
+  syncRouteToUrl(st2);
+  return st2.tab;
+}
 function createRouter({
   state,
   render,
@@ -31666,21 +31823,25 @@ function createRouter({
       scrollY: typeof win?.scrollY === "number" ? win.scrollY : 0
     };
   }
+  function currentHash() {
+    return serializeRouteToHash(state) || win?.location?.hash || "#bible";
+  }
   function pushBrowserGuard(tag = "malsseum25") {
     if (!hist || typeof hist.pushState !== "function")
       return;
     try {
-      hist.pushState({ __m25: tag, ts: now() }, "", win?.location?.hash || "#app");
+      hist.pushState({ __m25: tag, ts: now() }, "", currentHash());
     } catch {}
   }
   function init() {
     if (initialized)
       return;
     initialized = true;
+    const initialHash = currentHash();
     if (hist && typeof hist.replaceState === "function") {
       try {
         hist.replaceState({ __m25: "sentinel", ts: now() }, "", win?.location?.pathname || "/");
-        hist.pushState({ __m25: "active", ts: now() }, "", "#today");
+        hist.pushState({ __m25: "active", ts: now() }, "", initialHash);
       } catch {}
     }
     if (win && typeof win.addEventListener === "function") {
@@ -31736,7 +31897,7 @@ function createRouter({
       return true;
     if (state.externalViewer?.open)
       return true;
-    return stack.length > 0 || state.tab !== "today";
+    return stack.length > 0 || state.tab !== "bible" && state.tab !== "approval";
   }
   function handleBack({ fromPopState = false } = {}) {
     if (hasOpenModal()) {
@@ -31766,7 +31927,8 @@ function createRouter({
     }
     if (stack.length > 0) {
       const prev = stack.pop();
-      state.tab = prev.tab || "today";
+      state.tab = prev.tab || "bible";
+      state.requestedTab = state.tab;
       if (prev.chapterKey)
         state.activeChapterKey = prev.chapterKey;
       state.selectedVerse = null;
@@ -31777,8 +31939,9 @@ function createRouter({
       }
       return true;
     }
-    if (state.tab !== "today" && state.tab !== "approval") {
-      state.tab = "today";
+    if (state.tab !== "bible" && state.tab !== "approval") {
+      state.tab = "bible";
+      state.requestedTab = "bible";
       render();
       if (win && typeof win.scrollTo === "function") {
         win.scrollTo({ top: 0, behavior: "auto" });
@@ -32654,16 +32817,71 @@ var ICONS = {
   edit: '<path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17ZM13.5 6.5l4 4"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
   refresh: '<path d="M20 11a8 8 0 1 0 2 5.3"/><path d="M20 4v7h-7"/>',
-  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.1-2.5 3.7"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none"/>'
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.1-2.5 3.7"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/>'
 };
 function icon(name4, size = 15) {
   const paths = ICONS[name4] || "";
   return `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 }
+function renderHymnSearchNoticeHtml(popoverId = "hymn-lyrics-info") {
+  return `
+    <div class="search-notice" data-info-popover>
+      <span>찬송가 가사 검색 미지원</span>
+      <button
+        type="button"
+        class="info-popover-btn"
+        data-info-popover-btn
+        aria-expanded="false"
+        aria-controls="${esc(popoverId)}"
+        aria-label="찬송가 가사 검색 미지원 이유"
+        title="이유 보기"
+      >${icon("info", 14)}</button>
+      <div class="info-popover" id="${esc(popoverId)}" role="tooltip">
+        <strong>가사 검색을 지원하지 않는 이유</strong>
+        <p>21세기 새찬송가 가사는 저작권 보호 대상이어서 서비스에 내장하지 않았습니다. 장수(새찬송가·통일찬송가) 또는 제목으로 검색해 주세요.</p>
+      </div>
+    </div>
+  `;
+}
+function closeAllInfoPopovers(except = null) {
+  document.querySelectorAll("[data-info-popover].open").forEach((wrap2) => {
+    if (wrap2 === except)
+      return;
+    wrap2.classList.remove("open");
+    wrap2.querySelector("[data-info-popover-btn]")?.setAttribute("aria-expanded", "false");
+  });
+}
+function bindInfoPopovers(scope = document) {
+  if (!scope)
+    return;
+  if (!bindInfoPopovers._globalBound && typeof document !== "undefined") {
+    bindInfoPopovers._globalBound = true;
+    document.addEventListener("click", (e2) => {
+      if (!e2.target?.closest?.("[data-info-popover]"))
+        closeAllInfoPopovers();
+    });
+    document.addEventListener("keydown", (e2) => {
+      if (e2.key === "Escape")
+        closeAllInfoPopovers();
+    });
+  }
+  scope.querySelectorAll("[data-info-popover-btn]").forEach((btn) => {
+    btn.onclick = (e2) => {
+      e2.stopPropagation();
+      const wrap2 = btn.closest("[data-info-popover]");
+      if (!wrap2)
+        return;
+      const nextOpen = !wrap2.classList.contains("open");
+      closeAllInfoPopovers(wrap2);
+      wrap2.classList.toggle("open", nextOpen);
+      btn.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+    };
+  });
+}
 
 // public/js/state.js
 var BASE_TABS = [
-  { id: "today", label: "오늘", icon: "sun" },
   { id: "bible", label: "성경", icon: "book" },
   { id: "search", label: "검색", icon: "search" },
   { id: "bookmarks", label: "북마크", icon: "bookmark" },
@@ -32698,15 +32916,11 @@ function loadUiPrefs() {
 }
 var savedPrefs = loadUiPrefs();
 var state = {
-  tab: "today",
+  tab: "bible",
+  requestedTab: "bible",
   theme: savedPrefs.theme || "light",
   fontSize: savedPrefs.fontSize || 17,
   authBanner: null,
-  devotionalItems: [],
-  devotionalLoading: false,
-  devotionalLoaded: false,
-  devotionalError: "",
-  devotionalCategory: "all",
   customChapters: {},
   activeChapterKey: "psa:23",
   pickerBookId: "psa",
@@ -32733,7 +32947,7 @@ var state = {
     editing: false,
     activeId: null,
     draft: null,
-    expandedHymns: {}
+    expandedChapters: {}
   },
   externalViewer: {
     open: false,
@@ -32784,10 +32998,10 @@ function getBook(bookId) {
 function resolveAllowedTab(cloud, requestedTab) {
   if (!cloud?.isApprovedOrAdmin?.())
     return "approval";
-  if (!requestedTab || requestedTab === "approval")
-    return "today";
+  if (!requestedTab || requestedTab === "approval" || requestedTab === "today")
+    return "bible";
   if (requestedTab === "admin" && !cloud.isAdmin())
-    return "today";
+    return "bible";
   return requestedTab;
 }
 function getActiveTabs(cloud) {
@@ -32921,6 +33135,8 @@ function createNavigator({ render, cloud, getRouter = () => null, openExternal =
     const nextTab = action.tab ? cloud ? resolveAllowedTab(cloud, action.tab) : action.tab : state.tab;
     const nextChapterKey = action.chapterKey && hasChapterKey(action.chapterKey, state.customChapters) ? action.chapterKey : state.activeChapterKey;
     getRouter()?.pushRoute?.(nextTab, nextChapterKey);
+    if (action.tab)
+      state.requestedTab = action.tab;
     state.tab = nextTab;
     if (action.chapterKey && hasChapterKey(action.chapterKey, state.customChapters)) {
       state.activeChapterKey = action.chapterKey;
@@ -33247,8 +33463,8 @@ function renderCompanionHymnBody(ctx) {
   const c = state2.companion;
   const entry = getHymnEntry(c.hymnNumber) || getHymnEntry(305);
   const linked = cloud.getHymnLink(entry.number);
-  const embedUrl = linked ? buildYoutubeEmbedUrl(linked.youtubeId) : null;
-  const watchUrl = linked ? buildYoutubeWatchUrl(linked.youtubeId) : null;
+  const video = resolveHymnVideo(entry, linked);
+  const officialUrl = entry.officialVideoId ? buildYoutubeWatchUrl(entry.officialVideoId) : buildOfficialHymnChannelSearchUrl(entry);
   const hits = c.hymnQuery.trim() ? searchHymnCatalog(c.hymnQuery.trim(), { limit: 8 }) : [];
   return `
     <div class="stack-sm">
@@ -33276,7 +33492,7 @@ function renderCompanionHymnBody(ctx) {
           <div class="soft" style="font-size:12px;">${esc(entry.category)}${entry.oldNumber ? ` · 통일 ${entry.oldNumber}장` : ""}</div>
         </div>
         <div class="inline-row" style="gap:4px;">
-          <a class="btn btn-sm btn-primary" href="${esc(buildOfficialHymnChannelSearchUrl(entry))}" target="_blank" rel="noopener noreferrer">찬송가공회 ${icon("external", 12)}</a>
+          <a class="btn btn-sm btn-ghost" href="${esc(officialUrl)}" target="_blank" rel="noopener noreferrer">찬송가공회 ${icon("external", 12)}</a>
           <a class="btn btn-sm btn-ghost" href="${esc(buildYoutubeSearchUrl(entry, "sheet_piano"))}" target="_blank" rel="noopener noreferrer">검색 ${icon("external", 12)}</a>
           ${cloud.isAdmin() ? `<button type="button" class="btn btn-sm btn-ghost" id="btn-comp-hymn-link">${linked ? "수정" : "영상연결"}</button>` : ""}
         </div>
@@ -33290,10 +33506,10 @@ function renderCompanionHymnBody(ctx) {
               </div>
             </form>` : ""}
 
-      ${embedUrl ? `<div class="yt-embed-wrap">
-              <iframe src="${esc(embedUrl)}" title="${esc(entry.number + "장 " + entry.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      ${video?.embedUrl ? `<div class="yt-embed-wrap">
+              <iframe src="${esc(video.embedUrl)}" title="${esc(video.videoTitle || entry.number + "장 " + entry.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
             </div>
-            ${watchUrl ? `<div class="between"><span class="soft" style="font-size:11.5px;">${esc(linked.channelName)}</span><a class="soft" style="font-size:11.5px;" href="${esc(watchUrl)}" target="_blank" rel="noopener noreferrer">YouTube에서 열기</a></div>` : ""}` : `<p class="soft" style="font-size:12.5px;">연결된 YouTube 영상이 없습니다. 위 찬송가공회 버튼을 눌러 재생하거나${cloud.isAdmin() ? " [영상연결]로 앱 내 영상을 등록하세요." : " 관리자에게 영상 연결을 요청해 주세요."}</p>`}
+            ${video.watchUrl ? `<div class="between"><span class="soft" style="font-size:11.5px;">${esc(video.channelName)}</span><a class="soft" style="font-size:11.5px;" href="${esc(video.watchUrl)}" target="_blank" rel="noopener noreferrer">YouTube에서 열기</a></div>` : ""}` : `<p class="soft" style="font-size:12.5px;">연결된 YouTube 영상이 없습니다. 위 찬송가공회 버튼을 눌러 재생하거나${cloud.isAdmin() ? " [영상연결]로 앱 내 영상을 등록하세요." : " 관리자에게 영상 연결을 요청해 주세요."}</p>`}
     </div>
   `;
 }
@@ -33874,7 +34090,7 @@ function openOnboardingModal(ctx, { startStep = 0 } = {}) {
 
           <div class="modal-foot between onb-foot">
             ${step > 0 ? `<button type="button" class="btn onb-action-btn" id="btn-onb-prev">${icon("chevronLeft", 16)} 이전</button>` : "<span></span>"}
-            ${step < TOTAL_STEPS - 1 ? `<button type="button" class="btn btn-primary onb-action-btn" id="btn-onb-next">다음 ${icon("chevronRight", 16)}</button>` : `<button type="button" class="btn btn-primary onb-action-btn" id="btn-onb-start">오늘의 말씀 시작하기</button>`}
+            ${step < TOTAL_STEPS - 1 ? `<button type="button" class="btn btn-primary onb-action-btn" id="btn-onb-next">다음 ${icon("chevronRight", 16)}</button>` : `<button type="button" class="btn btn-primary onb-action-btn" id="btn-onb-start">말씀 읽기 시작하기</button>`}
           </div>
         </div>
       </div>
@@ -33908,7 +34124,7 @@ function openOnboardingModal(ctx, { startStep = 0 } = {}) {
       };
     const startBtn = container.querySelector("#btn-onb-start");
     if (startBtn)
-      startBtn.onclick = () => finish("today");
+      startBtn.onclick = () => finish("bible");
     container.querySelectorAll("[data-onb-jump]").forEach((el) => {
       el.onclick = () => finish(el.dataset.onbJump);
     });
@@ -33976,7 +34192,8 @@ function renderInlineHymnCard(ctx, hymnNumber, slotLabel, idx) {
   if (!entry)
     return "";
   const linked = cloud.getHymnLink(entry.number);
-  const embedUrl = linked ? buildYoutubeEmbedUrl(linked.youtubeId) : null;
+  const video = resolveHymnVideo(entry, linked);
+  const officialUrl = entry.officialVideoId ? buildYoutubeWatchUrl(entry.officialVideoId) : buildOfficialHymnChannelSearchUrl(entry);
   return `
     <section class="sheet-paper stack-sm ws-block">
       <div class="between" style="gap:8px;flex-wrap:wrap;">
@@ -33985,7 +34202,7 @@ function renderInlineHymnCard(ctx, hymnNumber, slotLabel, idx) {
           <h2 class="ws-section-title" style="margin-top:4px;">새찬송가 ${entry.number}장 · ${esc(entry.title)}</h2>
         </div>
         <div class="inline-row" style="gap:4px;">
-          <a class="btn btn-sm btn-primary" href="${esc(buildOfficialHymnChannelSearchUrl(entry))}" target="_blank" rel="noopener noreferrer">찬송가공회 ${icon("external", 12)}</a>
+          <a class="btn btn-sm btn-ghost" href="${esc(officialUrl)}" target="_blank" rel="noopener noreferrer">찬송가공회 ${icon("external", 12)}</a>
           <a class="btn btn-sm btn-ghost" href="${esc(buildYoutubeSearchUrl(entry, "sheet_piano"))}" target="_blank" rel="noopener noreferrer">검색 ${icon("external", 12)}</a>
           ${cloud.isAdmin() ? `<button type="button" class="btn btn-sm btn-ghost" data-ws-hymn-link="${entry.number}" data-ws-hymn-idx="${idx}">${linked ? "영상수정" : "영상연결"}</button>` : ""}
         </div>
@@ -33999,9 +34216,10 @@ function renderInlineHymnCard(ctx, hymnNumber, slotLabel, idx) {
               </div>
             </form>` : ""}
 
-      ${embedUrl ? `<div class="yt-embed-wrap">
-              <iframe src="${esc(embedUrl)}" title="${esc(entry.number + "장 " + entry.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-            </div>` : `<p class="soft" style="font-size:12.5px;">연결된 앱 내 영상이 없습니다. 위 찬송가공회 버튼을 눌러 반주를 재생하세요.</p>`}
+      ${video?.embedUrl ? `<div class="yt-embed-wrap">
+              <iframe src="${esc(video.embedUrl)}" title="${esc(video.videoTitle || entry.number + "장 " + entry.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+            </div>
+            <div class="between"><span class="soft" style="font-size:11.5px;">${esc(video.channelName)}</span>${video.watchUrl ? `<a class="soft" style="font-size:11.5px;" href="${esc(video.watchUrl)}" target="_blank" rel="noopener noreferrer">YouTube에서 열기</a>` : ""}</div>` : `<p class="soft" style="font-size:12.5px;">연결된 앱 내 영상이 없습니다. 위 찬송가공회 버튼을 눌러 반주를 재생하세요.</p>`}
     </section>
   `;
 }
@@ -35091,6 +35309,19 @@ function mountBookmarks(ctx) {
 }
 
 // public/js/views/hymns.js
+function renderVideoEmbedHtml(video, fallbackTitle) {
+  if (!video?.embedUrl)
+    return "";
+  return `
+    <div class="stack-sm no-print">
+      <div class="between">
+        <span class="soft" style="font-size:12px;">${esc(video.channelName)}${video.videoTitle ? ` · ${esc(video.videoTitle)}` : ""}</span>
+        ${video.watchUrl ? `<a class="btn btn-sm btn-ghost" href="${esc(video.watchUrl)}" target="_blank" rel="noopener noreferrer">YouTube ${icon("external", 12)}</a>` : ""}
+      </div>
+      <div class="yt-embed-wrap"><iframe src="${esc(video.embedUrl)}" title="${esc(video.videoTitle || fallbackTitle)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+    </div>
+  `;
+}
 function renderCatalogHtml(ctx) {
   const { state: state2, cloud } = ctx;
   const query2 = state2.hymnSearchQuery.trim();
@@ -35151,26 +35382,32 @@ function renderHymns(ctx) {
   const entry = getHymnEntry(state2.activeHymnNumber) || getHymnEntry(HYMNS[0].number);
   const isBm = cloud.isBookmarked(`hymn:${entry.number}`);
   const linked = cloud.getHymnLink(entry.number);
-  const embedUrl = linked ? buildYoutubeEmbedUrl(linked.youtubeId) : null;
-  const watchUrl = linked ? buildYoutubeWatchUrl(linked.youtubeId) : null;
+  const video = resolveHymnVideo(entry, linked);
   const linkedCount = cloud.getHymnLinkCount();
+  const showLinkedTab = linkedCount > 0 || cloud.isAdmin();
+  if (!showLinkedTab && state2.hymnFilterMode === "linked")
+    state2.hymnFilterMode = "all";
+  const officialExternalUrl = entry.officialVideoId ? buildYoutubeWatchUrl(entry.officialVideoId) : buildOfficialHymnChannelSearchUrl(entry);
   const titleText = `${entry.number}장 ${entry.title}`;
   const metaParts = [entry.category, entry.oldNumber ? `통일 ${entry.oldNumber}장` : ""].filter(Boolean);
   return `
     <div class="split-pane">
       <aside class="split-sidebar no-print">
-        <div class="search-field">
-          <span class="search-icon">${icon("search", 15)}</span>
-          <input class="input" id="hymn-search-input" value="${esc(state2.hymnSearchQuery)}" placeholder="장수, 제목 검색" autocomplete="off" />
-          <span class="search-trailing">
-            <button type="button" class="icon-btn" id="btn-clear-hymn-search" aria-label="지우기" style="${state2.hymnSearchQuery ? "" : "display:none;"}">${icon("close", 14)}</button>
-          </span>
+        <div class="search-field-group">
+          <div class="search-field">
+            <span class="search-icon">${icon("search", 15)}</span>
+            <input class="input" id="hymn-search-input" value="${esc(state2.hymnSearchQuery)}" placeholder="장수, 제목 검색" autocomplete="off" />
+            <span class="search-trailing">
+              <button type="button" class="icon-btn" id="btn-clear-hymn-search" aria-label="지우기" style="${state2.hymnSearchQuery ? "" : "display:none;"}">${icon("close", 14)}</button>
+            </span>
+          </div>
+          ${renderHymnSearchNoticeHtml("hymn-lyrics-notice")}
         </div>
 
-        <div class="segmented" style="width:100%;justify-content:space-between;">
-          <button type="button" class="${state2.hymnFilterMode === "all" ? "active" : ""}" data-hymn-filter="all" style="flex:1;">전체 645</button>
-          <button type="button" class="${state2.hymnFilterMode === "linked" ? "active" : ""}" data-hymn-filter="linked" style="flex:1;">연결 영상 ${linkedCount}</button>
-        </div>
+        ${showLinkedTab ? `<div class="segmented" style="width:100%;justify-content:space-between;">
+                <button type="button" class="${state2.hymnFilterMode === "all" ? "active" : ""}" data-hymn-filter="all" style="flex:1;">전체 645</button>
+                <button type="button" class="${state2.hymnFilterMode === "linked" ? "active" : ""}" data-hymn-filter="linked" style="flex:1;">연결 ${linkedCount}</button>
+              </div>` : ""}
 
         ${state2.hymnFilterMode === "all" && !state2.hymnSearchQuery.trim() ? `<div class="pill-row">${HYMN_RANGES.map((r, i2) => `<button type="button" class="chip ${state2.hymnRangeIdx === i2 ? "active" : ""}" data-hymn-range="${i2}">${r.short}</button>`).join("")}</div>` : ""}
 
@@ -35190,7 +35427,7 @@ function renderHymns(ctx) {
           </div>
 
           <div class="hymn-links no-print">
-            <a class="btn btn-sm btn-primary" href="${esc(buildOfficialHymnChannelSearchUrl(entry))}" target="_blank" rel="noopener noreferrer">찬송가공회 YouTube ${icon("external", 12)}</a>
+            <a class="btn btn-sm btn-ghost" href="${esc(officialExternalUrl)}" target="_blank" rel="noopener noreferrer">찬송가공회 YouTube ${icon("external", 12)}</a>
             <a class="btn btn-sm btn-ghost" href="${esc(buildYoutubeSearchUrl(entry, "sheet_piano"))}" target="_blank" rel="noopener noreferrer">YouTube 검색 ${icon("external", 12)}</a>
             ${cloud.isAdmin() ? `<button type="button" class="btn btn-sm btn-ghost" id="btn-toggle-hymn-link-form">${linked ? "영상 수정" : "영상 연결"}</button>` : ""}
           </div>
@@ -35208,13 +35445,7 @@ function renderHymns(ctx) {
                   </div>
                 </form>` : ""}
 
-          ${embedUrl ? `<div class="stack-sm no-print">
-                  <div class="between">
-                    <span class="soft" style="font-size:12px;">${esc(linked.channelName)}${linked.videoTitle ? ` · ${esc(linked.videoTitle)}` : ""}</span>
-                    ${watchUrl ? `<a class="btn btn-sm btn-ghost" href="${esc(watchUrl)}" target="_blank" rel="noopener noreferrer">YouTube ${icon("external", 12)}</a>` : ""}
-                  </div>
-                  <div class="yt-embed-wrap"><iframe src="${esc(embedUrl)}" title="${esc(linked.videoTitle || titleText)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
-                </div>` : `<p class="soft" style="font-size:13px;">연결된 YouTube 영상이 아직 없습니다. 위 찬송가공회 YouTube 링크를 이용하거나${cloud.isAdmin() ? " [영상 연결]로 앱 내 반주 영상을 등록해 주세요." : " 관리자가 영상을 연결하면 앱 안에서 바로 재생됩니다."}</p>`}
+          ${video ? renderVideoEmbedHtml(video, titleText) : `<p class="soft" style="font-size:13px;">연결된 YouTube 영상이 아직 없습니다. 위 찬송가공회 YouTube 링크를 이용해 주세요.</p>`}
         </article>
       </div>
     </div>
@@ -35239,6 +35470,7 @@ function mountHymns(ctx) {
     };
   }
   bindHymnItems(ctx, document.getElementById("hymn-list-results"));
+  bindInfoPopovers(document);
   document.querySelectorAll("[data-hymn-filter]").forEach((el) => {
     el.onclick = () => {
       state2.hymnFilterMode = el.dataset.hymnFilter;
@@ -35740,20 +35972,23 @@ function renderSearch(ctx) {
   return `
     <div class="reading-col stack-md">
       <div class="stack-sm">
-        <div class="search-field">
-          <span class="search-icon">${icon("search", 15)}</span>
-          <input
-            class="input"
-            id="fuzzy-search-input"
-            value="${esc(state2.searchQuery)}"
-            placeholder="성경, 찬송가, 예배순서지 (예: 요 3:16, ㅇㅎㅂㅇ)"
-            autocomplete="off"
-          />
-          <span class="search-trailing">
-            <button type="button" class="icon-btn" id="btn-clear-search" aria-label="지우기" style="${state2.searchQuery ? "" : "display:none;"}">
-              ${icon("close", 14)}
-            </button>
-          </span>
+        <div class="search-field-group">
+          <div class="search-field">
+            <span class="search-icon">${icon("search", 15)}</span>
+            <input
+              class="input"
+              id="fuzzy-search-input"
+              value="${esc(state2.searchQuery)}"
+              placeholder="성경, 찬송가(장수·제목), 예배순서지 (예: 요 3:16, ㅇㅎㅂㅇ)"
+              autocomplete="off"
+            />
+            <span class="search-trailing">
+              <button type="button" class="icon-btn" id="btn-clear-search" aria-label="지우기" style="${state2.searchQuery ? "" : "display:none;"}">
+                ${icon("close", 14)}
+              </button>
+            </span>
+          </div>
+          ${state2.searchCategory === "all" || state2.searchCategory === "hymn" ? renderHymnSearchNoticeHtml("search-lyrics-notice") : ""}
         </div>
 
         <div class="segmented" role="tablist">
@@ -35800,276 +36035,15 @@ function mountSearch(ctx) {
     };
   });
   bindResultEvents2(ctx, document.getElementById("fuzzy-search-results"));
+  bindInfoPopovers(document);
   if ((state2.searchCategory === "worship" || state2.searchCategory === "all") && !state2.worshipLoaded && !state2.worshipLoading) {
     ensureWorshipDirectoryLoaded(ctx, { onDone: () => refreshSearchResults(ctx) });
-  }
-}
-
-// public/js/views/today.js
-var CATEGORIES = [
-  ["all", "전체"],
-  ["qt", "매일 QT"],
-  ["family", "가정예배"]
-];
-var fetchSeq2 = 0;
-function formatTodayKorean() {
-  try {
-    return new Intl.DateTimeFormat("ko-KR", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      weekday: "short",
-      timeZone: "Asia/Seoul"
-    }).format(new Date);
-  } catch {
-    return new Date().toISOString().slice(0, 10);
-  }
-}
-function getFilteredDevotionals(state2) {
-  const items = Array.isArray(state2.devotionalItems) ? state2.devotionalItems : [];
-  if (state2.devotionalCategory && state2.devotionalCategory !== "all") {
-    return items.filter((item) => item.category === state2.devotionalCategory);
-  }
-  return items;
-}
-function renderListHtml(ctx) {
-  const { state: state2, cloud } = ctx;
-  const items = getFilteredDevotionals(state2);
-  if (state2.devotionalLoading && items.length === 0) {
-    return `<div class="empty-state"><span>오늘의 묵상을 불러오는 중...</span></div>`;
-  }
-  if (state2.devotionalError && items.length === 0) {
-    return `
-      <div class="empty-state">
-        <span>${esc(state2.devotionalError)}</span>
-        <button type="button" class="btn btn-sm" id="btn-today-retry">다시 시도</button>
-      </div>`;
-  }
-  if (items.length === 0) {
-    return `<div class="empty-state"><span>표시할 묵상이 없습니다</span></div>`;
-  }
-  return `
-    <div class="list-stack">
-      ${items.map((item) => {
-    const isBm = cloud.isBookmarked(`dev:${item.id}`);
-    const parsedRef = item.scriptureRef ? parseScriptureRefRange(item.scriptureRef) : null;
-    const metaPrefix = [item.sourceName, item.domain].filter(Boolean).join(" · ");
-    const metaHtml = item.publishedAt ? `${esc(metaPrefix)} · <span class="nowrap">${esc(item.publishedAt)}</span>` : esc(metaPrefix);
-    return `
-            <div class="list-row worship-row">
-              <a
-                class="worship-row-link"
-                href="${esc(item.url)}"
-                data-dev-open="${esc(item.id)}"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <div class="inline-row" style="gap:6px;flex-wrap:wrap;margin-bottom:3px;">
-                  <span class="badge-subtle">${esc(item.categoryLabel || "묵상")}</span>
-                  ${item.scriptureRef ? `<span class="soft" style="font-size:12.5px;font-weight:500;">${esc(item.scriptureRef)}</span>` : ""}
-                </div>
-                <div class="list-row-title worship-title">${esc(item.title)}</div>
-                <div class="list-row-meta">${metaHtml}</div>
-              </a>
-              <div class="list-row-actions worship-row-actions">
-                ${parsedRef ? `<button type="button" class="btn btn-sm btn-ghost" data-dev-bible="${esc(item.scriptureRef)}" title="빠른 성경 본문">본문</button>` : ""}
-                ${item.hymnNumber ? `<button type="button" class="btn btn-sm btn-ghost" data-dev-hymn="${item.hymnNumber}" title="빠른 찬송가">찬송 ${item.hymnNumber}</button>` : ""}
-                <button
-                  type="button"
-                  class="icon-btn"
-                  data-dev-bm="${esc(item.id)}"
-                  aria-label="${isBm ? "북마크 편집" : "북마크"}"
-                  title="${isBm ? "북마크 편집" : "북마크"}"
-                >
-                  ${icon(isBm ? "bookmarkFilled" : "bookmark", 14)}
-                </button>
-              </div>
-            </div>`;
-  }).join("")}
-    </div>
-  `;
-}
-function bindListEvents(ctx, scope) {
-  if (!scope)
-    return;
-  const { state: state2, openBookmarkModal: openBookmarkModal2 } = ctx;
-  const retryBtn = scope.querySelector("#btn-today-retry");
-  if (retryBtn) {
-    retryBtn.onclick = () => ensureDevotionalsLoaded(ctx, { forceRefresh: true });
-  }
-  scope.querySelectorAll("[data-dev-open]").forEach((el) => {
-    el.onclick = (e2) => {
-      if (e2.metaKey || e2.ctrlKey || e2.shiftKey)
-        return;
-      e2.preventDefault();
-      const item = (state2.devotionalItems || []).find((x2) => x2.id === el.dataset.devOpen);
-      if (item)
-        ctx.openExternalViewer?.(item);
-    };
-  });
-  scope.querySelectorAll("[data-dev-bible]").forEach((el) => {
-    el.onclick = (e2) => {
-      e2.preventDefault();
-      e2.stopPropagation();
-      ctx.openBibleCompanion?.({ ref: el.dataset.devBible });
-    };
-  });
-  scope.querySelectorAll("[data-dev-hymn]").forEach((el) => {
-    el.onclick = (e2) => {
-      e2.preventDefault();
-      e2.stopPropagation();
-      const num = parseInt(el.dataset.devHymn, 10);
-      if (Number.isInteger(num))
-        ctx.openHymnCompanion?.(num);
-    };
-  });
-  scope.querySelectorAll("[data-dev-bm]").forEach((el) => {
-    el.onclick = (e2) => {
-      e2.preventDefault();
-      e2.stopPropagation();
-      const item = (state2.devotionalItems || []).find((x2) => x2.id === el.dataset.devBm);
-      if (!item)
-        return;
-      openBookmarkModal2({
-        type: "devotional",
-        refKey: `dev:${item.id}`,
-        title: item.title,
-        content: item.url,
-        tags: [item.category === "family" ? "가정" : "묵상"],
-        note: [item.sourceName, item.scriptureRef, item.publishedAt].filter(Boolean).join(" · ")
-      });
-    };
-  });
-}
-function refreshTodayDom(ctx) {
-  const { state: state2 } = ctx;
-  const listEl = document.getElementById("today-devotional-list");
-  const countEl = document.getElementById("today-count");
-  const refreshBtn = document.getElementById("btn-today-refresh");
-  if (countEl) {
-    const count = getFilteredDevotionals(state2).length;
-    countEl.textContent = state2.devotionalLoaded ? `${count}` : "";
-  }
-  if (refreshBtn) {
-    refreshBtn.disabled = Boolean(state2.devotionalLoading);
-    const svg = refreshBtn.querySelector("svg");
-    if (svg)
-      svg.classList.toggle("icon-spin", Boolean(state2.devotionalLoading));
-  }
-  if (listEl) {
-    listEl.innerHTML = renderListHtml(ctx);
-    bindListEvents(ctx, listEl);
-  }
-}
-async function ensureDevotionalsLoaded(ctx, { forceRefresh = false } = {}) {
-  const { state: state2 } = ctx;
-  if (!forceRefresh && (state2.devotionalLoaded || state2.devotionalLoading))
-    return;
-  const seq = ++fetchSeq2;
-  state2.devotionalLoading = true;
-  state2.devotionalError = "";
-  refreshTodayDom(ctx);
-  try {
-    const qs = forceRefresh ? "?refresh=1" : "";
-    const res = await fetch(getApiUrl(`/api/devotionals/live${qs}`), { cache: "no-store" });
-    const data = await res.json();
-    if (seq !== fetchSeq2)
-      return;
-    if (!res.ok)
-      throw new Error(data.error || `HTTP ${res.status}`);
-    state2.devotionalItems = Array.isArray(data.items) ? data.items : [];
-    state2.devotionalLoaded = true;
-    state2.devotionalLoading = false;
-    state2.devotionalError = "";
-    if (forceRefresh)
-      showToast("최신 묵상 목록을 불러왔습니다.");
-  } catch (err) {
-    if (seq !== fetchSeq2)
-      return;
-    state2.devotionalLoading = false;
-    state2.devotionalError = err?.message || "오늘의 묵상을 불러오지 못했습니다.";
-    if (forceRefresh)
-      showToast(state2.devotionalError);
-  }
-  refreshTodayDom(ctx);
-}
-function renderToday(ctx) {
-  const { state: state2 } = ctx;
-  const count = getFilteredDevotionals(state2).length;
-  return `
-    <div class="reading-col stack-md">
-      <form id="today-search-form" class="search-field" role="search">
-        <span class="search-icon">${icon("search", 15)}</span>
-        <input
-          class="input"
-          id="today-search-input"
-          placeholder="성경, 찬송가, 가정예배지 검색"
-          autocomplete="off"
-        />
-        <span class="search-trailing"><kbd class="kbd">⌘K</kbd></span>
-      </form>
-
-      <div class="toolbar">
-        <div class="inline-row">
-          <h1 style="font-size:18px;font-weight:600;letter-spacing:-0.02em;">오늘의 묵상</h1>
-          <span class="soft" id="today-count" style="font-size:12.5px;">${state2.devotionalLoaded ? count : ""}</span>
-        </div>
-        <div class="inline-row" style="gap:6px;">
-          <span class="soft nowrap" style="font-size:12.5px;">${esc(formatTodayKorean())}</span>
-          <button
-            type="button"
-            class="icon-btn"
-            id="btn-today-refresh"
-            title="최신 목록 갱신"
-            aria-label="최신 목록 갱신"
-            ${state2.devotionalLoading ? "disabled" : ""}
-          >
-            ${icon("refresh", 15)}
-          </button>
-        </div>
-      </div>
-
-      <div class="pill-row">
-        ${CATEGORIES.map(([id, label]) => `<button type="button" class="chip ${state2.devotionalCategory === id ? "active" : ""}" data-dev-cat="${id}">${label}</button>`).join("")}
-      </div>
-
-      <div id="today-devotional-list">${renderListHtml(ctx)}</div>
-    </div>
-  `;
-}
-function mountToday(ctx) {
-  const { state: state2, render, navigateTo } = ctx;
-  const form = document.getElementById("today-search-form");
-  if (form) {
-    form.onsubmit = (e2) => {
-      e2.preventDefault();
-      state2.searchQuery = document.getElementById("today-search-input")?.value || "";
-      navigateTo({ tab: "search" });
-      requestAnimationFrame(() => document.getElementById("fuzzy-search-input")?.focus());
-    };
-  }
-  const refreshBtn = document.getElementById("btn-today-refresh");
-  if (refreshBtn) {
-    if (state2.devotionalLoading)
-      refreshBtn.querySelector("svg")?.classList.add("icon-spin");
-    refreshBtn.onclick = () => ensureDevotionalsLoaded(ctx, { forceRefresh: true });
-  }
-  document.querySelectorAll("[data-dev-cat]").forEach((el) => {
-    el.onclick = () => {
-      state2.devotionalCategory = el.dataset.devCat;
-      render();
-    };
-  });
-  bindListEvents(ctx, document.getElementById("today-devotional-list"));
-  if (!state2.devotionalLoaded && !state2.devotionalLoading) {
-    ensureDevotionalsLoaded(ctx);
   }
 }
 
 // public/js/app.js
 var VIEWS = {
   approval: { render: renderApproval, mount: mountApproval },
-  today: { render: renderToday, mount: mountToday },
   bible: { render: renderBible, mount: mountBible },
   search: { render: renderSearch, mount: mountSearch },
   bookmarks: { render: renderBookmarks, mount: mountBookmarks },
@@ -36177,7 +36151,7 @@ function renderAuthControls() {
       document.getElementById("btn-sign-out").onclick = async () => {
         resetOnboardingSessionFlag();
         await signOutUser();
-        state.tab = "approval";
+        clearPersistedRoute(state);
         showToast("로그아웃되었습니다.");
       };
     } else {
@@ -36237,7 +36211,7 @@ function renderNavs() {
   });
 }
 function render() {
-  state.tab = resolveAllowedTab(cloud, state.tab);
+  syncTabWithAuth(cloud, state, resolveAllowedTab);
   renderAuthControls();
   renderNavs();
   const root = document.getElementById("app-root");
@@ -36264,7 +36238,7 @@ function openQuickSearch() {
   navigateTo({ tab: "search" });
   requestAnimationFrame(() => document.getElementById("fuzzy-search-input")?.focus());
 }
-document.getElementById("brand-home").onclick = () => navigateTo({ tab: "today" });
+document.getElementById("brand-home").onclick = () => navigateTo({ tab: "bible" });
 document.getElementById("btn-quick-search").onclick = openQuickSearch;
 document.getElementById("btn-open-guide").onclick = () => {
   if (cloud.isApprovedOrAdmin())
@@ -36310,7 +36284,12 @@ if ("serviceWorker" in navigator && window.location.protocol !== "capacitor:") {
   navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
 }
 if (!normalizeLocalhostIfNeeded()) {
+  hydrateRouteFromLocation(state);
   router.init();
+  window.addEventListener("hashchange", () => {
+    if (applyRouteToState(parseRouteFromHash(window.location.hash), state))
+      render();
+  });
   registerNativeBackHandler(() => router.handleBack());
   applyThemeAndFont();
   cloud.startAuthListener();

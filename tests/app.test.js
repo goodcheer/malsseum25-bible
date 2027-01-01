@@ -18,11 +18,6 @@ import {
   classifyWorshipTopics,
   fetchLiveWorshipDirectory
 } from '../server/worshipDirectory.js';
-import {
-  DEVOTIONAL_SOURCES,
-  clearDevotionalCache,
-  fetchLiveDevotionalDirectory
-} from '../server/devotionalDirectory.js';
 import fs from 'node:fs';
 import {
   BIBLE_CHAPTERS,
@@ -274,19 +269,22 @@ test('RBAC approval gate restricts unapproved users to approval view and hides a
     assert.equal(resolveAllowedTab(guestCloud, tab), 'approval');
   }
 
-  // Approved user: full app tabs, ZERO path to approval or admin
+  // Approved user: full app tabs, ZERO path to approval or admin or today
   const approvedTabs = getActiveTabs(approvedCloud);
   assert.deepEqual(approvedTabs.map((t) => t.id), BASE_TABS.map((t) => t.id));
   assert.equal(approvedTabs.some((t) => t.id === 'approval'), false);
-  assert.equal(resolveAllowedTab(approvedCloud, 'approval'), 'today');
-  assert.equal(resolveAllowedTab(approvedCloud, 'admin'), 'today');
+  assert.equal(approvedTabs.some((t) => t.id === 'today'), false);
+  assert.equal(resolveAllowedTab(approvedCloud, 'approval'), 'bible');
+  assert.equal(resolveAllowedTab(approvedCloud, 'today'), 'bible');
+  assert.equal(resolveAllowedTab(approvedCloud, 'admin'), 'bible');
   assert.equal(resolveAllowedTab(approvedCloud, 'hymns'), 'hymns');
 
   // Admin user: full app + admin tab, ZERO path to approval
   const adminTabs = getActiveTabs(adminCloud);
   assert.equal(adminTabs.some((t) => t.id === 'approval'), false);
   assert.equal(adminTabs.some((t) => t.id === 'admin'), true);
-  assert.equal(resolveAllowedTab(adminCloud, 'approval'), 'today');
+  assert.equal(resolveAllowedTab(adminCloud, 'approval'), 'bible');
+  assert.equal(resolveAllowedTab(adminCloud, 'today'), 'bible');
   assert.equal(resolveAllowedTab(adminCloud, 'admin'), 'admin');
 });
 
@@ -354,70 +352,9 @@ test('Senior onboarding store manages optional walkthrough completion, progressi
   assert.equal(s2.hasDismissedTips(), false);
 });
 
-test('Live daily QT and devotional directory extracts metadata from all 7 direct sources, caches, and removes hardcoded DAILY_DEVOTIONALS', async () => {
-  clearDevotionalCache();
-  assert.equal(DEVOTIONAL_SOURCES.length, 7);
-
-  const mockFetch = async (url) => {
-    const u = String(url);
-    const okHtml = (body) => ({ ok: true, status: 200, text: async () => body });
-    if (u.includes('duranno.com')) {
-      return okHtml('<h1><span>미가 6 : 1~8</span><em>은혜를 베푸신 하나님이 바라시는 삶</em></h1><button onclick="location.href=\'bible.asp?qtDate=2026-12-27\'"></button>');
-    }
-    if (u.includes('sum.su.or.kr')) {
-      return okHtml('<div id="dailybible_info">매일성경 2026.12.27 (일)</div><div class="bible_text" id="bible_text">붉은 옷을 입으신 하나님</div><div id="bibleinfo_box">본문 : 이사야(Isaiah) 63:1 - 63:14 찬송가 63장</div>');
-    }
-    if (u.includes('bskorea.or.kr')) {
-      return okHtml('<div>2026년 12월 27일</div><p>12월의 주제 : 사랑과 기쁨에 거하게 하는 말씀</p><p class="today-range">오늘의 말씀: 요한복음 1:35-51</p>');
-    }
-    if (u.includes('godpia.com')) {
-      return okHtml('<h6>고린도후서 11:7~15</h6><div class="title-h5-a"><h5>자신은 낮추고 그리스도만 높이라</h5></div><a class="go-more qt-cal"><span class="text">2026-12-27</span></a>');
-    }
-    if (u.includes('kmib.co.kr')) {
-      return okHtml('<a href="/article/20261225500369">[가정예배 365-12월 27일] 키도 마음도 자라는 아이들</a>');
-    }
-    if (u.includes('pckworld.com')) {
-      return okHtml('<a href="/article.php?aid=11319782754" class="sectiontitle">아기 예수님의 따뜻한 가정</a><font class="title2">2026.12.23</font>');
-    }
-    if (u.includes('woorichurch.org')) {
-      return okHtml('<table><tr class="sboard_list_line common"><td><a href="read.asp?board_seq=83&seq=428591">[한 구절 가정예배] 2026년 12월 27일</a></td><td class="col04">2026.12.27</td></tr></table>');
-    }
-    return { ok: false, status: 404, text: async () => '' };
-  };
-
-  const first = await fetchLiveDevotionalDirectory({ fetchImpl: mockFetch, forceRefresh: true, now: () => 1_700_000_000_000 });
-  assert.equal(first.cached, false);
-  assert.equal(first.sources.filter((s) => s.ok).length, 7);
-  assert.equal(first.items.length, 7);
-
-  const duranno = first.items.find((i) => i.sourceId === 'duranno-qt');
-  assert.ok(duranno && duranno.scriptureRef === '미가 6:1~8' && duranno.publishedAt === '2026-12-27');
-  const su = first.items.find((i) => i.sourceId === 'su-daily');
-  assert.ok(su && su.title === '붉은 옷을 입으신 하나님' && su.scriptureRef === '이사야 63:1~63:14');
-  const bsk = first.items.find((i) => i.sourceId === 'bskorea-daily');
-  assert.ok(bsk && bsk.scriptureRef === '요한복음 1:35~51');
-  assert.ok(first.items.every((i) => !('body' in i) && !('meditation' in i) && !i.url.includes('news.google.com')));
-
-  const qtOnly = await fetchLiveDevotionalDirectory({ fetchImpl: mockFetch, category: 'qt', now: () => 1_700_000_005_000 });
-  assert.equal(qtOnly.cached, true);
-  assert.equal(qtOnly.items.length, 4);
-  assert.ok(qtOnly.items.every((i) => i.category === 'qt'));
-
-  // Verify HTTP endpoint /api/devotionals/live
-  const server = createServer({ fetchImpl: mockFetch });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const { port } = server.address();
-  try {
-    const res = await fetch(`http://127.0.0.1:${port}/api/devotionals/live?category=family`);
-    assert.equal(res.status, 200);
-    const json = await res.json();
-    assert.equal(json.items.length, 3);
-    assert.ok(json.items.every((i) => i.category === 'family'));
-  } finally {
-    server.close();
-  }
-
-  // Hardcoded DAILY_DEVOTIONALS removed from data.js
+test('Hardcoded DAILY_DEVOTIONALS and devotional directory endpoints stay removed', async () => {
+  assert.equal(fs.existsSync(new URL('../server/devotionalDirectory.js', import.meta.url)), false);
+  assert.equal(fs.existsSync(new URL('../public/js/views/today.js', import.meta.url)), false);
   const dataMod = await import('../public/js/data.js');
   assert.equal('DAILY_DEVOTIONALS' in dataMod, false);
 });
@@ -836,7 +773,8 @@ test('Hybrid 1-645 Korean Hymnal index loads all 645 entries, supports unified/f
     extractYoutubeVideoId,
     buildYoutubeEmbedUrl,
     buildYoutubeSearchUrl,
-    buildOfficialHymnChannelSearchUrl
+    buildOfficialHymnChannelSearchUrl,
+    resolveHymnVideo
   } = await import('../public/js/hymnCatalog.js');
 
   const rawIndex = JSON.parse(
@@ -846,6 +784,7 @@ test('Hybrid 1-645 Korean Hymnal index loads all 645 entries, supports unified/f
   for (let i = 0; i < 645; i++) {
     assert.equal(rawIndex[i].n, i + 1, `Expected hymn number ${i + 1}`);
     assert.ok(typeof rawIndex[i].t === 'string' && rawIndex[i].t.trim().length > 0);
+    assert.match(String(rawIndex[i].v || ''), /^[a-zA-Z0-9_-]{11}$/, `Expected valid official video ID on hymn ${i + 1}`);
     assert.equal('lyrics' in rawIndex[i], false, 'Copyrighted lyrics must not be stored in hymns-index.json');
   }
 
@@ -858,6 +797,13 @@ test('Hybrid 1-645 Korean Hymnal index loads all 645 entries, supports unified/f
   assert.equal(getHymnEntry(305).oldNumber, 405);
   assert.equal(getHymnEntry(94).title, '주 예수보다 더 귀한 것은 없네');
   assert.equal(getHymnEntry(645).title, '아멘');
+
+  const resolvedOfficial = resolveHymnVideo(getHymnEntry(305), null);
+  assert.equal(resolvedOfficial.source, 'official');
+  assert.ok(resolvedOfficial.embedUrl.startsWith('https://www.youtube-nocookie.com/embed/'));
+  const resolvedOverride = resolveHymnVideo(getHymnEntry(305), { youtubeId: 'dQw4w9WgXcQ', channelName: '관리자' });
+  assert.equal(resolvedOverride.source, 'custom');
+  assert.equal(resolvedOverride.youtubeId, 'dQw4w9WgXcQ');
 
   const numHits = searchHymnCatalog('305');
   assert.equal(numHits[0].entry.number, 305);
@@ -933,10 +879,41 @@ test('worshipLocalParser extracts Korean scripture verse ranges and hymn numbers
   assert.equal(extracted.scriptures[1].chapterKey, 'psa:23');
 });
 
-test('createRouter enforces hierarchical back-gesture stack and root double-back exit guard', async () => {
-  const { createRouter } = await import('../public/js/router.js');
+test('router preserves hash routes across reload and enforces hierarchical back-gesture stack with bible root exit guard', async () => {
+  const {
+    createRouter,
+    parseRouteFromHash,
+    serializeRouteToHash,
+    applyRouteToState,
+    syncTabWithAuth
+  } = await import('../public/js/router.js');
+
+  // Hash route parsing & serialization (rejects removed 'today' tab)
+  assert.equal(parseRouteFromHash('#today'), null);
+  assert.deepEqual(parseRouteFromHash('#hymns/305'), { tab: 'hymns', hymnNumber: 305 });
+  assert.deepEqual(parseRouteFromHash('#bible/jhn:3:16'), { tab: 'bible', chapterKey: 'jhn:3', verse: 16 });
+  assert.equal(serializeRouteToHash({ tab: 'hymns', activeHymnNumber: 305 }), '#hymns/305');
+  assert.equal(serializeRouteToHash({ tab: 'bible', activeChapterKey: 'psa:23', selectedVerse: 1 }), '#bible/psa:23:1');
+
+  const routeState = {
+    tab: 'bible',
+    requestedTab: 'bible',
+    activeChapterKey: 'psa:23',
+    pickerBookId: 'psa',
+    selectedVerse: null,
+    activeHymnNumber: 1,
+    hymnRangeIdx: 0,
+    customChapters: {}
+  };
+  applyRouteToState(parseRouteFromHash('#hymns/305'), routeState);
+  assert.equal(syncTabWithAuth({ isApprovedOrAdmin: () => false, isAdmin: () => false }, routeState), 'approval');
+  assert.equal(routeState.requestedTab, 'hymns');
+  assert.equal(syncTabWithAuth({ isApprovedOrAdmin: () => true, isAdmin: () => false }, routeState), 'hymns');
+  assert.equal(routeState.activeHymnNumber, 305);
+
   const mockState = {
-    tab: 'today',
+    tab: 'bible',
+    requestedTab: 'bible',
     activeChapterKey: 'psa:23',
     showBookPicker: false,
     selectedVerse: null,
@@ -958,7 +935,7 @@ test('createRouter enforces hierarchical back-gesture stack and root double-back
     now: () => nowMs
   });
 
-  // Navigate today -> worship -> externalViewer -> companion -> modal
+  // Navigate bible -> worship -> externalViewer -> companion -> modal
   router.pushRoute('worship');
   mockState.tab = 'worship';
   mockState.externalViewer.open = true;
@@ -975,7 +952,7 @@ test('createRouter enforces hierarchical back-gesture stack and root double-back
   assert.equal(mockState.externalViewer.open, false, '3rd back closes external viewer');
 
   assert.equal(router.handleBack(), true);
-  assert.equal(mockState.tab, 'today', '4th back returns to previous tab (today)');
+  assert.equal(mockState.tab, 'bible', '4th back returns to previous tab (bible)');
 
   // Root guard: 1st back at root shows toast & stays; 2nd back within 2s exits (returns false)
   assert.equal(router.handleBack(), true);

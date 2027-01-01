@@ -72,10 +72,64 @@ const ICONS = {
   edit: '<path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17ZM13.5 6.5l4 4"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
   refresh: '<path d="M20 11a8 8 0 1 0 2 5.3"/><path d="M20 4v7h-7"/>',
-  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.1-2.5 3.7"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none"/>'
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.1-2.5 3.7"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none"/>'
 };
 
 export function icon(name, size = 15) {
   const paths = ICONS[name] || '';
   return `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+}
+
+export function renderHymnSearchNoticeHtml(popoverId = 'hymn-lyrics-info') {
+  return `
+    <div class="search-notice" data-info-popover>
+      <span>찬송가 가사 검색 미지원</span>
+      <button
+        type="button"
+        class="info-popover-btn"
+        data-info-popover-btn
+        aria-expanded="false"
+        aria-controls="${esc(popoverId)}"
+        aria-label="찬송가 가사 검색 미지원 이유"
+        title="이유 보기"
+      >${icon('info', 14)}</button>
+      <div class="info-popover" id="${esc(popoverId)}" role="tooltip">
+        <strong>가사 검색을 지원하지 않는 이유</strong>
+        <p>21세기 새찬송가 가사는 저작권 보호 대상이어서 서비스에 내장하지 않았습니다. 장수(새찬송가·통일찬송가) 또는 제목으로 검색해 주세요.</p>
+      </div>
+    </div>
+  `;
+}
+
+function closeAllInfoPopovers(except = null) {
+  document.querySelectorAll('[data-info-popover].open').forEach((wrap) => {
+    if (wrap === except) return;
+    wrap.classList.remove('open');
+    wrap.querySelector('[data-info-popover-btn]')?.setAttribute('aria-expanded', 'false');
+  });
+}
+
+export function bindInfoPopovers(scope = document) {
+  if (!scope) return;
+  if (!bindInfoPopovers._globalBound && typeof document !== 'undefined') {
+    bindInfoPopovers._globalBound = true;
+    document.addEventListener('click', (e) => {
+      if (!e.target?.closest?.('[data-info-popover]')) closeAllInfoPopovers();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAllInfoPopovers();
+    });
+  }
+  scope.querySelectorAll('[data-info-popover-btn]').forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const wrap = btn.closest('[data-info-popover]');
+      if (!wrap) return;
+      const nextOpen = !wrap.classList.contains('open');
+      closeAllInfoPopovers(wrap);
+      wrap.classList.toggle('open', nextOpen);
+      btn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+    };
+  });
 }

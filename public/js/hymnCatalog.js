@@ -12,6 +12,7 @@ import { HYMNS } from './data.js';
 import { fuzzySearchItems } from './fuzzySearch.js';
 
 export const OFFICIAL_HYMN_KOREA_URL = 'https://hymnkorea.org/48';
+export const OFFICIAL_HYMN_CHANNEL_NAME = '(재)한국찬송가공회';
 export const OFFICIAL_HYMN_YOUTUBE_CHANNEL_ID = 'UCqkzDEVDiAoSgUP6Hkqyc3A';
 export const OFFICIAL_HYMN_YOUTUBE_CHANNEL_URL = `https://www.youtube.com/channel/${OFFICIAL_HYMN_YOUTUBE_CHANNEL_ID}`;
 export const TOTAL_HYMNS = 645;
@@ -42,6 +43,7 @@ function buildFallbackEntries() {
     title: h.title,
     oldNumber: null,
     category: h.category || '찬송가',
+    officialVideoId: null,
     builtIn: h
   })).sort((a, b) => a.number - b.number);
 }
@@ -54,6 +56,8 @@ function hydrateEntries(rawList) {
     if (!Number.isInteger(n) || n < 1 || n > TOTAL_HYMNS || !t) continue;
     const rawOld = row?.o ?? row?.oldNumber;
     const o = Number.isInteger(Number(rawOld)) && Number(rawOld) > 0 ? Number(rawOld) : null;
+    const rawVideo = String(row?.v ?? row?.officialVideoId ?? '').trim();
+    const v = YOUTUBE_ID_RE.test(rawVideo) ? rawVideo : null;
     const builtIn = BUILT_IN_HYMN_MAP.get(n) || null;
     const c = String(row?.c ?? row?.category ?? builtIn?.category ?? '찬송가').trim();
     list.push({
@@ -61,6 +65,7 @@ function hydrateEntries(rawList) {
       title: t,
       oldNumber: o,
       category: c,
+      officialVideoId: v,
       builtIn
     });
   }
@@ -92,7 +97,7 @@ export async function ensureHymnIndexLoaded(onLoaded) {
   }
   if (!catalogPromise) {
     catalogStatus = 'loading';
-    catalogPromise = fetch('/data/hymns-index.json')
+    catalogPromise = fetch('/data/hymns-index.json?v=27')
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -129,6 +134,7 @@ export function getHymnEntry(num) {
     title: builtIn?.title || `새찬송가 ${n}장`,
     oldNumber: null,
     category: builtIn?.category || '찬송가',
+    officialVideoId: null,
     builtIn
   };
 }
@@ -137,9 +143,6 @@ function getSearchItems() {
   if (searchItemsCache) return searchItemsCache;
   searchItemsCache = catalogEntries.map((entry) => {
     const oldLabel = entry.oldNumber ? `통일${entry.oldNumber} 구${entry.oldNumber}` : '';
-    const lyricsSnippet = entry.builtIn
-      ? (entry.builtIn.lyrics || []).join(' ')
-      : '';
     return {
       id: `hymn:${entry.number}`,
       type: 'hymn',
@@ -147,7 +150,7 @@ function getSearchItems() {
       oldNumber: entry.oldNumber,
       title: `새찬송가 ${entry.number}장. ${entry.title}`,
       subtitle: `${entry.category}${entry.oldNumber ? ` · 통일 ${entry.oldNumber}장` : ''}`,
-      body: lyricsSnippet || `${entry.title} ${entry.category} ${oldLabel}`,
+      body: `${entry.title} ${entry.category} ${oldLabel}`.trim(),
       tags: [
         `${entry.number}장`,
         String(entry.number),
@@ -161,7 +164,7 @@ function getSearchItems() {
 }
 
 /**
- * Searches all 1~645 hymns by:
+ * Searches all 1~645 hymns by (lyrics search intentionally unsupported):
  * - Exact new hymnal number ("305", "305장", "새찬송가 305")
  * - Unified hymnal number ("통일405", "통일 405장", "구 405", or secondary numeric match)
  * - Korean title / chosung / Jamo typo-tolerant fuzzy search
@@ -185,7 +188,7 @@ export function searchHymnCatalog(query, options = {}) {
         oldNumber: entry.oldNumber,
         title: `새찬송가 ${entry.number}장. ${entry.title}`,
         subtitle: `${entry.category}${entry.oldNumber ? ` · 통일 ${entry.oldNumber}장` : ''}`,
-        body: entry.builtIn ? (entry.builtIn.lyrics || []).join(' ') : `${entry.title} (${entry.category})`,
+        body: `${entry.title} (${entry.category})`,
         entry
       },
       entry,
@@ -323,4 +326,35 @@ export function buildOfficialHymnChannelSearchUrl(hymn) {
   const title = String(hymn?.title || '').trim();
   const query = `${number}장 ${title}`.trim();
   return `${OFFICIAL_HYMN_YOUTUBE_CHANNEL_URL}/search?query=${encodeURIComponent(query)}`;
+}
+
+/**
+ * Resolves the active embeddable YouTube video for a hymn:
+ * 1) Admin-curated Firestore override (`customLink`) when present & valid
+ * 2) Official `(재)한국찬송가공회` YouTube channel video ID from hymns-index.json
+ */
+export function resolveHymnVideo(entry, customLink = null) {
+  const customId = customLink ? extractYoutubeVideoId(customLink.youtubeId) : null;
+  if (customId) {
+    return {
+      youtubeId: customId,
+      embedUrl: buildYoutubeEmbedUrl(customId),
+      watchUrl: buildYoutubeWatchUrl(customId),
+      channelName: String(customLink.channelName || '').trim() || '연결된 영상',
+      videoTitle: String(customLink.videoTitle || '').trim(),
+      source: 'custom'
+    };
+  }
+  const officialId = entry ? extractYoutubeVideoId(entry.officialVideoId) : null;
+  if (officialId) {
+    return {
+      youtubeId: officialId,
+      embedUrl: buildYoutubeEmbedUrl(officialId),
+      watchUrl: buildYoutubeWatchUrl(officialId),
+      channelName: OFFICIAL_HYMN_CHANNEL_NAME,
+      videoTitle: `[찬송가 ${entry.number}장] ${entry.title}`,
+      source: 'official'
+    };
+  }
+  return null;
 }

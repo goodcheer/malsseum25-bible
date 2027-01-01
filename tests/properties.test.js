@@ -44,8 +44,8 @@ import {
   isSafeExternalUrl,
   makeSafeItemId
 } from '../server/worshipDirectory.js';
-import { extractHymnNumberFromText } from '../server/devotionalDirectory.js';
 import {
+  OFFICIAL_HYMN_CHANNEL_NAME,
   OFFICIAL_HYMN_YOUTUBE_CHANNEL_ID,
   setHymnIndexData,
   getHymnEntry,
@@ -54,7 +54,8 @@ import {
   buildYoutubeEmbedUrl,
   buildYoutubeWatchUrl,
   buildYoutubeSearchUrl,
-  buildOfficialHymnChannelSearchUrl
+  buildOfficialHymnChannelSearchUrl,
+  resolveHymnVideo
 } from '../public/js/hymnCatalog.js';
 import { parseScriptureRefRange, extractWorshipReferences } from '../public/js/worshipLocalParser.js';
 import { createRouter } from '../public/js/router.js';
@@ -529,6 +530,16 @@ test('Property 5 [Bug #5]: 1~645 Hymn catalog lookup/search invariants & YouTube
     (num) => {
       const entry = getHymnEntry(num);
       assert.ok(entry && entry.number === num && entry.title.length > 0);
+      assert.ok(entry.officialVideoId && /^[a-zA-Z0-9_-]{11}$/.test(entry.officialVideoId), `Hymn ${num} missing officialVideoId`);
+      const officialVideo = resolveHymnVideo(entry, null);
+      assert.ok(
+        officialVideo &&
+          officialVideo.source === 'official' &&
+          officialVideo.channelName === OFFICIAL_HYMN_CHANNEL_NAME &&
+          officialVideo.embedUrl === `https://www.youtube-nocookie.com/embed/${entry.officialVideoId}?rel=0`
+      );
+      const customVideo = resolveHymnVideo(entry, { youtubeId: 'dQw4w9WgXcQ', channelName: '테스트' });
+      assert.ok(customVideo && customVideo.source === 'custom' && customVideo.youtubeId === 'dQw4w9WgXcQ');
       if (entry.builtIn) {
         assert.ok(Array.isArray(entry.builtIn.lyrics) && entry.builtIn.lyrics.length > 0);
         assert.equal(entry.builtIn.verses, undefined);
@@ -635,9 +646,9 @@ test('Property 6: New Year seasonal tagging (Dec 26–Jan 7), keyword classifica
 });
 
 /* ============================================================================
- * PROPERTY 7 (Local Worship Reference Parser & Devotional Hymn Extractor)
- * Ensures pasted text and devotional headers reliably parse valid Korean Bible
- * verse ranges and 1..645 hymn numbers while rejecting invalid ranges.
+ * PROPERTY 7 (Local Worship Reference Parser)
+ * Ensures pasted text reliably parses valid Korean Bible verse ranges and
+ * 1..645 hymn numbers while rejecting invalid ranges.
  * ============================================================================ */
 test('Property 7: Local Korean scripture verse-range & 1..645 hymn parser soundness', async () => {
   await assertProperty(
@@ -658,9 +669,6 @@ test('Property 7: Local Korean scripture verse-range & 1..645 hymn parser soundn
       assert.equal(parsed.verseStart, vStart);
       assert.equal(parsed.verseEnd, vEnd);
 
-      assert.equal(extractHymnNumberFromText(`찬송가 ${hymnNum}장`), hymnNum);
-      assert.equal(extractHymnNumberFromText(`찬송가 ${badHymn}장`), null);
-
       const extracted = extractWorshipReferences(`본문: ${refStr}\n찬송: 새찬송가 ${hymnNum}장 / ${badHymn}장`);
       assert.ok(extracted.scriptures.some((s) => s.chapterKey === `${book.id}:1` && s.verseStart === vStart));
       assert.deepEqual(extracted.hymns, [hymnNum]);
@@ -674,7 +682,7 @@ test('Property 7: Local Korean scripture verse-range & 1..645 hymn parser soundn
  * Historical bug: Mobile back gesture immediately exited the web app because
  * no History API stack or root sentinel existed.
  * ============================================================================ */
-test('Property 8: Randomized back-gesture sequences strictly unwind overlays -> subviews -> history -> root 2s exit guard', async () => {
+test('Property 8: Randomized back-gesture sequences strictly unwind overlays -> subviews -> history -> root (bible) 2s exit guard', async () => {
   await assertProperty(
     arb.array(
       arb.constantFrom('nav_bible', 'nav_worship', 'nav_hymns', 'open_modal', 'open_companion', 'open_viewer', 'open_session', 'back'),
@@ -682,7 +690,8 @@ test('Property 8: Randomized back-gesture sequences strictly unwind overlays -> 
     ),
     (ops) => {
       const mockState = {
-        tab: 'today',
+        tab: 'bible',
+        requestedTab: 'bible',
         activeChapterKey: 'psa:23',
         showBookPicker: false,
         selectedVerse: null,
@@ -731,7 +740,7 @@ test('Property 8: Randomized back-gesture sequences strictly unwind overlays -> 
             mockState.worshipSession.open ||
             mockState.externalViewer.open ||
             router.getStackDepth() > 0 ||
-            mockState.tab !== 'today';
+            mockState.tab !== 'bible';
           const handled = router.handleBack();
           if (hadAnyLayer) {
             assert.equal(handled, true, 'Back gesture must NEVER exit while an overlay, subview, or history entry exists');
@@ -746,19 +755,24 @@ test('Property 8: Randomized back-gesture sequences strictly unwind overlays -> 
 });
 
 /* ============================================================================
- * PROPERTY 9 (Lightweight Cleanup Invariants)
- * Verifies removed 11-hymn ABC/piano engine, low-quality TTS, and default
- * Korean-only Bible configuration stay cleanly enforced.
+ * PROPERTY 9 (Lightweight Cleanup & Deleted Features Invariants)
+ * Verifies removed 11-hymn ABC/piano engine, low-quality TTS, 오늘 묵상
+ * (today.js / devotionalDirectory.js), and default Korean-only Bible stay enforced.
  * ============================================================================ */
-test('Property 9: Removed abcjs/piano/browser-TTS modules stay deleted and Bible defaults to Korean-only', () => {
+test('Property 9: Removed abcjs/piano/browser-TTS/today modules stay deleted and Bible defaults to Korean-only', () => {
   assert.equal(Boolean(PACKAGE_JSON.dependencies?.abcjs), false, 'abcjs dependency must stay removed');
-  for (const removedFile of ['hymnScores.js', 'audioPlayer.js', 'ui/hymnSheet.js']) {
+  for (const removedFile of ['hymnScores.js', 'audioPlayer.js', 'ui/hymnSheet.js', 'views/today.js']) {
     assert.equal(
       fs.existsSync(new URL(`../public/js/${removedFile}`, import.meta.url)),
       false,
       `Removed module must not exist: public/js/${removedFile}`
     );
   }
+  assert.equal(
+    fs.existsSync(new URL('../server/devotionalDirectory.js', import.meta.url)),
+    false,
+    'Removed server/devotionalDirectory.js must stay deleted'
+  );
   assert.match(STATE_JS_SOURCE, /showEnglish:\s*false/, 'Bible must default to Korean-only (showEnglish: false)');
   assert.equal(ALL_PUBLIC_JS_SOURCE.includes('speechSynthesis'), false, 'Low-quality browser speechSynthesis TTS must stay removed');
 });
@@ -889,7 +903,6 @@ test('Property 11: Modular view boundaries, slim app.js controller, approval gat
     'bookmarks.js',
     'hymns.js',
     'search.js',
-    'today.js',
     'worship.js'
   ];
   const actualViews = fs

@@ -4,7 +4,7 @@
 
 import { highlightText } from '../fuzzySearch.js';
 import { runUnifiedSearch } from '../state.js';
-import { bindImeInput, esc, icon } from '../ui/dom.js';
+import { bindImeInput, bindInfoPopovers, esc, icon, renderHymnSearchNoticeHtml } from '../ui/dom.js';
 import { ensureWorshipDirectoryLoaded } from './worship.js';
 
 let lastSearchResults = [];
@@ -74,20 +74,23 @@ export function renderSearch(ctx) {
   return `
     <div class="reading-col stack-md">
       <div class="stack-sm">
-        <div class="search-field">
-          <span class="search-icon">${icon('search', 15)}</span>
-          <input
-            class="input"
-            id="fuzzy-search-input"
-            value="${esc(state.searchQuery)}"
-            placeholder="성경, 찬송가, 예배순서지 (예: 요 3:16, ㅇㅎㅂㅇ)"
-            autocomplete="off"
-          />
-          <span class="search-trailing">
-            <button type="button" class="icon-btn" id="btn-clear-search" aria-label="지우기" style="${state.searchQuery ? '' : 'display:none;'}">
-              ${icon('close', 14)}
-            </button>
-          </span>
+        <div class="search-field-group">
+          <div class="search-field">
+            <span class="search-icon">${icon('search', 15)}</span>
+            <input
+              class="input"
+              id="fuzzy-search-input"
+              value="${esc(state.searchQuery)}"
+              placeholder="성경, 찬송가(장수·제목), 예배순서지 (예: 요 3:16, ㅇㅎㅂㅇ)"
+              autocomplete="off"
+            />
+            <span class="search-trailing">
+              <button type="button" class="icon-btn" id="btn-clear-search" aria-label="지우기" style="${state.searchQuery ? '' : 'display:none;'}">
+                ${icon('close', 14)}
+              </button>
+            </span>
+          </div>
+          ${state.searchCategory === 'all' || state.searchCategory === 'hymn' ? renderHymnSearchNoticeHtml('search-lyrics-notice') : ''}
         </div>
 
         <div class="segmented" role="tablist">
@@ -146,6 +149,7 @@ export function mountSearch(ctx) {
   });
 
   bindResultEvents(ctx, document.getElementById('fuzzy-search-results'));
+  bindInfoPopovers(document);
 
   if ((state.searchCategory === 'worship' || state.searchCategory === 'all') && !state.worshipLoaded && !state.worshipLoading) {
     ensureWorshipDirectoryLoaded(ctx, { onDone: () => refreshSearchResults(ctx) });

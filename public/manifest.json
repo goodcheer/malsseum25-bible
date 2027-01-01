@@ -2,7 +2,7 @@
   "name": "말씀25",
   "short_name": "말씀25",
   "description": "성경 66권, 통합 검색, 북마크, 가정예배, 찬송가",
-  "start_url": "/#today",
+  "start_url": "/#bible",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
