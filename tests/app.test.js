@@ -1042,6 +1042,30 @@ test('External viewer auto-parses real worship scripture/hymn formats, blocks di
   assert.equal(fullRenders, 0, 'Closing companion must NOT trigger full render() or reload iframe');
 });
 
+test('APK QR install promo shows on web, hides inside native Capacitor APK, and respects session/7-day dismissal', async () => {
+  const { shouldShowApkPromo, APK_RELEASE_PAGE_URL, APK_DIRECT_DOWNLOAD_URL } = await import('../public/js/ui/apkPromo.js');
+  assert.ok(APK_RELEASE_PAGE_URL.endsWith('/releases/latest'));
+  assert.ok(APK_DIRECT_DOWNLOAD_URL.endsWith('/malsseum25-android.apk'));
+
+  const qrSvg = fs.readFileSync(new URL('../public/icons/apk-download-qr.svg', import.meta.url), 'utf8');
+  assert.ok(qrSvg.includes('<svg') && qrSvg.includes('<path'), 'Expected valid static SVG QR code');
+
+  const sess = new Map();
+  const loc = new Map();
+  const mkStore = (m) => ({ getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) });
+
+  assert.equal(shouldShowApkPromo({ isNative: true, sessionStore: mkStore(sess), localStore: mkStore(loc) }), false);
+  assert.equal(shouldShowApkPromo({ isNative: false, sessionStore: mkStore(sess), localStore: mkStore(loc), now: () => 1000 }), true);
+
+  sess.set('bible25_apk_promo_session_v1', '1');
+  assert.equal(shouldShowApkPromo({ isNative: false, sessionStore: mkStore(sess), localStore: mkStore(loc), now: () => 1000 }), false);
+
+  sess.clear();
+  loc.set('bible25_apk_promo_hide_until_v1', String(5000));
+  assert.equal(shouldShowApkPromo({ isNative: false, sessionStore: mkStore(sess), localStore: mkStore(loc), now: () => 4000 }), false);
+  assert.equal(shouldShowApkPromo({ isNative: false, sessionStore: mkStore(sess), localStore: mkStore(loc), now: () => 6000 }), true);
+});
+
 
 
 

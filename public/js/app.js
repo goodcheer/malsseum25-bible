@@ -12,6 +12,7 @@ import {
   applyRouteToState, applyThemeAndFont, clearPersistedRoute, createCloudStore, createNavigator,
   getActiveTabs, hydrateRouteFromLocation, parseRouteFromHash, resolveAllowedTab, state, syncTabWithAuth
 } from './state.js';
+import { mountApkPromo } from './ui/apkPromo.js';
 import {
   mountCompanionDrawer, openBibleCompanion, openExternalViewer, openHymnCompanion,
   renderCompanionDrawer, renderCompanionOnly, syncExternalViewerRoot, syncNativeSplitBounds
@@ -247,6 +248,7 @@ if (!normalizeLocalhostIfNeeded()) {
   applyThemeAndFont();
   cloud.startAuthListener();
   render();
+  mountApkPromo();
 
   const refreshAfterDataLoad = () => {
     if (!cloud.isApprovedOrAdmin()) return;
