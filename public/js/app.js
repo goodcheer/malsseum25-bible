@@ -13,8 +13,8 @@ import {
   getActiveTabs, hydrateRouteFromLocation, parseRouteFromHash, resolveAllowedTab, state, syncTabWithAuth
 } from './state.js';
 import {
-  mountCompanionDrawer, mountExternalViewer, openBibleCompanion, openExternalViewer,
-  openHymnCompanion, renderCompanionDrawer, renderExternalViewer
+  mountCompanionDrawer, openBibleCompanion, openExternalViewer, openHymnCompanion,
+  renderCompanionDrawer, renderCompanionOnly, syncExternalViewerRoot, syncNativeSplitBounds
 } from './ui/companionDrawer.js';
 import { esc, icon, showToast } from './ui/dom.js';
 import { closeModal, openBookmarkModal as openBmModal } from './ui/modals.js';
@@ -60,11 +60,17 @@ const router = createRouter({
     if (modal?.querySelector('#onb-modal-bg')) onboarding.markCompleted();
     closeModal();
   },
+  onCloseCompanion: () => {
+    state.companion.autoSyncAllowed = false;
+    syncNativeSplitBounds(state);
+    renderCompanionOnly(ctx);
+  },
   onCloseExternalViewer: () => {
     if (state.externalViewer.nativeActive) {
       state.externalViewer.nativeActive = false;
       closeNativeSplitWebView();
     }
+    syncExternalViewerRoot(ctx);
   },
   showToast
 });
@@ -192,8 +198,7 @@ function render() {
   mountContextualTip(ctx);
   view.mount(ctx);
 
-  const extRoot = document.getElementById('external-viewer-root');
-  if (extRoot) { extRoot.innerHTML = renderExternalViewer(ctx); mountExternalViewer(ctx); }
+  syncExternalViewerRoot(ctx);
   const compRoot = document.getElementById('companion-drawer-root');
   if (compRoot) { compRoot.innerHTML = renderCompanionDrawer(ctx); mountCompanionDrawer(ctx); }
 

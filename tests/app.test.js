@@ -961,6 +961,87 @@ test('router preserves hash routes across reload and enforces hierarchical back-
   assert.equal(router.handleBack(), false);
 });
 
+test('External viewer auto-parses real worship scripture/hymn formats, blocks disallowed URLs, rewrites mobile pckworld to HTTPS, and closes companion without full render', async () => {
+  const { extractWorshipReferences } = await import('../public/js/worshipLocalParser.js');
+  const { isAllowedWorshipDomain } = await import('../server/worshipDirectory.js');
+  const { createRouter } = await import('../public/js/router.js');
+
+  // Abbreviated book names + colon/titled hymns + unified parenthetical ignored
+  const pck = extractWorshipReferences('본문: 마 1:18~25 ▶찬송: 108장');
+  assert.equal(pck.scriptures[0]?.chapterKey, 'mat:1');
+  assert.equal(pck.scriptures[0]?.verseStart, 18);
+  assert.equal(pck.scriptures[0]?.verseEnd, 25);
+  assert.deepEqual(pck.hymns, [108]);
+
+  const kmib = extractWorshipReferences("찬송 : ‘예수가 우리를 부르는 소리’ 528장(통318)\n본문 : 고린도전서 1장 1~3절");
+  assert.equal(kmib.scriptures[0]?.chapterKey, '1co:1');
+  assert.equal(kmib.scriptures[0]?.verseEnd, 3);
+  assert.deepEqual(kmib.hymns, [528]);
+
+  // Allowlist blocks non-worship / SSRF hosts
+  assert.equal(isAllowedWorshipDomain('https://www.pckworld.com/article.php?aid=11327932672'), true);
+  assert.equal(isAllowedWorshipDomain('https://m.pckworld.com/article.php?aid=11327932672'), true);
+  assert.equal(isAllowedWorshipDomain('https://evil.example.com/article'), false);
+  assert.equal(isAllowedWorshipDomain('http://127.0.0.1:8080/secret'), false);
+
+  // HTTP endpoint /api/worship-orders/extract-refs returns ONLY factual refs, zero prose
+  clearDirectoryCache();
+  const mockArticleFetch = async () => ({
+    ok: true,
+    status: 200,
+    text: async () => '<html><body><p>본문: 시 23:1~6</p><p>▶찬송: 40장</p><p>설교 본문 문장</p></body></html>'
+  });
+  const server = createServer({ fetchImpl: mockArticleFetch });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  try {
+    const okRes = await fetch(
+      `http://127.0.0.1:${port}/api/worship-orders/extract-refs?url=${encodeURIComponent('https://www.pckworld.com/article.php?aid=11327932672')}`
+    );
+    assert.equal(okRes.status, 200);
+    const json = await okRes.json();
+    assert.equal(json.scriptures[0]?.chapterKey, 'psa:23');
+    assert.deepEqual(json.hymns, [40]);
+    assert.equal('body' in json, false);
+
+    const badRes = await fetch(
+      `http://127.0.0.1:${port}/api/worship-orders/extract-refs?url=${encodeURIComponent('https://evil.example.com/x')}`
+    );
+    assert.equal(badRes.status, 400);
+  } finally {
+    server.close();
+  }
+
+  // Mobile pckworld URL rewrite prevents http:// mixed-content blank iframe
+  const drawerSrc = fs.readFileSync(new URL('../public/js/ui/companionDrawer.js', import.meta.url), 'utf8');
+  assert.ok(drawerSrc.includes("parsed.hostname = 'm.pckworld.com'"));
+  assert.ok(drawerSrc.includes('export function renderCompanionOnly'));
+  assert.ok(drawerSrc.includes('export function syncExternalViewerRoot'));
+
+  // Closing companion via back gesture uses onCloseCompanion without triggering full render()
+  let fullRenders = 0;
+  let companionCloses = 0;
+  const mockState = {
+    tab: 'worship',
+    activeChapterKey: 'psa:23',
+    showBookPicker: false,
+    companion: { open: true },
+    worshipSession: { open: false },
+    externalViewer: { open: true }
+  };
+  const router = createRouter({
+    state: mockState,
+    render: () => { fullRenders++; },
+    onCloseCompanion: () => { companionCloses++; },
+    win: { scrollY: 0, scrollTo: () => {}, addEventListener: () => {} },
+    hist: { pushState: () => {}, replaceState: () => {}, back: () => {} }
+  });
+  assert.equal(router.handleBack(), true);
+  assert.equal(mockState.companion.open, false);
+  assert.equal(companionCloses, 1);
+  assert.equal(fullRenders, 0, 'Closing companion must NOT trigger full render() or reload iframe');
+});
+
 
 
 

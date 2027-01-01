@@ -108,12 +108,16 @@ export const state = {
     open: false,
     title: '',
     url: '',
+    embedUrl: '',
     sourceName: '',
     domain: '',
     embeddable: true,
     nativeActive: false,
     scriptureRef: '',
-    hymnNumber: null
+    hymnNumber: null,
+    scriptures: [],
+    hymns: [],
+    refsLoading: false
   },
 
   // Global Quick Bible/Hymn Companion Drawer (bottom sheet / side panel)
@@ -126,7 +130,8 @@ export const state = {
     showFullChapter: false,
     hymnNumber: 305,
     hymnQuery: '',
-    showInlineLinkForm: false
+    showInlineLinkForm: false,
+    autoSyncAllowed: false
   },
 
   // Admin

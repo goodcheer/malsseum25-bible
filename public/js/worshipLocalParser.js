@@ -1,24 +1,34 @@
 /**
- * Client-Side Local Reference Parser for Family Worship Mode
- * Parses Korean Bible references (with verse ranges) and hymn numbers strictly
- * in-browser from user-pasted text or form inputs.
+ * Shared Reference Parser for Family Worship Mode & External Worship Metadata
+ * Parses Korean Bible references (with verse ranges) and hymn numbers (1..645)
+ * from text or form inputs without retaining or returning prose.
  */
 
 import { BIBLE_BOOKS } from './data.js';
 import { parseBibleReference } from './bibleLoader.js';
 
-const BOOK_NAME_TOKENS = BIBLE_BOOKS.flatMap((b) => [b.name, b.short, ...(b.aliases || [])])
+const BOOK_NAME_TOKENS = BIBLE_BOOKS.flatMap((b) => [b.name, b.abbr, ...(b.aliases || [])])
   .filter((t) => typeof t === 'string' && t.trim().length > 0)
   .sort((a, b) => b.length - a.length);
 
 const ESCAPED_BOOKS = BOOK_NAME_TOKENS.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
 
 const SCRIPTURE_GLOBAL_RE = new RegExp(
-  `(${ESCAPED_BOOKS})\\s*(\\d{1,3})\\s*(?:(?:장|편)\\s*(?:(\\d{1,3})\\s*(?:[~\\-–—]\\s*(?:\\d{1,3}\\s*[:장편]\\s*)?(\\d{1,3}))?\\s*절?)?|:\\s*(\\d{1,3})(?:\\s*[~\\-–—]\\s*(?:\\d{1,3}\\s*:\\s*)?(\\d{1,3}))?\\s*절?)`,
+  `(?<![가-힣])(${ESCAPED_BOOKS})\\s*(\\d{1,3})\\s*(?:(?:장|편)\\s*(?:(\\d{1,3})\\s*(?:[~\\-–—]\\s*(?:\\d{1,3}\\s*[:장편]\\s*)?(\\d{1,3}))?\\s*절?)?|:\\s*(\\d{1,3})(?:\\s*[~\\-–—]\\s*(?:\\d{1,3}\\s*:\\s*)?(\\d{1,3}))?\\s*절?)`,
   'g'
 );
 
-const HYMN_GLOBAL_RE = /(?:새\s*찬송가?|통일\s*찬송가?|찬송가|찬송)\s*(?:제\s*)?(\d{1,3})\s*장?/g;
+// Matches:
+// - "찬송: 108장", "찬송가 559장", "새찬송가 143장", "찬송 305, 559장"
+// - "찬송 : ‘예수가 우리를 부르는 소리’ 528장(통318)" (title between label and number)
+const HYMN_CONTEXT_RE =
+  /(?:새\s*찬송가?|찬송가|찬송|찬양)\s*(?:[:：·\-–—]\s*)?(?:(?:제\s*)?(\d{1,3})\s*장?(?:\s*(?:,|\/|·|및)\s*(?:제\s*)?(\d{1,3})\s*장?)?|['"‘’“”「」『』\[\]가-힣\s,!?.]{1,36}?(?:제\s*)?(\d{1,3})\s*장)/g;
+
+const LABELED_SCRIPTURE_SEGMENT_RE =
+  /(?:성경\s*봉독|성경\s*말씀|말씀\s*봉독|오늘의\s*말씀|본문\s*말씀|성경|본문|말씀)\s*[:：·\-–—]?\s*[^\n]{0,80}/g;
+
+const LABELED_HYMN_SEGMENT_RE =
+  /(?:시작\s*찬송|결단\s*찬송|마침\s*찬송|경배\s*찬송|찬송가|새\s*찬송가?|찬송)\s*[:：·\-–—]?\s*[^\n]{0,60}/g;
 
 /**
  * Parses a single Korean Bible reference string including optional verse range.
@@ -70,32 +80,65 @@ export function parseScriptureRefRange(raw) {
   };
 }
 
+function stripUnifiedHymnParentheticals(text) {
+  return String(text || '').replace(/\(\s*(?:통일?|구)\s*(?:찬송가?)?\s*\d{1,3}\s*장?\s*\)/g, ' ');
+}
+
+function collectScriptures(src, out, seen, max = 8) {
+  for (const m of src.matchAll(SCRIPTURE_GLOBAL_RE)) {
+    const parsed = parseScriptureRefRange(m[0]);
+    if (!parsed) continue;
+    const key = `${parsed.chapterKey}:${parsed.verseStart || ''}-${parsed.verseEnd || ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(parsed);
+    if (out.length >= max) break;
+  }
+}
+
+function collectHymns(src, out, seen, max = 8) {
+  const cleaned = stripUnifiedHymnParentheticals(src);
+  for (const m of cleaned.matchAll(HYMN_CONTEXT_RE)) {
+    // Skip explicit "통일찬송가 N장" / "구찬송가 N장" mentions
+    const prefix = cleaned.slice(Math.max(0, (m.index || 0) - 4), m.index || 0);
+    if (/(?:통일|통|구)\s*$/.test(prefix)) continue;
+
+    for (const rawNum of [m[1], m[2], m[3]]) {
+      if (!rawNum) continue;
+      const n = parseInt(rawNum, 10);
+      if (!Number.isInteger(n) || n < 1 || n > 645 || seen.has(n)) continue;
+      seen.add(n);
+      out.push(n);
+      if (out.length >= max) return;
+    }
+  }
+}
+
 /**
  * Extracts unique Korean Bible references and hymn numbers (1..645) from freeform text.
+ * Prioritizes explicitly labeled worship headers ("본문:", "성경봉독:", "찬송:") first.
  */
 export function extractWorshipReferences(text) {
   const src = String(text || '');
   const scriptures = [];
   const seenScriptures = new Set();
 
-  for (const m of src.matchAll(SCRIPTURE_GLOBAL_RE)) {
-    const parsed = parseScriptureRefRange(m[0]);
-    if (!parsed) continue;
-    const key = `${parsed.chapterKey}:${parsed.verseStart || ''}-${parsed.verseEnd || ''}`;
-    if (seenScriptures.has(key)) continue;
-    seenScriptures.add(key);
-    scriptures.push(parsed);
+  for (const seg of src.matchAll(LABELED_SCRIPTURE_SEGMENT_RE)) {
+    collectScriptures(seg[0], scriptures, seenScriptures, 8);
     if (scriptures.length >= 8) break;
+  }
+  if (scriptures.length < 8) {
+    collectScriptures(src, scriptures, seenScriptures, 8);
   }
 
   const hymns = [];
   const seenHymns = new Set();
-  for (const m of src.matchAll(HYMN_GLOBAL_RE)) {
-    const n = parseInt(m[1], 10);
-    if (!Number.isInteger(n) || n < 1 || n > 645 || seenHymns.has(n)) continue;
-    seenHymns.add(n);
-    hymns.push(n);
+  for (const seg of src.matchAll(LABELED_HYMN_SEGMENT_RE)) {
+    collectHymns(seg[0], hymns, seenHymns, 8);
     if (hymns.length >= 8) break;
+  }
+  if (hymns.length < 8) {
+    collectHymns(src, hymns, seenHymns, 8);
   }
 
   return { scriptures, hymns };

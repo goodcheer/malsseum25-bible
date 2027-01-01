@@ -6,6 +6,8 @@
  * Never fetches or parses individual post bodies, PDFs, HWP files, or images.
  */
 
+import { extractWorshipReferences } from '../public/js/worshipLocalParser.js';
+
 const USER_AGENT =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Malsseum25/2.0';
 
@@ -1057,9 +1059,121 @@ async function fetchTextWithTimeout(fetchImpl, url, timeoutMs) {
 }
 
 let baseCache = null; // { items, sources, fetchedAtMs, fetchedAt }
+const refsCache = new Map(); // url -> { scriptures, hymns, fetchedAtMs }
+const REFS_CACHE_MAX = 200;
 
 export function clearDirectoryCache() {
   baseCache = null;
+  refsCache.clear();
+}
+
+export function isAllowedWorshipDomain(rawUrl) {
+  if (!isSafeExternalUrl(rawUrl)) return false;
+  const host = normalizeDomain(rawUrl).replace(/^m\./, '');
+  if (!host) return false;
+  for (const src of WORSHIP_SOURCES) {
+    if (host === src.domain || host.endsWith(`.${src.domain}`)) return true;
+  }
+  return false;
+}
+
+async function fetchArticleHtmlForRefs(fetchImpl, url, timeoutMs = 6000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetchImpl(url, {
+      signal: controller.signal,
+      redirect: 'follow',
+      headers: {
+        'User-Agent': USER_AGENT,
+        Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8'
+      }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (typeof res.arrayBuffer === 'function') {
+      const buf = Buffer.from(await res.arrayBuffer());
+      const ct = String(res.headers?.get?.('content-type') || '');
+      const headLatin = buf.slice(0, 2048).toString('latin1');
+      const isEucKr =
+        /euc-kr|ks_c_5601|cp949/i.test(ct) ||
+        /charset\s*=\s*['"]?(?:euc-kr|ks_c_5601|cp949)/i.test(headLatin);
+      return new TextDecoder(isEucKr ? 'euc-kr' : 'utf-8').decode(buf);
+    }
+    return await res.text();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function htmlToReferenceLines(html) {
+  const raw = String(html || '');
+  const metaBits = [];
+  const titleMatch = raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  if (titleMatch) metaBits.push(decodeEntities(titleMatch[1]));
+  for (const m of raw.matchAll(/<meta[^>]+(?:name|property)=["'](?:description|og:description|og:title)["'][^>]*content=["']([^"']+)["'][^>]*>/gi)) {
+    metaBits.push(decodeEntities(m[1]));
+  }
+  const stripped = raw
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(script|style|noscript|svg|header|nav|footer)[^>]*>[\s\S]*?<\/\1>/gi, '\n')
+    .replace(/<(?:br|\/p|\/div|\/li|\/tr|\/h[1-6]|\/td|\/th)\b[^>]*>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ');
+  const text = decodeEntities(stripped)
+    .replace(/[ \t\r\f\v]+/g, ' ')
+    .replace(/\n\s*\n+/g, '\n')
+    .trim()
+    .normalize('NFC');
+  return [...metaBits, text].filter(Boolean).join('\n');
+}
+
+/**
+ * Extracts ONLY factual bibliographic references (Bible verse ranges + 1..645 hymn numbers)
+ * from an allowlisted worship-order URL. Never returns or stores article body prose.
+ */
+export async function extractWorshipRefsFromUrl(
+  rawUrl,
+  { fetchImpl = fetch, now = Date.now, timeoutMs = 6000 } = {}
+) {
+  const cleanUrl = String(rawUrl || '').trim();
+  if (!isAllowedWorshipDomain(cleanUrl)) {
+    throw new Error('Disallowed domain');
+  }
+  // Canonicalize mobile pckworld URL back to desktop HTTPS for clean server-side extraction
+  const fetchTarget = cleanUrl.replace(/^https?:\/\/m\.pckworld\.com\//i, 'https://www.pckworld.com/');
+  const currentMs = now();
+  const cachedEntry = refsCache.get(cleanUrl);
+  if (cachedEntry && currentMs - cachedEntry.fetchedAtMs < BASE_CACHE_TTL_MS) {
+    return {
+      url: cleanUrl,
+      scriptures: cachedEntry.scriptures,
+      hymns: cachedEntry.hymns,
+      cached: true
+    };
+  }
+
+  const html = await fetchArticleHtmlForRefs(fetchImpl, fetchTarget, timeoutMs);
+  const text = htmlToReferenceLines(html);
+  const extracted = extractWorshipReferences(text);
+  const scriptures = extracted.scriptures.slice(0, 5).map((s) => ({
+    label: s.label,
+    chapterKey: s.chapterKey,
+    verseStart: s.verseStart,
+    verseEnd: s.verseEnd
+  }));
+  const hymns = extracted.hymns.slice(0, 6);
+
+  if (refsCache.size >= REFS_CACHE_MAX) {
+    const oldestKey = refsCache.keys().next().value;
+    if (oldestKey) refsCache.delete(oldestKey);
+  }
+  refsCache.set(cleanUrl, { scriptures, hymns, fetchedAtMs: currentMs });
+
+  return {
+    url: cleanUrl,
+    scriptures,
+    hymns,
+    cached: false
+  };
 }
 
 export async function fetchLiveWorshipDirectory({

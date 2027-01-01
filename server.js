@@ -12,8 +12,10 @@ import { fileURLToPath } from 'node:url';
 import {
   WORSHIP_DENOMINATIONS,
   WORSHIP_TOPICS,
+  extractWorshipRefsFromUrl,
   fetchLiveWorshipDirectory,
-  getConfiguredSourcesMeta
+  getConfiguredSourcesMeta,
+  isAllowedWorshipDomain
 } from './server/worshipDirectory.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -103,6 +105,19 @@ async function handleApi(req, res, urlObj, { fetchImpl } = {}) {
       return sendJson(res, 200, payload, req);
     } catch (err) {
       return sendJson(res, 502, { error: err?.message || '실시간 목록 조회에 실패했습니다.' }, req);
+    }
+  }
+
+  if (pathname === '/api/worship-orders/extract-refs' && req.method === 'GET') {
+    const targetUrl = String(urlObj.searchParams.get('url') || '').trim();
+    if (!isAllowedWorshipDomain(targetUrl)) {
+      return sendJson(res, 400, { error: '허용되지 않은 주소입니다.' }, req);
+    }
+    try {
+      const payload = await extractWorshipRefsFromUrl(targetUrl, { fetchImpl: fetchImpl || fetch });
+      return sendJson(res, 200, payload, req);
+    } catch {
+      return sendJson(res, 200, { url: targetUrl, scriptures: [], hymns: [], cached: false }, req);
     }
   }
 

@@ -155,6 +155,7 @@ export function createRouter({
   render,
   hasOpenModal = () => false,
   closeActiveModal = () => {},
+  onCloseCompanion = null,
   onCloseExternalViewer = () => {},
   showToast = () => {},
   win = typeof window !== 'undefined' ? window : null,
@@ -265,7 +266,8 @@ export function createRouter({
     }
     if (state.companion?.open) {
       state.companion.open = false;
-      render();
+      if (typeof onCloseCompanion === 'function') onCloseCompanion();
+      else render();
       return true;
     }
     if (state.tab === 'bible' && state.showBookPicker) {

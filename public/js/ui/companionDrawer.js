@@ -2,15 +2,17 @@
  * Global Quick Bible/Hymn Companion Drawer & In-App Split External Viewer
  *
  * - Companion Drawer: bottom sheet (mobile) / side panel (desktop) for instant
- *   Korean KRV scripture verse-range reading and YouTube hymn playback without
- *   leaving the current worship/devotional screen.
+ *   Korean KRV scripture verse-range reading and official 645-hymn YouTube playback.
+ *   Updates ONLY #companion-drawer-root + dock badges so the external viewer iframe
+ *   NEVER reloads or loses scroll position when opening/closing/using the drawer.
  * - Split External Viewer:
- *   - Android Capacitor APK: opens native SplitWebView for ALL domains (incl. XFO-blocked).
- *   - Web/iOS PWA: opens in-app iframe split view for 13 embeddable domains, and
- *     provides clean new-tab + paste-to-worship-mode fallback for 8 XFO-blocked domains.
+ *   - Auto-extracts factual scripture/hymn references via /api/worship-orders/extract-refs
+ *     so the Bible/Hymn buttons open directly to the worship passage & hymn(s).
+ *   - Rewrites mobile-insecure hosts (e.g. www.pckworld.com -> https://m.pckworld.com)
+ *     to prevent mobile mixed-content blank frames.
  */
 
-import { getChapterData, parseChapterKey, getAdjacentChapterKey } from '../bibleLoader.js';
+import { getChapterData, getAdjacentChapterKey } from '../bibleLoader.js';
 import {
   buildOfficialHymnChannelSearchUrl,
   buildYoutubeSearchUrl,
@@ -22,17 +24,126 @@ import {
 } from '../hymnCatalog.js';
 import {
   closeNativeSplitWebView,
+  getApiUrl,
   hasNativeSplitWebView,
   openNativeSplitWebView,
   updateNativeSplitWebViewBounds
 } from '../runtime.js';
 import { extractSafeHttpUrl, getBook } from '../state.js';
-import { parseScriptureRefRange } from '../worshipLocalParser.js';
+import { extractWorshipReferences, parseScriptureRefRange } from '../worshipLocalParser.js';
 import { bindImeInput, esc, icon, showToast } from './dom.js';
 
-export function openBibleCompanion(ctx, { ref = '', chapterKey = '', verseStart = null, verseEnd = null } = {}) {
-  const { state, router, render } = ctx;
-  const parsed = ref ? parseScriptureRefRange(ref) : null;
+let refsFetchSeq = 0;
+
+export function isMobileViewport() {
+  if (typeof window === 'undefined') return false;
+  const narrow = typeof window.innerWidth === 'number' && window.innerWidth > 0 && window.innerWidth < 860;
+  const mobileUa = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  return narrow || mobileUa;
+}
+
+/**
+ * Resolves the safest HTTPS iframe URL for the current viewport.
+ * On mobile, www.pckworld.com responds with a meta-refresh to plain http://m.pckworld.com
+ * which mobile browsers silently block as mixed content (blank iframe). Using
+ * https://m.pckworld.com directly loads the HTTPS mobile article with zero blocking.
+ */
+export function resolveExternalIframeUrl(rawUrl, { isMobile = isMobileViewport() } = {}) {
+  const safe = extractSafeHttpUrl(rawUrl);
+  if (!safe) return '';
+  try {
+    const parsed = new URL(safe);
+    const host = parsed.hostname.toLowerCase();
+    if (isMobile && (host === 'www.pckworld.com' || host === 'pckworld.com')) {
+      parsed.protocol = 'https:';
+      parsed.hostname = 'm.pckworld.com';
+      return parsed.href;
+    }
+    return parsed.href;
+  } catch {
+    return safe;
+  }
+}
+
+export function syncNativeSplitBounds(state) {
+  if (!state.externalViewer?.open || !state.externalViewer?.nativeActive) return;
+  const vh = typeof window !== 'undefined' ? window.innerHeight || 720 : 720;
+  const bottomHeightPx = state.companion.open ? Math.round(vh * 0.56) : 64;
+  updateNativeSplitWebViewBounds({ topOffsetPx: 54, bottomHeightPx });
+}
+
+function getDockLabels(ev) {
+  const primaryRef = ev?.scriptures?.[0]?.label || ev?.scriptureRef || '';
+  const parsedRef = primaryRef ? parseScriptureRefRange(primaryRef) : null;
+  const bibleLabel = parsedRef ? parsedRef.label : '성경';
+  const primaryHymn = ev?.hymns?.[0] || ev?.hymnNumber || null;
+  const hymnLabel = primaryHymn ? `찬송 ${primaryHymn}장` : '찬송';
+  return { bibleLabel, hymnLabel };
+}
+
+/**
+ * Patches ONLY the external viewer dock button labels & active highlights
+ * without touching the mounted <iframe> DOM node.
+ */
+export function syncExternalViewerDock(ctx) {
+  const { state } = ctx;
+  const ev = state.externalViewer;
+  if (!ev?.open) return;
+  const { bibleLabel, hymnLabel } = getDockLabels(ev);
+  const dockBible = document.getElementById('btn-dock-bible');
+  if (dockBible) {
+    dockBible.classList.toggle('btn-primary', Boolean(state.companion.open && state.companion.mode === 'bible'));
+    dockBible.innerHTML = `${icon('book', 14)} ${esc(bibleLabel)}`;
+  }
+  const dockHymn = document.getElementById('btn-dock-hymn');
+  if (dockHymn) {
+    dockHymn.classList.toggle('btn-primary', Boolean(state.companion.open && state.companion.mode === 'hymn'));
+    dockHymn.innerHTML = `${icon('music', 14)} ${esc(hymnLabel)}`;
+  }
+}
+
+/**
+ * Re-renders ONLY #companion-drawer-root and syncs external viewer dock badges.
+ * Never touches #app-root or #external-viewer-root's <iframe>.
+ */
+export function renderCompanionOnly(ctx) {
+  const compRoot = document.getElementById('companion-drawer-root');
+  if (compRoot) {
+    compRoot.innerHTML = renderCompanionDrawer(ctx);
+    mountCompanionDrawer(ctx);
+  }
+  syncExternalViewerDock(ctx);
+}
+
+/**
+ * Mounts or unmounts #external-viewer-root ONLY when open state or embed target changes.
+ * Calling render() while the external viewer is open will NEVER reload the iframe.
+ */
+export function syncExternalViewerRoot(ctx) {
+  const { state } = ctx;
+  const extRoot = document.getElementById('external-viewer-root');
+  if (!extRoot) return;
+  const ev = state.externalViewer;
+  if (!ev?.open) {
+    if (extRoot.innerHTML) extRoot.innerHTML = '';
+    delete extRoot.dataset.evKey;
+    return;
+  }
+  const evKey = `${ev.embedUrl || ev.url}|${ev.nativeActive ? 1 : 0}|${ev.embeddable ? 1 : 0}`;
+  if (extRoot.dataset.evKey === evKey && extRoot.firstElementChild) {
+    syncExternalViewerDock(ctx);
+    return;
+  }
+  extRoot.dataset.evKey = evKey;
+  extRoot.innerHTML = renderExternalViewer(ctx);
+  mountExternalViewer(ctx);
+}
+
+export function openBibleCompanion(ctx, { ref = '', chapterKey = '', verseStart = null, verseEnd = null, fromDock = false } = {}) {
+  const { state, router } = ctx;
+  const ev = state.externalViewer;
+  const fallbackRef = !ref && !chapterKey && ev?.open ? (ev.scriptures?.[0]?.label || ev.scriptureRef || '') : '';
+  const parsed = parseScriptureRefRange(ref || fallbackRef);
   const nextKey = parsed?.chapterKey || chapterKey || state.companion.chapterKey || state.activeChapterKey || 'psa:23';
   const nextStart = parsed?.verseStart ?? verseStart ?? null;
   const nextEnd = parsed?.verseEnd ?? verseEnd ?? nextStart;
@@ -44,84 +155,158 @@ export function openBibleCompanion(ctx, { ref = '', chapterKey = '', verseStart 
   state.companion.verseStart = nextStart;
   state.companion.verseEnd = nextEnd;
   state.companion.showFullChapter = !nextStart;
+  state.companion.autoSyncAllowed = Boolean(fromDock && !parsed && ev?.open && ev?.refsLoading);
   if (!wasOpen) router?.pushOverlay?.('companion');
   syncNativeSplitBounds(state);
-  render();
+  renderCompanionOnly(ctx);
 }
 
-export function openHymnCompanion(ctx, hymnNumber = null) {
-  const { state, router, render } = ctx;
-  const num = Number(hymnNumber);
+export function openHymnCompanion(ctx, hymnNumber = null, { fromDock = false } = {}) {
+  const { state, router } = ctx;
+  const ev = state.externalViewer;
+  const resolvedNum = Number(hymnNumber) || (ev?.open ? (ev.hymns?.[0] || ev.hymnNumber) : null);
   const wasOpen = state.companion.open;
   state.companion.open = true;
   state.companion.mode = 'hymn';
-  if (Number.isInteger(num) && num >= 1 && num <= 645) {
-    state.companion.hymnNumber = num;
+  if (Number.isInteger(resolvedNum) && resolvedNum >= 1 && resolvedNum <= 645) {
+    state.companion.hymnNumber = resolvedNum;
     state.companion.hymnQuery = '';
   }
   state.companion.showInlineLinkForm = false;
+  state.companion.autoSyncAllowed = Boolean(fromDock && !resolvedNum && ev?.open && ev?.refsLoading);
   if (!wasOpen) router?.pushOverlay?.('companion');
   syncNativeSplitBounds(state);
-  render();
+  renderCompanionOnly(ctx);
 }
 
 export function closeCompanionDrawer(ctx) {
-  const { state, render } = ctx;
+  const { state } = ctx;
   if (!state.companion.open) return;
   state.companion.open = false;
+  state.companion.autoSyncAllowed = false;
   syncNativeSplitBounds(state);
-  render();
+  renderCompanionOnly(ctx);
 }
 
-function syncNativeSplitBounds(state) {
-  if (!state.externalViewer?.open || !state.externalViewer?.nativeActive) return;
-  const vh = typeof window !== 'undefined' ? window.innerHeight || 720 : 720;
-  const bottomHeightPx = state.companion.open ? Math.round(vh * 0.56) : 64;
-  updateNativeSplitWebViewBounds({ topOffsetPx: 54, bottomHeightPx });
+async function fetchExternalWorshipRefs(ctx, targetUrl, seq) {
+  const { state } = ctx;
+  try {
+    const res = await fetch(getApiUrl(`/api/worship-orders/extract-refs?url=${encodeURIComponent(targetUrl)}`), {
+      cache: 'no-store'
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (seq !== refsFetchSeq) return;
+    const ev = state.externalViewer;
+    if (!ev?.open || ev.url !== targetUrl) return;
+
+    const parsedScriptures = Array.isArray(data.scriptures) ? data.scriptures : [];
+    const parsedHymns = Array.isArray(data.hymns)
+      ? data.hymns.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 1 && n <= 645)
+      : [];
+
+    if (parsedScriptures.length) {
+      ev.scriptures = parsedScriptures;
+      ev.scriptureRef = parsedScriptures[0].label;
+    }
+    if (parsedHymns.length) {
+      ev.hymns = parsedHymns;
+      ev.hymnNumber = parsedHymns[0];
+    }
+    ev.refsLoading = false;
+    syncExternalViewerDock(ctx);
+
+    // If user already opened the drawer before refs arrived, update drawer without touching iframe
+    if (state.companion.open) {
+      if (state.companion.autoSyncAllowed && state.companion.mode === 'bible' && parsedScriptures.length) {
+        const s0 = parsedScriptures[0];
+        state.companion.chapterKey = s0.chapterKey;
+        state.companion.verseStart = s0.verseStart ?? null;
+        state.companion.verseEnd = s0.verseEnd ?? s0.verseStart ?? null;
+        state.companion.showFullChapter = !s0.verseStart;
+        state.companion.autoSyncAllowed = false;
+      } else if (state.companion.autoSyncAllowed && state.companion.mode === 'hymn' && parsedHymns.length) {
+        state.companion.hymnNumber = parsedHymns[0];
+        state.companion.hymnQuery = '';
+        state.companion.autoSyncAllowed = false;
+      }
+      renderCompanionOnly(ctx);
+    }
+  } catch {
+    if (seq === refsFetchSeq && state.externalViewer?.open && state.externalViewer.url === targetUrl) {
+      state.externalViewer.refsLoading = false;
+    }
+  }
 }
 
 export async function openExternalViewer(ctx, item) {
-  const { state, router, render } = ctx;
+  const { state, router } = ctx;
   const safeUrl = extractSafeHttpUrl(item?.url || item?.externalUrl);
   if (!safeUrl) return;
 
   const parsedUrl = new URL(safeUrl);
   const domain = String(item?.domain || parsedUrl.hostname.replace(/^www\./, '')).toLowerCase();
   const embeddable = item?.embeddable !== false;
+  const embedUrl = resolveExternalIframeUrl(safeUrl);
 
+  const titleDetected = extractWorshipReferences(item?.title || '');
+  const initialScriptures = item?.scriptureRef
+    ? [parseScriptureRefRange(item.scriptureRef), ...titleDetected.scriptures].filter(Boolean)
+    : titleDetected.scriptures;
+  const initialHymns = [
+    ...(Number.isInteger(Number(item?.hymnNumber)) ? [Number(item.hymnNumber)] : []),
+    ...titleDetected.hymns
+  ].filter((n, idx, arr) => Number.isInteger(n) && n >= 1 && n <= 645 && arr.indexOf(n) === idx);
+
+  state.companion.manualBible = false;
+  state.companion.manualHymn = false;
   state.externalViewer = {
     open: true,
     title: String(item?.title || domain),
     url: safeUrl,
+    embedUrl,
     sourceName: String(item?.sourceName || domain),
     domain,
     embeddable,
     nativeActive: false,
-    scriptureRef: String(item?.scriptureRef || ''),
-    hymnNumber: Number.isInteger(Number(item?.hymnNumber)) ? Number(item.hymnNumber) : null
+    scriptureRef: initialScriptures[0]?.label || String(item?.scriptureRef || ''),
+    hymnNumber: initialHymns[0] || null,
+    scriptures: initialScriptures,
+    hymns: initialHymns,
+    refsLoading: true
   };
   router?.pushSubView?.('externalViewer');
 
   if (hasNativeSplitWebView()) {
     const ok = await openNativeSplitWebView({
-      url: safeUrl,
+      url: embedUrl || safeUrl,
       title: state.externalViewer.title,
       topOffsetPx: 54,
       bottomHeightPx: 64
     });
     state.externalViewer.nativeActive = ok;
   }
-  render();
+
+  syncExternalViewerRoot(ctx);
+  const seq = ++refsFetchSeq;
+  fetchExternalWorshipRefs(ctx, safeUrl, seq);
 }
 
 export function closeExternalViewer(ctx) {
-  const { state, render } = ctx;
+  const { state } = ctx;
   if (!state.externalViewer.open) return;
+  refsFetchSeq++;
   const wasNative = state.externalViewer.nativeActive;
   state.externalViewer.open = false;
   state.externalViewer.nativeActive = false;
+  state.externalViewer.refsLoading = false;
+  if (state.companion.open) {
+    state.companion.open = false;
+    state.companion.autoSyncAllowed = false;
+    renderCompanionOnly(ctx);
+  }
   if (wasNative) closeNativeSplitWebView();
-  render();
+  syncExternalViewerRoot(ctx);
 }
 
 export function renderExternalViewer(ctx) {
@@ -129,9 +314,8 @@ export function renderExternalViewer(ctx) {
   const ev = state.externalViewer;
   if (!ev?.open) return '';
 
-  const parsedRef = ev.scriptureRef ? parseScriptureRefRange(ev.scriptureRef) : null;
-  const bibleLabel = parsedRef ? parsedRef.label : '성경';
-  const hymnLabel = ev.hymnNumber ? `찬송 ${ev.hymnNumber}장` : '찬송';
+  const { bibleLabel, hymnLabel } = getDockLabels(ev);
+  const frameSrc = ev.embedUrl || ev.url;
 
   return `
     <div class="ext-viewer-overlay" role="dialog" aria-modal="true" aria-label="${esc(ev.title)}">
@@ -142,7 +326,7 @@ export function renderExternalViewer(ctx) {
           <div class="ext-viewer-sub">${esc(ev.sourceName)} · ${esc(ev.domain)}</div>
         </div>
         <div class="inline-row" style="gap:4px;flex-shrink:0;">
-          <a class="btn btn-sm btn-ghost" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer" title="새 탭에서 열기">
+          <a class="btn btn-sm btn-ghost" href="${esc(frameSrc)}" target="_blank" rel="noopener noreferrer" title="새 탭에서 열기">
             원문 ${icon('external', 12)}
           </a>
         </div>
@@ -153,9 +337,14 @@ export function renderExternalViewer(ctx) {
           ev.nativeActive
             ? `<div class="ext-viewer-native-placeholder"><span>네이티브 웹뷰로 열려 있습니다</span></div>`
             : ev.embeddable
-            ? `<iframe
+            ? `<div class="ext-viewer-loading" id="ext-viewer-loading">
+                 <span>원문 불러오는 중...</span>
+                 <a class="btn btn-sm btn-ghost" href="${esc(frameSrc)}" target="_blank" rel="noopener noreferrer">화면이 안 보이면 새 탭으로 열기 ${icon('external', 12)}</a>
+               </div>
+               <iframe
                  class="ext-viewer-frame"
-                 src="${esc(ev.url)}"
+                 id="ext-viewer-iframe"
+                 src="${esc(frameSrc)}"
                  title="${esc(ev.title)}"
                  referrerpolicy="no-referrer-when-downgrade"
                ></iframe>`
@@ -199,6 +388,8 @@ export function renderExternalViewer(ctx) {
 function renderCompanionBibleBody(ctx) {
   const { state } = ctx;
   const c = state.companion;
+  const ev = state.externalViewer;
+  const detectedRefs = ev?.open && Array.isArray(ev.scriptures) ? ev.scriptures : [];
   const ch = getChapterData(c.chapterKey, state.customChapters);
   const book = getBook(ch.bookId);
   const unit = book.id === 'psa' ? '편' : '장';
@@ -228,6 +419,19 @@ function renderCompanionBibleBody(ctx) {
         />
         <button type="submit" class="btn btn-sm btn-primary">이동</button>
       </form>
+
+      ${
+        detectedRefs.length
+          ? `<div class="pill-row" style="gap:5px;">
+              ${detectedRefs
+                .map((s) => {
+                  const isAct = s.chapterKey === c.chapterKey && (s.verseStart || null) === (c.verseStart || null);
+                  return `<button type="button" class="chip ${isAct ? 'active' : ''}" data-comp-ref="${esc(s.label)}">${esc(s.label)}</button>`;
+                })
+                .join('')}
+            </div>`
+          : ''
+      }
 
       <div class="between" style="gap:8px;flex-wrap:wrap;">
         <div class="inline-row" style="gap:6px;">
@@ -264,6 +468,8 @@ function renderCompanionBibleBody(ctx) {
 function renderCompanionHymnBody(ctx) {
   const { state, cloud } = ctx;
   const c = state.companion;
+  const ev = state.externalViewer;
+  const detectedHymns = ev?.open && Array.isArray(ev.hymns) ? ev.hymns : [];
   const entry = getHymnEntry(c.hymnNumber) || getHymnEntry(305);
   const linked = cloud.getHymnLink(entry.number);
   const video = resolveHymnVideo(entry, linked);
@@ -295,6 +501,15 @@ function renderCompanionHymnBody(ctx) {
                     (h) =>
                       `<button type="button" class="chip ${h.entry.number === entry.number ? 'active' : ''}" data-comp-hymn="${h.entry.number}">${h.entry.number}장 ${esc(h.entry.title.slice(0, 12))}</button>`
                   )
+                  .join('')}
+              </div>`
+            : detectedHymns.length
+            ? `<div class="pill-row" style="gap:5px;">
+                ${detectedHymns
+                  .map((num) => {
+                    const he = getHymnEntry(num);
+                    return `<button type="button" class="chip ${num === entry.number ? 'active' : ''}" data-comp-hymn="${num}">${num}장${he ? ` ${esc(he.title.slice(0, 10))}` : ''}</button>`;
+                  })
                   .join('')}
               </div>`
             : ''
@@ -361,7 +576,16 @@ export function renderCompanionDrawer(ctx) {
 export function mountExternalViewer(ctx) {
   const { state } = ctx;
   if (!state.externalViewer?.open) return;
-  const ev = state.externalViewer;
+
+  const iframe = document.getElementById('ext-viewer-iframe');
+  const loadingEl = document.getElementById('ext-viewer-loading');
+  if (iframe && loadingEl) {
+    const hideLoading = () => {
+      loadingEl.style.display = 'none';
+    };
+    iframe.addEventListener('load', hideLoading);
+    setTimeout(hideLoading, 2500);
+  }
 
   const backBtn = document.getElementById('btn-ext-back');
   if (backBtn) backBtn.onclick = () => closeExternalViewer(ctx);
@@ -369,26 +593,35 @@ export function mountExternalViewer(ctx) {
   const dockBible = document.getElementById('btn-dock-bible');
   if (dockBible) {
     dockBible.onclick = () => {
+      const ev = state.externalViewer;
       if (state.companion.open && state.companion.mode === 'bible') closeCompanionDrawer(ctx);
-      else openBibleCompanion(ctx, { ref: ev.scriptureRef });
+      else openBibleCompanion(ctx, { ref: ev.scriptures?.[0]?.label || ev.scriptureRef || '', fromDock: true });
     };
   }
 
   const dockHymn = document.getElementById('btn-dock-hymn');
   if (dockHymn) {
     dockHymn.onclick = () => {
+      const ev = state.externalViewer;
       if (state.companion.open && state.companion.mode === 'hymn') closeCompanionDrawer(ctx);
-      else openHymnCompanion(ctx, ev.hymnNumber || state.companion.hymnNumber);
+      else openHymnCompanion(ctx, ev.hymns?.[0] || ev.hymnNumber || null, { fromDock: true });
     };
   }
 
   const toSessionHandler = () => {
+    const ev = { ...state.externalViewer };
+    const scripturesStr = Array.isArray(ev.scriptures) && ev.scriptures.length
+      ? ev.scriptures.map((s) => s.label).join(', ')
+      : ev.scriptureRef || '';
+    const hymnsStr = Array.isArray(ev.hymns) && ev.hymns.length
+      ? ev.hymns.join(', ')
+      : ev.hymnNumber ? String(ev.hymnNumber) : '';
     closeExternalViewer(ctx);
     ctx.openWorshipSessionDraft?.({
       title: ev.title,
       sourceUrl: ev.url,
-      scriptureInput: ev.scriptureRef || '',
-      hymnInput: ev.hymnNumber ? String(ev.hymnNumber) : ''
+      scriptureInput: scripturesStr,
+      hymnInput: hymnsStr
     });
   };
   const extToSession = document.getElementById('btn-ext-to-session');
@@ -398,7 +631,7 @@ export function mountExternalViewer(ctx) {
 }
 
 export function mountCompanionDrawer(ctx) {
-  const { state, cloud, render } = ctx;
+  const { state, cloud } = ctx;
   if (!state.companion?.open) return;
 
   const closeFn = () => closeCompanionDrawer(ctx);
@@ -409,8 +642,17 @@ export function mountCompanionDrawer(ctx) {
 
   document.querySelectorAll('[data-comp-mode]').forEach((el) => {
     el.onclick = () => {
-      state.companion.mode = el.dataset.compMode;
-      render();
+      const nextMode = el.dataset.compMode;
+      if (nextMode === 'bible' && state.externalViewer?.open && !state.companion.manualBible) {
+        const ref = state.externalViewer.scriptures?.[0]?.label || state.externalViewer.scriptureRef;
+        if (ref) return openBibleCompanion(ctx, { ref, fromDock: true });
+      }
+      if (nextMode === 'hymn' && state.externalViewer?.open && !state.companion.manualHymn) {
+        const num = state.externalViewer.hymns?.[0] || state.externalViewer.hymnNumber;
+        if (num && !state.companion.hymnQuery) return openHymnCompanion(ctx, num, { fromDock: true });
+      }
+      state.companion.mode = nextMode;
+      renderCompanionOnly(ctx);
     };
   });
 
@@ -426,18 +668,34 @@ export function mountCompanionDrawer(ctx) {
       state.companion.verseStart = parsed.verseStart;
       state.companion.verseEnd = parsed.verseEnd;
       state.companion.showFullChapter = !parsed.verseStart;
-      render();
+      state.companion.autoSyncAllowed = false;
+      state.companion.manualBible = true;
+      renderCompanionOnly(ctx);
     };
   }
+  document.querySelectorAll('[data-comp-ref]').forEach((el) => {
+    el.onclick = () => {
+      const parsed = parseScriptureRefRange(el.dataset.compRef);
+      if (!parsed) return;
+      state.companion.chapterKey = parsed.chapterKey;
+      state.companion.verseStart = parsed.verseStart;
+      state.companion.verseEnd = parsed.verseEnd;
+      state.companion.showFullChapter = !parsed.verseStart;
+      state.companion.autoSyncAllowed = false;
+      state.companion.manualBible = true;
+      renderCompanionOnly(ctx);
+    };
+  });
+
   const fullBtn = document.getElementById('btn-comp-toggle-full');
-  if (fullBtn) fullBtn.onclick = () => { state.companion.showFullChapter = !state.companion.showFullChapter; render(); };
+  if (fullBtn) fullBtn.onclick = () => { state.companion.showFullChapter = !state.companion.showFullChapter; renderCompanionOnly(ctx); };
 
   const prevKey = getAdjacentChapterKey(state.companion.chapterKey, -1);
   const nextKey = getAdjacentChapterKey(state.companion.chapterKey, 1);
   const prevBtn = document.getElementById('btn-comp-prev-ch');
-  if (prevBtn) prevBtn.onclick = () => { if (prevKey) { state.companion.chapterKey = prevKey; state.companion.verseStart = null; state.companion.verseEnd = null; state.companion.showFullChapter = true; render(); } };
+  if (prevBtn) prevBtn.onclick = () => { if (prevKey) { state.companion.chapterKey = prevKey; state.companion.verseStart = null; state.companion.verseEnd = null; state.companion.showFullChapter = true; state.companion.autoSyncAllowed = false; state.companion.manualBible = true; renderCompanionOnly(ctx); } };
   const nextBtn = document.getElementById('btn-comp-next-ch');
-  if (nextBtn) nextBtn.onclick = () => { if (nextKey) { state.companion.chapterKey = nextKey; state.companion.verseStart = null; state.companion.verseEnd = null; state.companion.showFullChapter = true; render(); } };
+  if (nextBtn) nextBtn.onclick = () => { if (nextKey) { state.companion.chapterKey = nextKey; state.companion.verseStart = null; state.companion.verseEnd = null; state.companion.showFullChapter = true; state.companion.autoSyncAllowed = false; state.companion.manualBible = true; renderCompanionOnly(ctx); } };
 
   // Hymn mode bindings
   const hymnInput = document.getElementById('companion-hymn-input');
@@ -448,7 +706,9 @@ export function mountCompanionDrawer(ctx) {
         if (Number.isInteger(n)) {
           state.companion.hymnNumber = n;
           state.companion.showInlineLinkForm = false;
-          render();
+          state.companion.autoSyncAllowed = false;
+          state.companion.manualHymn = true;
+          renderCompanionOnly(ctx);
         }
       };
     });
@@ -457,6 +717,8 @@ export function mountCompanionDrawer(ctx) {
   if (hymnInput) {
     bindImeInput(hymnInput, (val) => {
       state.companion.hymnQuery = val;
+      state.companion.autoSyncAllowed = false;
+      state.companion.manualHymn = true;
       const hitsEl = document.getElementById('companion-hymn-hits');
       const hits = val.trim() ? searchHymnCatalog(val.trim(), { limit: 8 }) : [];
       if (hitsEl) {
@@ -469,9 +731,9 @@ export function mountCompanionDrawer(ctx) {
   }
 
   const linkToggle = document.getElementById('btn-comp-hymn-link');
-  if (linkToggle) linkToggle.onclick = () => { state.companion.showInlineLinkForm = !state.companion.showInlineLinkForm; render(); };
+  if (linkToggle) linkToggle.onclick = () => { state.companion.showInlineLinkForm = !state.companion.showInlineLinkForm; renderCompanionOnly(ctx); };
   const linkCancel = document.getElementById('btn-comp-yt-cancel');
-  if (linkCancel) linkCancel.onclick = () => { state.companion.showInlineLinkForm = false; render(); };
+  if (linkCancel) linkCancel.onclick = () => { state.companion.showInlineLinkForm = false; renderCompanionOnly(ctx); };
 
   const linkForm = document.getElementById('comp-hymn-link-form');
   if (linkForm) {
@@ -491,7 +753,7 @@ export function mountCompanionDrawer(ctx) {
         });
         state.companion.showInlineLinkForm = false;
         showToast('찬송가 영상이 연결되었습니다.');
-        render();
+        renderCompanionOnly(ctx);
       } catch (err) {
         showToast(err?.message || '저장에 실패했습니다.');
       }
