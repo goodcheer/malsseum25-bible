@@ -34,22 +34,47 @@ const MIME_TYPES = {
   '.webmanifest': 'application/manifest+json; charset=utf-8'
 };
 
-function sendJson(res, status, data) {
-  res.writeHead(status, {
+function sendJson(res, status, data, req = null) {
+  const origin = String(req?.headers?.origin || '');
+  const allowedCorsOrigin =
+    origin === 'https://malsseum25.local' ||
+    origin === 'capacitor://localhost' ||
+    origin === 'http://localhost' ||
+    /^https?:\/\/localhost(:\d+)?$/i.test(origin)
+      ? origin
+      : '';
+  const headers = {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store'
-  });
+  };
+  if (allowedCorsOrigin) {
+    headers['Access-Control-Allow-Origin'] = allowedCorsOrigin;
+    headers['Vary'] = 'Origin';
+  }
+  res.writeHead(status, headers);
   res.end(JSON.stringify(data));
 }
 
 async function handleApi(req, res, urlObj, { fetchImpl } = {}) {
   const pathname = urlObj.pathname;
 
+  if (req.method === 'OPTIONS') {
+    const origin = String(req.headers.origin || '');
+    const headers = { 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+    if (origin === 'https://malsseum25.local' || origin === 'capacitor://localhost' || /^https?:\/\/localhost(:\d+)?$/i.test(origin)) {
+      headers['Access-Control-Allow-Origin'] = origin;
+      headers['Vary'] = 'Origin';
+    }
+    res.writeHead(204, headers);
+    res.end();
+    return;
+  }
+
   if (pathname === '/api/health' && req.method === 'GET') {
     return sendJson(res, 200, {
       ok: true,
       timestamp: new Date().toISOString()
-    });
+    }, req);
   }
 
   if (pathname === '/api/worship-orders/sources' && req.method === 'GET') {
@@ -57,7 +82,7 @@ async function handleApi(req, res, urlObj, { fetchImpl } = {}) {
       sources: getConfiguredSourcesMeta(),
       topics: WORSHIP_TOPICS,
       denominations: WORSHIP_DENOMINATIONS
-    });
+    }, req);
   }
 
   if (pathname === '/api/worship-orders/live' && req.method === 'GET') {
@@ -76,9 +101,9 @@ async function handleApi(req, res, urlObj, { fetchImpl } = {}) {
         source,
         q
       });
-      return sendJson(res, 200, payload);
+      return sendJson(res, 200, payload, req);
     } catch (err) {
-      return sendJson(res, 502, { error: err?.message || '실시간 목록 조회에 실패했습니다.' });
+      return sendJson(res, 502, { error: err?.message || '실시간 목록 조회에 실패했습니다.' }, req);
     }
   }
 
@@ -91,13 +116,13 @@ async function handleApi(req, res, urlObj, { fetchImpl } = {}) {
         forceRefresh: refresh,
         category
       });
-      return sendJson(res, 200, payload);
+      return sendJson(res, 200, payload, req);
     } catch (err) {
-      return sendJson(res, 502, { error: err?.message || '오늘의 묵상 목록 조회에 실패했습니다.' });
+      return sendJson(res, 502, { error: err?.message || '오늘의 묵상 목록 조회에 실패했습니다.' }, req);
     }
   }
 
-  return sendJson(res, 404, { error: 'Not Found' });
+  return sendJson(res, 404, { error: 'Not Found' }, req);
 }
 
 function serveStatic(req, res, urlObj) {

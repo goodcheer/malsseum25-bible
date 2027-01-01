@@ -1,11 +1,11 @@
 /**
  * Today View — Live Daily QT & Family Devotional Link Directory
- * Fetches ONLY public listing/header metadata via /api/devotionals/live.
- * Clicking a row opens the original QT/devotional page in a new tab;
- * scripture pills jump directly to the built-in KRV Bible chapter.
+ * Clicking a row opens the in-app split external viewer (with quick Bible/Hymn dock);
+ * scripture/hymn pills open the Quick Companion Drawer without leaving the screen.
  */
 
-import { parseBibleReference } from '../bibleLoader.js';
+import { getApiUrl } from '../runtime.js';
+import { parseScriptureRefRange } from '../worshipLocalParser.js';
 import { esc, icon, showToast } from '../ui/dom.js';
 
 const CATEGORIES = [
@@ -61,8 +61,7 @@ function renderListHtml(ctx) {
       ${items
         .map((item) => {
           const isBm = cloud.isBookmarked(`dev:${item.id}`);
-          const parsedRef = item.scriptureRef ? parseBibleReference(item.scriptureRef) : null;
-          const chapterKey = parsedRef ? `${parsedRef.book.id}:${parsedRef.chapter}` : '';
+          const parsedRef = item.scriptureRef ? parseScriptureRefRange(item.scriptureRef) : null;
           const metaPrefix = [item.sourceName, item.domain].filter(Boolean).join(' · ');
           const metaHtml = item.publishedAt
             ? `${esc(metaPrefix)} · <span class="nowrap">${esc(item.publishedAt)}</span>`
@@ -73,6 +72,7 @@ function renderListHtml(ctx) {
               <a
                 class="worship-row-link"
                 href="${esc(item.url)}"
+                data-dev-open="${esc(item.id)}"
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -85,11 +85,15 @@ function renderListHtml(ctx) {
               </a>
               <div class="list-row-actions worship-row-actions">
                 ${
-                  chapterKey
-                    ? `<button type="button" class="btn btn-sm btn-ghost" data-dev-bible="${esc(chapterKey)}" title="성경 본문 읽기">본문</button>`
+                  parsedRef
+                    ? `<button type="button" class="btn btn-sm btn-ghost" data-dev-bible="${esc(item.scriptureRef)}" title="빠른 성경 본문">본문</button>`
                     : ''
                 }
-                <span class="soft worship-ext-icon" aria-hidden="true">${icon('external', 13)}</span>
+                ${
+                  item.hymnNumber
+                    ? `<button type="button" class="btn btn-sm btn-ghost" data-dev-hymn="${item.hymnNumber}" title="빠른 찬송가">찬송 ${item.hymnNumber}</button>`
+                    : ''
+                }
                 <button
                   type="button"
                   class="icon-btn"
@@ -109,18 +113,36 @@ function renderListHtml(ctx) {
 
 function bindListEvents(ctx, scope) {
   if (!scope) return;
-  const { state, navigateTo, openBookmarkModal } = ctx;
+  const { state, openBookmarkModal } = ctx;
 
   const retryBtn = scope.querySelector('#btn-today-retry');
   if (retryBtn) {
     retryBtn.onclick = () => ensureDevotionalsLoaded(ctx, { forceRefresh: true });
   }
 
+  scope.querySelectorAll('[data-dev-open]').forEach((el) => {
+    el.onclick = (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      const item = (state.devotionalItems || []).find((x) => x.id === el.dataset.devOpen);
+      if (item) ctx.openExternalViewer?.(item);
+    };
+  });
+
   scope.querySelectorAll('[data-dev-bible]').forEach((el) => {
     el.onclick = (e) => {
       e.preventDefault();
       e.stopPropagation();
-      navigateTo({ tab: 'bible', chapterKey: el.dataset.devBible });
+      ctx.openBibleCompanion?.({ ref: el.dataset.devBible });
+    };
+  });
+
+  scope.querySelectorAll('[data-dev-hymn]').forEach((el) => {
+    el.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const num = parseInt(el.dataset.devHymn, 10);
+      if (Number.isInteger(num)) ctx.openHymnCompanion?.(num);
     };
   });
 
@@ -174,7 +196,7 @@ export async function ensureDevotionalsLoaded(ctx, { forceRefresh = false } = {}
 
   try {
     const qs = forceRefresh ? '?refresh=1' : '';
-    const res = await fetch(`/api/devotionals/live${qs}`, { cache: 'no-store' });
+    const res = await fetch(getApiUrl(`/api/devotionals/live${qs}`), { cache: 'no-store' });
     const data = await res.json();
     if (seq !== fetchSeq) return;
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
@@ -205,7 +227,7 @@ export function renderToday(ctx) {
         <input
           class="input"
           id="today-search-input"
-          placeholder="성경, 찬송가, 예배순서지 검색"
+          placeholder="성경, 찬송가, 가정예배지 검색"
           autocomplete="off"
         />
         <span class="search-trailing"><kbd class="kbd">⌘K</kbd></span>
@@ -216,7 +238,7 @@ export function renderToday(ctx) {
           <h1 style="font-size:18px;font-weight:600;letter-spacing:-0.02em;">오늘의 묵상</h1>
           <span class="soft" id="today-count" style="font-size:12.5px;">${state.devotionalLoaded ? count : ''}</span>
         </div>
-        <div class="inline-row">
+        <div class="inline-row" style="gap:6px;">
           <span class="soft nowrap" style="font-size:12.5px;">${esc(formatTodayKorean())}</span>
           <button
             type="button"
@@ -244,15 +266,14 @@ export function renderToday(ctx) {
 }
 
 export function mountToday(ctx) {
-  const { state, render } = ctx;
+  const { state, render, navigateTo } = ctx;
 
   const form = document.getElementById('today-search-form');
   if (form) {
     form.onsubmit = (e) => {
       e.preventDefault();
       state.searchQuery = document.getElementById('today-search-input')?.value || '';
-      state.tab = 'search';
-      render();
+      navigateTo({ tab: 'search' });
       requestAnimationFrame(() => document.getElementById('fuzzy-search-input')?.focus());
     };
   }

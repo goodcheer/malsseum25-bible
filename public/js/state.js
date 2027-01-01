@@ -10,7 +10,6 @@ import {
 } from './bibleLoader.js';
 import { fuzzySearchItems } from './fuzzySearch.js';
 import { CloudUserStore } from './cloudStore.js';
-import { AudioEngine } from './audioPlayer.js';
 import { searchHymnCatalog } from './hymnCatalog.js';
 import { icon } from './ui/dom.js';
 
@@ -32,8 +31,6 @@ export const HYMN_RANGES = [
   { label: '501~600', short: '501', min: 501, max: 600 },
   { label: '601~645', short: '601', min: 601, max: 645 }
 ];
-
-export const audio = new AudioEngine();
 
 const UI_PREFS_KEY = 'bible25_ui_prefs_v1';
 
@@ -66,17 +63,15 @@ export const state = {
   devotionalError: '',
   devotionalCategory: 'all',
 
-  // Bible
+  // Bible (Korean KRV default; English KJV off unless toggled)
   customChapters: {},
   activeChapterKey: 'psa:23',
   pickerBookId: 'psa',
   showBookPicker: false,
   bookTestamentFilter: 'ALL',
-  showEnglish: true,
+  showEnglish: false,
   studyTab: 'commentary',
   selectedVerse: null,
-  speakingVerse: null,
-  speechRate: 1.0,
 
   // Search
   searchQuery: '',
@@ -97,24 +92,51 @@ export const state = {
   worshipDenomination: 'all',
   worshipQuery: '',
 
+  // Integrated Family Worship Session Mode (single-screen vertical flow)
+  worshipSession: {
+    open: false,
+    editing: false,
+    activeId: null,
+    draft: null,
+    expandedHymns: {}
+  },
+
+  // In-App Split External Viewer (iframe for embeddable / native WebView on Android APK)
+  externalViewer: {
+    open: false,
+    title: '',
+    url: '',
+    sourceName: '',
+    domain: '',
+    embeddable: true,
+    nativeActive: false,
+    scriptureRef: '',
+    hymnNumber: null
+  },
+
+  // Global Quick Bible/Hymn Companion Drawer (bottom sheet / side panel)
+  companion: {
+    open: false,
+    mode: 'bible', // 'bible' | 'hymn'
+    chapterKey: 'psa:23',
+    verseStart: null,
+    verseEnd: null,
+    showFullChapter: false,
+    hymnNumber: 305,
+    hymnQuery: '',
+    showInlineLinkForm: false
+  },
+
   // Admin
   adminRoleFilter: 'ALL',
   adminSearchQuery: '',
 
-  // Hymns
+  // Hymns (645 catalog + YouTube links/embeds)
   activeHymnNumber: HYMNS[0].number,
   hymnSearchQuery: '',
-  hymnFilterMode: 'all', // all | builtin | linked
+  hymnFilterMode: 'all', // all | linked
   hymnRangeIdx: 0,
-  hymnSidebarOpen: false,
-  showHymnLinkForm: false,
-  playingHymnNumber: null,
-  hymnViewMode: 'both', // both | sheet | lyrics
-  hymnPianoStyle: 'melodyLead', // melodyLead | melodyOnly | chord | arpeggio
-  hymnTempoScale: 1.0,
-  hymnTranspose: 0,
-  showAbcImporter: false,
-  customAbcHymn: null
+  showHymnLinkForm: false
 };
 
 export function createCloudStore(onChange) {
@@ -172,7 +194,13 @@ function buildWorshipSearchCorpus() {
     subtitle: `${item.sourceName} · ${item.domain} · ${item.denomination}`,
     body: `${item.sourceName} ${item.domain} ${item.denomination} ${item.publishedAt || ''}`,
     tags: [item.denomination, item.sourceName, item.domain].filter(Boolean),
-    action: { externalUrl: item.url }
+    action: {
+      externalUrl: item.url,
+      title: item.title,
+      sourceName: item.sourceName,
+      domain: item.domain,
+      embeddable: item.embeddable !== false
+    }
   }));
 }
 
@@ -217,7 +245,7 @@ export function resolveBookmarkNavigation(b) {
   if (b.type === 'worship' || refKey.startsWith('worship:')) {
     const url = extractSafeHttpUrl(b.content);
     if (url) {
-      return { label: '예배', action: { externalUrl: url } };
+      return { label: '예배', action: b.title ? { externalUrl: url, title: b.title } : { externalUrl: url } };
     }
     return { label: '예배', action: { tab: 'worship' } };
   }
@@ -225,7 +253,7 @@ export function resolveBookmarkNavigation(b) {
   if (b.type === 'devotional' || refKey.startsWith('dev:')) {
     const url = extractSafeHttpUrl(b.content);
     if (url) {
-      return { label: '묵상', action: { externalUrl: url } };
+      return { label: '묵상', action: b.title ? { externalUrl: url, title: b.title } : { externalUrl: url } };
     }
   }
 
@@ -245,7 +273,7 @@ export function resolveBookmarkNavigation(b) {
   return null;
 }
 
-export function createNavigator({ render, cloud }) {
+export function createNavigator({ render, cloud, getRouter = () => null, openExternal = null }) {
   return function navigateTo(action) {
     if (!action) return;
     if (cloud && !cloud.isApprovedOrAdmin()) {
@@ -255,10 +283,32 @@ export function createNavigator({ render, cloud }) {
     }
     if (action.externalUrl) {
       const safeUrl = extractSafeHttpUrl(action.externalUrl);
-      if (safeUrl) window.open(safeUrl, '_blank', 'noopener,noreferrer');
+      if (!safeUrl) return;
+      if (typeof openExternal === 'function') {
+        openExternal({
+          url: safeUrl,
+          title: action.title || '',
+          sourceName: action.sourceName || '',
+          domain: action.domain || '',
+          embeddable: action.embeddable,
+          scriptureRef: action.scriptureRef || '',
+          hymnNumber: action.hymnNumber || null
+        });
+      } else {
+        window.open(safeUrl, '_blank', 'noopener,noreferrer');
+      }
       return;
     }
-    if (action.tab) state.tab = cloud ? resolveAllowedTab(cloud, action.tab) : action.tab;
+
+    const nextTab = action.tab ? (cloud ? resolveAllowedTab(cloud, action.tab) : action.tab) : state.tab;
+    const nextChapterKey =
+      action.chapterKey && hasChapterKey(action.chapterKey, state.customChapters)
+        ? action.chapterKey
+        : state.activeChapterKey;
+
+    getRouter()?.pushRoute?.(nextTab, nextChapterKey);
+
+    state.tab = nextTab;
     if (action.chapterKey && hasChapterKey(action.chapterKey, state.customChapters)) {
       state.activeChapterKey = action.chapterKey;
       state.pickerBookId = parseChapterKey(action.chapterKey).bookId;
@@ -267,15 +317,9 @@ export function createNavigator({ render, cloud }) {
     }
     if (action.hymnNumber) {
       const num = Math.max(1, Math.min(645, Number(action.hymnNumber) || 1));
-      if (state.activeHymnNumber !== num || state.customAbcHymn) {
-        audio.stopHymn();
-        state.playingHymnNumber = null;
-        state.customAbcHymn = null;
-      }
       state.activeHymnNumber = num;
       state.hymnRangeIdx = Math.min(HYMN_RANGES.length - 1, Math.floor((num - 1) / 100));
       state.showHymnLinkForm = false;
-      state.hymnSidebarOpen = false;
     }
     if (action.worshipTopic) state.worshipTopic = action.worshipTopic;
     render();

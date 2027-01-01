@@ -5,12 +5,10 @@
  * - public/data/hymns-index.json stores ONLY factual bibliographic metadata
  *   (new hymnal number 1..645, title, unified hymnal number, section category).
  * - Copyrighted Korean lyrics and copyrighted sheet music are NOT embedded.
- * - 13 built-in Public-Domain hymns include full 4-part ABC sheet music & piano accompaniment.
- * - All 645 hymns support YouTube search redirects and optional admin-curated official YouTube embeds.
+ * - All 645 hymns support official Korea Hymnal Society YouTube redirects and admin-curated YouTube embeds.
  */
 
 import { HYMNS } from './data.js';
-import { getHymnScore } from './hymnScores.js';
 import { fuzzySearchItems } from './fuzzySearch.js';
 
 export const OFFICIAL_HYMN_KOREA_URL = 'https://hymnkorea.org/48';
@@ -44,7 +42,6 @@ function buildFallbackEntries() {
     title: h.title,
     oldNumber: null,
     category: h.category || '찬송가',
-    hasBuiltInScore: Boolean(getHymnScore(h.number)),
     builtIn: h
   })).sort((a, b) => a.number - b.number);
 }
@@ -64,7 +61,6 @@ function hydrateEntries(rawList) {
       title: t,
       oldNumber: o,
       category: c,
-      hasBuiltInScore: Boolean(getHymnScore(n)),
       builtIn
     });
   }
@@ -133,7 +129,6 @@ export function getHymnEntry(num) {
     title: builtIn?.title || `새찬송가 ${n}장`,
     oldNumber: null,
     category: builtIn?.category || '찬송가',
-    hasBuiltInScore: Boolean(getHymnScore(n)),
     builtIn
   };
 }
@@ -157,8 +152,7 @@ function getSearchItems() {
         `${entry.number}장`,
         String(entry.number),
         entry.category,
-        ...(entry.oldNumber ? [`통일${entry.oldNumber}`, `${entry.oldNumber}장`] : []),
-        ...(entry.hasBuiltInScore ? ['악보내장', '피아노반주'] : [])
+        ...(entry.oldNumber ? [`통일${entry.oldNumber}`, `${entry.oldNumber}장`] : [])
       ],
       entry
     };

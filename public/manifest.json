@@ -1,17 +1,26 @@
 {
   "name": "말씀25",
   "short_name": "말씀25",
-  "description": "성경 66권, 통합 검색, 북마크, 예배순서지, 찬송가",
-  "start_url": "/",
+  "description": "성경 66권, 통합 검색, 북마크, 가정예배, 찬송가",
+  "start_url": "/#today",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "background_color": "#fbfaf8",
   "theme_color": "#fbfaf8",
   "lang": "ko",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2318181b'/%3E%3Cpath d='M96 36v120M54 78h84' stroke='%23e0b25c' stroke-width='16' stroke-linecap='round'/%3E%3C/svg%3E",
+      "src": "/icons/icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml"
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

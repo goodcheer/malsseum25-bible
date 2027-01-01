@@ -1,11 +1,20 @@
 /**
- * Worship Order View — Minimal Live Link Directory
- * Fetches ONLY index-page / RSS metadata via /api/worship-orders/live.
- * Clicking a row opens the original page in a new tab; bookmark button saves the link.
+ * Worship Order View — Live Family Worship Link Directory + Family Worship Mode
+ * Fetches ONLY index-page metadata via /api/worship-orders/live.
+ * Clicking a row opens the in-app split external viewer (with quick Bible/Hymn dock);
+ * family-shared worship sessions open the single-screen vertical worship mode.
  */
 
 import { fuzzySearchItems } from '../fuzzySearch.js';
+import { getApiUrl } from '../runtime.js';
 import { bindImeInput, esc, icon, showToast } from '../ui/dom.js';
+import {
+  mountFamilySessionsStrip,
+  mountWorshipSession,
+  openWorshipSessionDraft,
+  renderFamilySessionsStrip,
+  renderWorshipSession
+} from '../ui/worshipSession.js';
 
 const DENOMINATIONS = [
   ['all', '전체'],
@@ -29,11 +38,41 @@ const TOPIC_LABEL = Object.fromEntries(TOPICS);
 
 let fetchSeq = 0;
 
-function getFilteredItems(state) {
+function isTodayNewYearSeason() {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date()).split('-');
+    const month = parseInt(parts[1], 10);
+    const day = parseInt(parts[2], 10);
+    return (month === 12 && day >= 26) || (month === 1 && day <= 7);
+  } catch {
+    return false;
+  }
+}
+
+function getDenomScopedItems(state) {
   let items = Array.isArray(state.worshipItems) ? state.worshipItems : [];
   if (state.worshipDenomination && state.worshipDenomination !== 'all') {
     items = items.filter((item) => item.denominationGroup === state.worshipDenomination);
   }
+  return items;
+}
+
+function getTopicCounts(state) {
+  const scoped = getDenomScopedItems(state);
+  const counts = { all: scoped.length };
+  for (const [id] of TOPICS) {
+    if (id !== 'all') counts[id] = 0;
+  }
+  for (const item of scoped) {
+    for (const t of item.topics || []) {
+      if (t in counts) counts[t]++;
+    }
+  }
+  return counts;
+}
+
+function getFilteredItems(state) {
+  let items = getDenomScopedItems(state);
   if (state.worshipTopic && state.worshipTopic !== 'all') {
     items = items.filter((item) => Array.isArray(item.topics) && item.topics.includes(state.worshipTopic));
   }
@@ -49,6 +88,13 @@ function getFilteredItems(state) {
       raw: item
     }));
     items = fuzzySearchItems(corpus, q, { limit: 120 }).map((r) => r.item.raw);
+  } else if (state.worshipTopic === 'newyear' && isTodayNewYearSeason()) {
+    items = [...items].sort((a, b) => {
+      if (Boolean(a.isNewYearSeason) !== Boolean(b.isNewYearSeason)) {
+        return a.isNewYearSeason ? -1 : 1;
+      }
+      return String(b.publishedAt || '').localeCompare(String(a.publishedAt || ''));
+    });
   }
   return items;
 }
@@ -56,6 +102,7 @@ function getFilteredItems(state) {
 function renderResultsHtml(ctx) {
   const { state, cloud } = ctx;
   const items = getFilteredItems(state);
+  const inNewYearSeason = isTodayNewYearSeason();
 
   if (state.worshipLoading && items.length === 0) {
     return `<div class="empty-state"><span>불러오는 중...</span></div>`;
@@ -68,7 +115,7 @@ function renderResultsHtml(ctx) {
       </div>`;
   }
   if (items.length === 0) {
-    return `<div class="empty-state"><span>조건에 맞는 링크가 없습니다</span></div>`;
+    return `<div class="empty-state"><span>조건에 맞는 가정예배지가 없습니다</span></div>`;
   }
 
   return `
@@ -80,28 +127,24 @@ function renderResultsHtml(ctx) {
           const metaHtml = item.publishedAt
             ? `${esc(metaPrefix)} · <span class="nowrap">${esc(item.publishedAt)}</span>`
             : esc(metaPrefix);
+          const showNewYearBadge = inNewYearSeason && item.isNewYearSeason && (item.topics || []).includes('newyear');
           return `
             <div class="list-row worship-row">
-              <a
-                class="worship-row-link"
-                href="${esc(item.url)}"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <a class="worship-row-link" href="${esc(item.url)}" data-worship-open="${esc(item.id)}" target="_blank" rel="noopener noreferrer">
+                ${
+                  showNewYearBadge || item.embeddable
+                    ? `<div class="inline-row" style="gap:6px;flex-wrap:wrap;margin-bottom:2px;">
+                        ${showNewYearBadge ? `<span class="badge-accent">새해</span>` : ''}
+                        ${item.embeddable ? `<span class="badge-subtle">앱 내 보기</span>` : ''}
+                      </div>`
+                    : ''
+                }
                 <div class="list-row-title worship-title">${esc(item.title)}</div>
                 <div class="list-row-meta">${metaHtml}</div>
               </a>
               <div class="list-row-actions worship-row-actions">
-                <span class="soft worship-ext-icon" aria-hidden="true">${icon('external', 13)}</span>
-                <button
-                  type="button"
-                  class="icon-btn"
-                  data-worship-bm="${esc(item.id)}"
-                  aria-label="${isBm ? '북마크 편집' : '북마크'}"
-                  title="${isBm ? '북마크 편집' : '북마크'}"
-                >
-                  ${icon(isBm ? 'bookmarkFilled' : 'bookmark', 14)}
-                </button>
+                <button type="button" class="icon-btn" data-worship-session="${esc(item.id)}" aria-label="가정예배 진행 모드로 열기" title="가정예배 진행 모드로 열기">${icon('scroll', 14)}</button>
+                <button type="button" class="icon-btn" data-worship-bm="${esc(item.id)}" aria-label="${isBm ? '북마크 편집' : '북마크'}" title="${isBm ? '북마크 편집' : '북마크'}">${icon(isBm ? 'bookmarkFilled' : 'bookmark', 14)}</button>
               </div>
             </div>`;
         })
@@ -118,6 +161,25 @@ function bindResultEvents(ctx, scope) {
   if (retryBtn) {
     retryBtn.onclick = () => ensureWorshipDirectoryLoaded(ctx, { forceRefresh: true });
   }
+
+  scope.querySelectorAll('[data-worship-open]').forEach((el) => {
+    el.onclick = (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      const item = (state.worshipItems || []).find((x) => x.id === el.dataset.worshipOpen);
+      if (item) ctx.openExternalViewer?.(item);
+    };
+  });
+
+  scope.querySelectorAll('[data-worship-session]').forEach((el) => {
+    el.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const item = (state.worshipItems || []).find((x) => x.id === el.dataset.worshipSession);
+      if (!item) return;
+      openWorshipSessionDraft(ctx, { title: item.title, sourceUrl: item.url });
+    };
+  });
 
   scope.querySelectorAll('[data-worship-bm]').forEach((el) => {
     el.onclick = (e) => {
@@ -143,10 +205,20 @@ function refreshWorshipDom(ctx) {
   const resultsEl = document.getElementById('worship-results');
   const countEl = document.getElementById('worship-count');
   const refreshBtn = document.getElementById('btn-worship-refresh');
+  const topicRow = document.getElementById('worship-topic-row');
 
   if (countEl) {
     const count = getFilteredItems(state).length;
     countEl.textContent = state.worshipLoaded ? `${count}` : '';
+  }
+  if (topicRow && state.worshipLoaded) {
+    const counts = getTopicCounts(state);
+    topicRow.querySelectorAll('[data-w-topic]').forEach((btn) => {
+      const id = btn.dataset.wTopic;
+      const lbl = TOPIC_LABEL[id] || id;
+      const c = counts[id] ?? 0;
+      btn.textContent = id === 'all' ? lbl : `${lbl} ${c}`;
+    });
   }
   if (refreshBtn) {
     refreshBtn.disabled = Boolean(state.worshipLoading);
@@ -159,10 +231,7 @@ function refreshWorshipDom(ctx) {
   }
 }
 
-export async function ensureWorshipDirectoryLoaded(
-  ctx,
-  { forceRefresh = false, onDone = null } = {}
-) {
+export async function ensureWorshipDirectoryLoaded(ctx, { forceRefresh = false, onDone = null } = {}) {
   const { state } = ctx;
   if (!forceRefresh && state.worshipLoaded) {
     onDone?.();
@@ -179,7 +248,7 @@ export async function ensureWorshipDirectoryLoaded(
 
   try {
     const qs = params.toString();
-    const res = await fetch(`/api/worship-orders/live${qs ? `?${qs}` : ''}`, { cache: 'no-store' });
+    const res = await fetch(getApiUrl(`/api/worship-orders/live${qs ? `?${qs}` : ''}`), { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (seq !== fetchSeq) return;
@@ -205,25 +274,36 @@ export async function ensureWorshipDirectoryLoaded(
 
 export function renderWorship(ctx) {
   const { state } = ctx;
+  if (state.worshipSession?.open) {
+    return renderWorshipSession(ctx);
+  }
+
   const count = getFilteredItems(state).length;
+  const topicCounts = getTopicCounts(state);
 
   return `
     <div class="reading-col stack-md">
+      ${renderFamilySessionsStrip(ctx)}
+
       <div class="toolbar">
         <div class="inline-row">
-          <h1 style="font-size:18px;font-weight:600;letter-spacing:-0.02em;">예배순서지</h1>
+          <h1 style="font-size:18px;font-weight:600;letter-spacing:-0.02em;">가정예배지</h1>
           <span class="soft" id="worship-count" style="font-size:12.5px;">${state.worshipLoaded ? count : ''}</span>
         </div>
-        <button
-          type="button"
-          class="icon-btn"
-          id="btn-worship-refresh"
-          title="새로고침"
-          aria-label="새로고침"
-          ${state.worshipLoading ? 'disabled' : ''}
-        >
-          ${icon('refresh', 15)}
-        </button>
+        <div class="inline-row" style="gap:4px;">
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-worship-quick-bible">${icon('book', 13)} 성경</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-worship-quick-hymn">${icon('music', 13)} 찬송</button>
+          <button
+            type="button"
+            class="icon-btn"
+            id="btn-worship-refresh"
+            title="새로고침"
+            aria-label="새로고침"
+            ${state.worshipLoading ? 'disabled' : ''}
+          >
+            ${icon('refresh', 15)}
+          </button>
+        </div>
       </div>
 
       <div class="stack-sm">
@@ -256,11 +336,11 @@ export function renderWorship(ctx) {
           ).join('')}
         </div>
 
-        <div class="pill-row" aria-label="주제 필터">
-          ${TOPICS.map(
-            ([id, lbl]) =>
-              `<button type="button" class="chip ${state.worshipTopic === id ? 'active' : ''}" data-w-topic="${id}">${lbl}</button>`
-          ).join('')}
+        <div class="pill-row" id="worship-topic-row" aria-label="주제 필터">
+          ${TOPICS.map(([id, lbl]) => {
+            const labelText = state.worshipLoaded && id !== 'all' ? `${lbl} ${topicCounts[id] ?? 0}` : lbl;
+            return `<button type="button" class="chip ${state.worshipTopic === id ? 'active' : ''}" data-w-topic="${id}">${labelText}</button>`;
+          }).join('')}
         </div>
       </div>
 
@@ -271,6 +351,17 @@ export function renderWorship(ctx) {
 
 export function mountWorship(ctx) {
   const { state, render } = ctx;
+  if (state.worshipSession?.open) {
+    mountWorshipSession(ctx);
+    return;
+  }
+
+  mountFamilySessionsStrip(ctx);
+
+  const qBible = document.getElementById('btn-worship-quick-bible');
+  if (qBible) qBible.onclick = () => ctx.openBibleCompanion?.();
+  const qHymn = document.getElementById('btn-worship-quick-hymn');
+  if (qHymn) qHymn.onclick = () => ctx.openHymnCompanion?.();
 
   const refreshBtn = document.getElementById('btn-worship-refresh');
   if (refreshBtn) {
@@ -302,24 +393,16 @@ export function mountWorship(ctx) {
       e.preventDefault();
       state.worshipQuery = (input?.value || '').trim();
       refreshWorshipDom(ctx);
-      if (!state.worshipLoaded && !state.worshipLoading) {
-        ensureWorshipDirectoryLoaded(ctx);
-      }
+      if (!state.worshipLoaded && !state.worshipLoading) ensureWorshipDirectoryLoaded(ctx);
     };
   }
 
   document.querySelectorAll('[data-w-denom]').forEach((el) => {
-    el.onclick = () => {
-      state.worshipDenomination = el.dataset.wDenom;
-      render();
-    };
+    el.onclick = () => { state.worshipDenomination = el.dataset.wDenom; render(); };
   });
 
   document.querySelectorAll('[data-w-topic]').forEach((el) => {
-    el.onclick = () => {
-      state.worshipTopic = el.dataset.wTopic;
-      render();
-    };
+    el.onclick = () => { state.worshipTopic = el.dataset.wTopic; render(); };
   });
 
   bindResultEvents(ctx, document.getElementById('worship-results'));

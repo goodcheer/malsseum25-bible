@@ -9,3 +9,7 @@ coverage/
 *.d.ts
 *.tsbuildinfo
 tests/
+android-native/
+.github/
+capacitor.config.json
+docs/

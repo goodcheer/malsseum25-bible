@@ -5,7 +5,7 @@
  * Never stores, republishes, or parses full copyrighted devotional commentary/essays.
  */
 
-import { isSafeExternalUrl, makeSafeItemId } from './worshipDirectory.js';
+import { isDomainEmbeddable, isSafeExternalUrl, makeSafeItemId } from './worshipDirectory.js';
 
 const USER_AGENT =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Malsseum25/2.0';
@@ -66,6 +66,14 @@ function normalizeDate(raw) {
   return '';
 }
 
+export function extractHymnNumberFromText(raw) {
+  const text = stripTags(raw);
+  const m = text.match(/(?:새\s*)?찬송(?:가)?\s*(\d{1,3})\s*장?/);
+  if (!m) return null;
+  const n = parseInt(m[1], 10);
+  return Number.isInteger(n) && n >= 1 && n <= 645 ? n : null;
+}
+
 function cleanScriptureRef(raw) {
   return stripTags(raw)
     .replace(/^본문\s*:\s*/i, '')
@@ -93,6 +101,11 @@ export function normalizeDevotionalItem(raw) {
   const domain = String(raw.domain || parsedUrl.hostname.replace(/^www\./, '')).toLowerCase().replace(/^www\./, '');
   const category = raw.category === 'family' ? 'family' : 'qt';
   const scriptureRef = cleanScriptureRef(raw.scriptureRef || '');
+  const rawHymn = Number(raw.hymnNumber);
+  const hymnNumber =
+    Number.isInteger(rawHymn) && rawHymn >= 1 && rawHymn <= 645
+      ? rawHymn
+      : extractHymnNumberFromText(raw.scriptureRef || '') || extractHymnNumberFromText(title);
   const publishedAt = normalizeDate(raw.publishedAt || '');
   const id = makeSafeItemId(sourceId, raw.uniqueKey || raw.id || `${publishedAt || 'today'}-${title}`);
 
@@ -100,10 +113,12 @@ export function normalizeDevotionalItem(raw) {
     id,
     title,
     scriptureRef,
+    hymnNumber,
     url: parsedUrl.href,
     sourceId,
     sourceName,
     domain,
+    embeddable: isDomainEmbeddable(domain),
     category,
     categoryLabel: CATEGORY_LABEL[category],
     publishedAt
@@ -115,7 +130,9 @@ function extractDurannoQt(html, source) {
   const headerMatch =
     raw.match(/<span[^>]*>([^<]*\d+\s*:\s*\d+[^<]*)<\/span>\s*<em[^>]*>([\s\S]*?)<\/em>\s*<\/h1>/i) ||
     raw.match(/([가-힣]+\s*\d+\s*:\s*\d+[^<]*)<\/span>\s*<em[^>]*>([\s\S]*?)<\/em>/i);
-  const scriptureRef = cleanScriptureRef(headerMatch?.[1] || '');
+  const rawHeaderRef = headerMatch?.[1] || '';
+  const scriptureRef = cleanScriptureRef(rawHeaderRef);
+  const hymnNumber = extractHymnNumberFromText(rawHeaderRef) || extractHymnNumberFromText(raw.slice(0, 4000));
   const title = stripTags(headerMatch?.[2] || '') || (scriptureRef ? `오늘의 생명의삶 (${scriptureRef})` : '');
   if (!title) return [];
 
@@ -128,6 +145,7 @@ function extractDurannoQt(html, source) {
     uniqueKey: publishedAt || 'today',
     title,
     scriptureRef,
+    hymnNumber,
     url: source.url,
     sourceName: source.name,
     domain: source.domain,
@@ -145,7 +163,9 @@ function extractSuDailyBible(html, source) {
     raw.match(/id="dailybible_info"[^>]*>([\s\S]*?)<\/div>/i) ||
     raw.match(/(\d{4}\.\d{2}\.\d{2})/);
 
-  const scriptureRef = cleanScriptureRef(infoMatch?.[1] || '');
+  const rawInfo = infoMatch?.[1] || '';
+  const scriptureRef = cleanScriptureRef(rawInfo);
+  const hymnNumber = extractHymnNumberFromText(rawInfo);
   const title = stripTags(titleMatch?.[1] || '') || (scriptureRef ? `오늘의 매일성경 (${scriptureRef})` : '');
   if (!title) return [];
 
@@ -155,6 +175,7 @@ function extractSuDailyBible(html, source) {
     uniqueKey: publishedAt || 'today',
     title,
     scriptureRef,
+    hymnNumber,
     url: source.url,
     sourceName: source.name,
     domain: source.domain,
@@ -170,7 +191,9 @@ function extractBsKoreaDaily(html, source) {
   const themeMatch = raw.match(/\d{1,2}월의\s*주제\s*:\s*([^<\r\n]+)/i);
   const dateMatch = raw.match(/(\d{4}년\s*\d{1,2}월\s*\d{1,2}일)/);
 
-  const scriptureRef = cleanScriptureRef(rangeMatch?.[1] || '');
+  const rawRange = rangeMatch?.[1] || '';
+  const scriptureRef = cleanScriptureRef(rawRange);
+  const hymnNumber = extractHymnNumberFromText(rawRange);
   const theme = stripTags(themeMatch?.[1] || '');
   const title = theme || (scriptureRef ? `매일성경묵상 · ${scriptureRef}` : '');
   if (!title) return [];
@@ -181,6 +204,7 @@ function extractBsKoreaDaily(html, source) {
     uniqueKey: publishedAt || 'today',
     title,
     scriptureRef,
+    hymnNumber,
     url: source.url,
     sourceName: source.name,
     domain: source.domain,
@@ -198,7 +222,9 @@ function extractGodpiaQt(html, source) {
     raw.match(/class="[^"]*qt-cal[^"]*"[\s\S]*?<span[^>]*class="text"[^>]*>([\s\S]*?)<\/span>/i) ||
     raw.match(/(\d{4}-\d{2}-\d{2})/);
 
-  const scriptureRef = cleanScriptureRef(rangeMatch?.[1] || '');
+  const rawRange = rangeMatch?.[1] || '';
+  const scriptureRef = cleanScriptureRef(rawRange);
+  const hymnNumber = extractHymnNumberFromText(rawRange);
   const title = stripTags(titleMatch?.[1] || '') || (scriptureRef ? `날마다 솟는 샘물 (${scriptureRef})` : '');
   if (!title) return [];
 
@@ -208,6 +234,7 @@ function extractGodpiaQt(html, source) {
     uniqueKey: publishedAt || 'today',
     title,
     scriptureRef,
+    hymnNumber,
     url: source.url,
     sourceName: source.name,
     domain: source.domain,

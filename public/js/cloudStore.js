@@ -55,6 +55,7 @@ export class CloudUserStore {
     this.bookmarks = [];
     this.highlights = {};
     this.hymnLinks = {};
+    this.familySessions = [];
     this.allUsers = [];
 
     this._profileUnsub = null;
@@ -100,6 +101,7 @@ export class CloudUserStore {
       this.bookmarks = [];
       this.highlights = {};
       this.hymnLinks = {};
+      this.familySessions = [];
       this.allUsers = [];
 
       if (!user) {
@@ -196,6 +198,7 @@ export class CloudUserStore {
       this.bookmarks = [];
       this.highlights = {};
       this.hymnLinks = {};
+      this.familySessions = [];
       return;
     }
 
@@ -207,6 +210,7 @@ export class CloudUserStore {
     const bmQuery = query(collection(db, 'bookmarks'), where('ownerId', '==', uid));
     const hlQuery = query(collection(db, 'highlights'), where('ownerId', '==', uid));
     const hymnLinksQuery = collection(db, 'hymnLinks');
+    const familySessionsQuery = collection(db, 'familyWorshipSessions');
 
     this._protectedUnsubs.push(
       onSnapshot(
@@ -264,6 +268,28 @@ export class CloudUserStore {
           this.lastError = err?.message || '공식 찬송가 영상 링크를 불러오지 못했습니다.';
           this.onUpdate?.();
           handleFirestoreError(err, OperationType.LIST, 'hymnLinks');
+        }
+      )
+    );
+
+    this._protectedUnsubs.push(
+      onSnapshot(
+        familySessionsQuery,
+        (snap) => {
+          this.familySessions = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => {
+              const da = a.worshipDate || '';
+              const dbDate = b.worshipDate || '';
+              if (da !== dbDate) return dbDate.localeCompare(da);
+              return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+            });
+          this.onUpdate?.();
+        },
+        (err) => {
+          this.lastError = err?.message || '가족 공유 예배지를 불러오지 못했습니다.';
+          this.onUpdate?.();
+          handleFirestoreError(err, OperationType.LIST, 'familyWorshipSessions');
         }
       )
     );
@@ -513,6 +539,110 @@ export class CloudUserStore {
     const path = `hymnLinks/${docId}`;
     try {
       await deleteDoc(doc(db, 'hymnLinks', docId));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, path);
+    }
+  }
+
+  /* ==================== FAMILY SHARED WORSHIP SESSIONS ==================== */
+  listFamilySessions() {
+    return [...this.familySessions];
+  }
+
+  getFamilySession(sessionId) {
+    return this.familySessions.find((s) => s.id === sessionId) || null;
+  }
+
+  canEditFamilySession(session) {
+    if (!session || !this.user || !this.isApprovedOrAdmin()) return false;
+    return this.isAdmin() || session.ownerId === this.user.uid;
+  }
+
+  async saveFamilySession({ id = null, title, worshipDate = '', scriptures = [], hymns = [], sourceUrl = '', messageBody = '' }) {
+    const u = auth.currentUser;
+    if (!u) throw new Error('AUTH_REQUIRED');
+    if (!this.isApprovedOrAdmin()) throw new Error('APPROVAL_REQUIRED');
+
+    const safeTitle = String(title || '').trim().slice(0, 140);
+    if (!safeTitle) throw new Error('TITLE_REQUIRED');
+    const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(String(worshipDate || '').trim())
+      ? String(worshipDate).trim()
+      : '';
+    const safeScriptures = Array.isArray(scriptures)
+      ? [...new Set(scriptures.map((s) => String(s || '').trim().slice(0, 60)).filter(Boolean))].slice(0, 5)
+      : [];
+    const safeHymns = Array.isArray(hymns)
+      ? [...new Set(hymns.map((n) => Math.trunc(Number(n))).filter((n) => Number.isInteger(n) && n >= 1 && n <= 645))].slice(0, 6)
+      : [];
+    const rawUrl = String(sourceUrl || '').trim().slice(0, 500);
+    let safeSourceUrl = '';
+    if (rawUrl) {
+      try {
+        const parsed = new URL(rawUrl);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          safeSourceUrl = parsed.href.slice(0, 500);
+        }
+      } catch {
+        safeSourceUrl = '';
+      }
+    }
+    const safeBody = String(messageBody || '').trim().slice(0, 12000);
+    const now = new Date().toISOString();
+
+    const existing = id ? this.getFamilySession(id) : null;
+    if (existing) {
+      if (!this.canEditFamilySession(existing)) throw new Error('PERMISSION_DENIED');
+      const payload = {
+        ownerId: existing.ownerId,
+        authorName: existing.authorName,
+        title: safeTitle,
+        worshipDate: safeDate,
+        scriptures: safeScriptures,
+        hymns: safeHymns,
+        sourceUrl: safeSourceUrl,
+        messageBody: safeBody,
+        createdAt: existing.createdAt,
+        updatedAt: now
+      };
+      const path = `familyWorshipSessions/${existing.id}`;
+      try {
+        await setDoc(doc(db, 'familyWorshipSessions', existing.id), payload);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, path);
+      }
+      return { id: existing.id, ...payload };
+    }
+
+    const docId = `${u.uid}_${Date.now()}`;
+    const authorName = String(this.userProfile?.displayName || u.displayName || '가족').trim().slice(0, 80) || '가족';
+    const payload = {
+      ownerId: u.uid,
+      authorName,
+      title: safeTitle,
+      worshipDate: safeDate,
+      scriptures: safeScriptures,
+      hymns: safeHymns,
+      sourceUrl: safeSourceUrl,
+      messageBody: safeBody,
+      createdAt: now,
+      updatedAt: now
+    };
+    const path = `familyWorshipSessions/${docId}`;
+    try {
+      await setDoc(doc(db, 'familyWorshipSessions', docId), payload);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, path);
+    }
+    return { id: docId, ...payload };
+  }
+
+  async deleteFamilySession(sessionId) {
+    const existing = this.getFamilySession(sessionId);
+    if (!existing) return;
+    if (!this.canEditFamilySession(existing)) throw new Error('PERMISSION_DENIED');
+    const path = `familyWorshipSessions/${existing.id}`;
+    try {
+      await deleteDoc(doc(db, 'familyWorshipSessions', existing.id));
     } catch (err) {
       handleFirestoreError(err, OperationType.DELETE, path);
     }

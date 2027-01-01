@@ -34,13 +34,38 @@ export const WORSHIP_DENOMINATIONS = [
 
 const VALID_DENOM_GROUPS = new Set(['hapdong', 'tonghap', 'baptist', 'holiness', 'other']);
 
+export const EMBEDDABLE_DOMAINS = new Set([
+  'woorichurch.org',
+  'oryun.org',
+  'yhdch.org',
+  'byschurch.org',
+  'kidok.com',
+  'youngnak.net',
+  'pckworld.com',
+  'jiguchon.or.kr',
+  'joongshin.org',
+  'christiantoday.co.kr',
+  'godpia.com',
+  'duranno.com',
+  'sum.su.or.kr'
+]);
+
 const TOPIC_RULES = [
-  ['newyear', /송구영신|신년|새해|원단/],
+  ['newyear', /송구영신|신년|새해|원단|송년|1월\s*1일|12월\s*31일|올\s*한\s*해/],
   ['memorial', /추모|추도|기일|소천|장례/],
   ['holiday', /설날|설\s*명절|설명절|설맞이|설\s*가정예배|설\s*예배|설예배|추석|명절|-\s*설(?:\s|$)/],
   ['season', /성탄|크리스마스|부활|고난|성금요일|종려|사순|대림|강림|성령강림|맥추|추수감사|감사주일|어린이주일|어버이주일|종교개혁|창립/],
-  ['family', /가정예배|가족예배|구역예배|목장예배|소그룹|쉐마/]
+  ['family', /가정예배|가족예배|가정나눔지|구역예배|목장예배|소그룹|쉐마/]
 ];
+
+export function isNewYearSeasonDate(publishedAt) {
+  const s = String(publishedAt || '').trim();
+  const m = s.match(/^\d{4}-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  const month = parseInt(m[1], 10);
+  const day = parseInt(m[2], 10);
+  return (month === 12 && day >= 26 && day <= 31) || (month === 1 && day >= 1 && day <= 7);
+}
 
 function decodeEntities(raw) {
   return String(raw || '')
@@ -121,6 +146,10 @@ function fnv1aBase36(input) {
   return (h >>> 0).toString(36);
 }
 
+export function isDomainEmbeddable(rawDomainOrUrl) {
+  return EMBEDDABLE_DOMAINS.has(normalizeDomain(rawDomainOrUrl));
+}
+
 export function isSafeExternalUrl(rawUrl) {
   try {
     const parsed = new URL(String(rawUrl || '').trim());
@@ -161,7 +190,7 @@ export function makeSafeItemId(sourceId, uniqueKey) {
   return `${safeSrc}-${cleanKey}`.slice(0, 75);
 }
 
-export function classifyWorshipTopics(title, defaultTopic = 'family') {
+export function classifyWorshipTopics(title, defaultTopic = 'family', { publishedAt = '' } = {}) {
   const text = String(title || '');
   const fallback = VALID_TOPIC_IDS.has(defaultTopic) ? defaultTopic : 'family';
   const found = [];
@@ -172,6 +201,11 @@ export function classifyWorshipTopics(title, defaultTopic = 'family') {
 
   if ((fallback === 'family' || fallback === 'memorial') && !found.includes(fallback)) {
     found.push(fallback);
+  }
+
+  // Auto-surface Dec 26 ~ Jan 7 weekly/daily family worship sheets in the 신년·송구영신 tab
+  if (isNewYearSeasonDate(publishedAt) && (found.includes('family') || fallback === 'family') && !found.includes('newyear')) {
+    found.push('newyear');
   }
 
   if (found.length === 0) {
@@ -205,7 +239,7 @@ export function normalizeDirectoryItem(raw) {
   const denominationGroup = VALID_DENOM_GROUPS.has(raw.denominationGroup) ? raw.denominationGroup : 'other';
   const denomination = stripTags(raw.denomination || '기독교언론').slice(0, 40);
   const publishedAt = normalizeDate(raw.publishedAt || '');
-  const { topic, topics } = classifyWorshipTopics(title, raw.defaultTopic || raw.topic || 'family');
+  const { topic, topics } = classifyWorshipTopics(title, raw.defaultTopic || raw.topic || 'family', { publishedAt });
   const id = makeSafeItemId(sourceId, raw.uniqueKey || raw.id || parsedUrl.href);
 
   return {
@@ -215,6 +249,8 @@ export function normalizeDirectoryItem(raw) {
     sourceId,
     sourceName,
     domain,
+    embeddable: isDomainEmbeddable(domain),
+    isNewYearSeason: isNewYearSeasonDate(publishedAt),
     denomination,
     denominationGroup,
     publishedAt,
@@ -477,7 +513,9 @@ function extractJiguchonOrders(html, source) {
     const wrId = anchor[2];
     const title = stripTags(anchor[3]);
     if (!title) continue;
-    if (!/가정예배|추모|추도|명절|추석|설/.test(title) || /송구영신|신년감사예배|연합예배|임직/.test(title)) continue;
+    const hasFamilySheet = /가정예배|가정나눔지/.test(title);
+    if (!/가정예배|가정나눔지|추모|추도|명절|추석|설/.test(title)) continue;
+    if (/연합예배|임직/.test(title) || (!hasFamilySheet && /송구영신|신년감사예배/.test(title))) continue;
     const dateMatch = fullRow.match(/<td\s+class="td_date"[^>]*>([\s\S]*?)<\/td>/i);
     const item = normalizeDirectoryItem({
       sourceId: source.id,
@@ -714,8 +752,8 @@ export const WORSHIP_SOURCES = [
       extractWebchurchBoard(html, src, {
         basePath: 'https://www.woorichurch.org/wch/s_board/',
         boardSeq: '10',
-        includeRe: /가정예배/,
-        excludeRe: /성탄감사예배|송구영신|임직|모집|신청|셔틀|차량/
+        includeRe: /가정예배|가정나눔지/,
+        excludeRe: /임직|모집|신청|셔틀|차량/
       })
   },
   {
@@ -803,8 +841,8 @@ export const WORSHIP_SOURCES = [
     limit: 10,
     extract: (html, src) =>
       extractOhmychurchBoard(html, src, {
-        includeRe: /가정예배|추도|추모/,
-        excludeRe: /연합예배|새벽기도회|성찬예배|임명|모집|송구영신/
+        includeRe: /가정예배|가정나눔지|추도|추모/,
+        excludeRe: /연합예배|새벽기도회|성찬예배|임명|모집/
       })
   },
   {
@@ -833,8 +871,8 @@ export const WORSHIP_SOURCES = [
     limit: 10,
     extract: (html, src) =>
       extractOhmychurchBoard(html, src, {
-        includeRe: /가정예배|추석|설\s*명절|설명절|명절|추도|추모/,
-        excludeRe: /송구영신|성탄|연합예배|부흥회|영남사랑의동산|모집/
+        includeRe: /가정예배|가정나눔지|추석|설\s*명절|설명절|명절|추도|추모/,
+        excludeRe: /^(?!.*(?:가정예배|가정나눔지)).*(?:송구영신|성탄)|연합예배|부흥회|영남사랑의동산|모집/
       })
   },
   {

@@ -1,0 +1,91 @@
+/**
+ * Runtime & Platform Bridge (Web PWA + Android Capacitor APK)
+ * - Resolves API endpoints (same-origin on web, Cloud Run origin when bundled inside Capacitor APK).
+ * - Bridges optional native Capacitor plugins (App backButton, native SplitWebView) safely.
+ */
+
+export const DEFAULT_CLOUD_API_BASE = 'https://malsseum25-bible-ekzvf6tfqq-as.a.run.app';
+
+export function isNativeCapacitor() {
+  if (typeof window === 'undefined') return false;
+  const cap = window.Capacitor;
+  if (!cap) return false;
+  if (typeof cap.isNativePlatform === 'function') return Boolean(cap.isNativePlatform());
+  return cap.platform === 'android' || cap.platform === 'ios';
+}
+
+export function getCapacitorPlatform() {
+  if (typeof window === 'undefined' || !window.Capacitor) return 'web';
+  if (typeof window.Capacitor.getPlatform === 'function') return window.Capacitor.getPlatform();
+  return window.Capacitor.platform || 'web';
+}
+
+export function getApiBaseUrl() {
+  if (typeof window !== 'undefined') {
+    if (window.__MALSSEUM_API_BASE__) return String(window.__MALSSEUM_API_BASE__).replace(/\/+$/, '');
+    const meta = document?.querySelector?.('meta[name="malsseum-api-base"]')?.getAttribute('content');
+    if (meta && /^https?:\/\//i.test(meta.trim())) return meta.trim().replace(/\/+$/, '');
+    if (isNativeCapacitor() || window.location?.protocol === 'capacitor:' || window.location?.protocol === 'file:') {
+      return DEFAULT_CLOUD_API_BASE;
+    }
+  }
+  return '';
+}
+
+export function getApiUrl(pathname) {
+  const clean = pathname.startsWith('/') ? pathname : `/${pathname}`;
+  const base = getApiBaseUrl();
+  return base ? `${base}${clean}` : clean;
+}
+
+export function hasNativeSplitWebView() {
+  return Boolean(isNativeCapacitor() && window.Capacitor?.Plugins?.SplitWebView);
+}
+
+export async function openNativeSplitWebView({ url, title, topOffsetPx = 56, bottomHeightPx = 64 }) {
+  if (!hasNativeSplitWebView()) return false;
+  try {
+    await window.Capacitor.Plugins.SplitWebView.open({ url, title, topOffsetPx, bottomHeightPx });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function updateNativeSplitWebViewBounds({ topOffsetPx = 56, bottomHeightPx = 64 }) {
+  if (!hasNativeSplitWebView()) return false;
+  try {
+    await window.Capacitor.Plugins.SplitWebView.setBounds({ topOffsetPx, bottomHeightPx });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function closeNativeSplitWebView() {
+  if (!hasNativeSplitWebView()) return false;
+  try {
+    await window.Capacitor.Plugins.SplitWebView.close();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function registerNativeBackHandler(handler) {
+  if (!isNativeCapacitor()) return () => {};
+  const appPlugin = window.Capacitor?.Plugins?.App;
+  if (!appPlugin || typeof appPlugin.addListener !== 'function') return () => {};
+  let removed = false;
+  const listenerPromise = appPlugin.addListener('backButton', () => {
+    const handled = handler();
+    if (!handled && typeof appPlugin.exitApp === 'function') {
+      appPlugin.exitApp();
+    }
+  });
+  return () => {
+    if (removed) return;
+    removed = true;
+    Promise.resolve(listenerPromise).then((handle) => handle?.remove?.()).catch(() => {});
+  };
+}

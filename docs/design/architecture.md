@@ -13,28 +13,32 @@
 
 ```text
 server/
-├── worshipDirectory.js   # 검증된 교회·언론 전문 예배순서지 실시간 링크 집계기 (본문 미파싱, 15분 TTL 캐시)
-└── devotionalDirectory.js # 검증된 일일 QT·가정예배(생명의삶·매일성경·대한성서공회 등 7곳) 실시간 링크 집계기
+├── worshipDirectory.js    # 검증된 교회·언론 가정예배지 실시간 링크 집계기 (신년 시즌 자동 태깅, embeddable 메타, 15분 TTL)
+└── devotionalDirectory.js # 검증된 일일 QT·가정예배 실시간 링크 집계기 (성경 본문·찬송가 번호·embeddable 메타 추출)
 
 public/js/
-├── app.js              # 얇은 컨트롤러 (<= 280줄): 셸, 인증·승인 게이트, 단축키(⌘K, /, Esc), 뷰 마운트, SW 등록
-├── state.js            # 중앙 상태, RBAC 탭/경로 가드(getActiveTabs/resolveAllowedTab), 통합 검색, 북마크 내비게이션
+├── app.js                 # 얇은 컨트롤러 (<= 280줄): 셸, 인증·승인 게이트, History 라우터 연결, 오버레이/뷰 마운트, SW 등록
+├── router.js              # 계층적 뒤로가기 제스처·History API 라우터 + 루트 2초 종료 가드
+├── runtime.js             # Web PWA / Android Capacitor APK 런타임 브리지 (API URL, 네이티브 백버튼, SplitWebView)
+├── worshipLocalParser.js  # 클라이언트 전용 한국어 성경 절 범위 · 찬송가 번호 로컬 파서
+├── state.js               # 중앙 상태 (성경 한글 기본), RBAC 탭/경로 가드, 통합 검색, 북마크 내비게이션
 ├── ui/
-│   ├── dom.js          # esc, showToast, bindImeInput, 단색 SVG icon()
-│   ├── modals.js       # 북마크/메모 편집 모달
-│   ├── onboarding.js   # 60대 시니어 선택적 3단계 온보딩(글자 크기·핵심 메뉴·안심 안내) + 화면별 1회 맥락 팁
-│   └── hymnSheet.js    # abcjs 대보표 렌더링, 실시간 음표 하이라이트, 클릭 점프/미리듣기
-├── views/              # 각 뷰 <= 420줄, render*(ctx) + mount*(ctx) 규약
-│   ├── approval.js     # 미승인(비로그인·대기·거절) 사용자 전용 승인 요청 페이지 (승인 사용자 메뉴 미노출)
-│   ├── today.js        # 오늘의 묵상 실시간 QT·가정예배 링크 디렉토리 + 성경 본문 바로가기 + 빠른 검색
-│   ├── bible.js        # 성경 리더 + 2단 권/장 피커 + 선택 구절 플로팅 바 + Study
-│   ├── search.js       # 통합 Fuzzy 검색 (bindImeInput)
-│   ├── bookmarks.js    # 북마크·태그 필터, 소유자 무관 백업/복원, Fuzzy 검색 (bindImeInput)
-│   ├── worship.js      # 실시간 예배순서지 링크 디렉토리 (교단·주제 필터, 새 탭, 북마크, bindImeInput)
-│   ├── hymns.js        # Split-pane 찬송가 색인 + abcjs 대보표 싱크 + 피아노 재생 + YouTube 링크
-│   └── admin.js        # 관리자 RBAC 승인 테이블 (bindImeInput)
-└── (domain modules)    # bibleLoader.js, fuzzySearch.js, bookmarks.js, cloudStore.js,
-                        # hymnCatalog.js, hymnScores.js, audioPlayer.js, data.js, firebase.js
+│   ├── dom.js             # esc, showToast, bindImeInput, 단색 SVG icon()
+│   ├── modals.js          # 북마크/메모 편집 모달
+│   ├── onboarding.js      # 60대 시니어 선택적 3단계 온보딩 + 화면별 1회 맥락 팁
+│   ├── companionDrawer.js # 전역 빠른 성경·찬송 드로어(바텀시트/사이드패널) + 앱 내 분할 외부 뷰어
+│   └── worshipSession.js  # 한 화면 가정예배 진행 모드 + 가족 공유 예배지 생성·수정·열람
+├── views/                 # 각 뷰 <= 420줄, render*(ctx) + mount*(ctx) 규약
+│   ├── approval.js        # 미승인(비로그인·대기·거절) 사용자 전용 승인 요청 페이지
+│   ├── today.js           # 오늘의 묵상 실시간 링크 + 빠른 성경·찬송 드로어 + 분할 뷰어
+│   ├── bible.js           # 성경 리더 (개역한글 기본, 한영 토글, 2단 피커, 구절 플로팅 바)
+│   ├── search.js          # 통합 Fuzzy 검색 (bindImeInput)
+│   ├── bookmarks.js       # 북마크·태그 필터, 소유자 무관 백업/복원, Fuzzy 검색 (bindImeInput)
+│   ├── worship.js         # 가족 공유 가정예배 + 실시간 가정예배지 디렉토리 (주제별 건수, 새해 강조, 분할 뷰어)
+│   ├── hymns.js           # Split-pane 새찬송가 645곡 색인 + 공식 YouTube 임베드/링크
+│   └── admin.js           # 관리자 RBAC 승인 테이블 (bindImeInput)
+└── (domain modules)       # bibleLoader.js, fuzzySearch.js, bookmarks.js, cloudStore.js,
+                           # hymnCatalog.js, data.js, firebase.js
 ```
 
 모든 뷰는 `app.js`에서 주입하는 동일한 컨텍스트 `ctx`를 사용합니다.

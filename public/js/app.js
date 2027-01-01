@@ -1,22 +1,25 @@
 /**
  * 말씀25 — Minimal Application Controller
- * Coordinates shell navigation, auth/RBAC, keyboard shortcuts, and view mounting.
+ * Coordinates shell navigation, History back-gesture router, auth/RBAC, overlays, and view mounting.
  */
 
 import { ensureKjvLoaded, ensureKrvLoaded, warmBibleSearchIndex } from './bibleLoader.js';
 import { auth, getStandaloneUrl, normalizeLocalhostIfNeeded, signInWithGoogle, signOutUser } from './firebase.js';
 import { ensureHymnIndexLoaded } from './hymnCatalog.js';
-import { applyThemeAndFont, audio, createCloudStore, createNavigator, getActiveTabs, resolveAllowedTab, state } from './state.js';
+import { createRouter } from './router.js';
+import { closeNativeSplitWebView, registerNativeBackHandler } from './runtime.js';
+import { applyThemeAndFont, createCloudStore, createNavigator, getActiveTabs, resolveAllowedTab, state } from './state.js';
+import {
+  mountCompanionDrawer, mountExternalViewer, openBibleCompanion, openExternalViewer,
+  openHymnCompanion, renderCompanionDrawer, renderExternalViewer
+} from './ui/companionDrawer.js';
 import { esc, icon, showToast } from './ui/dom.js';
 import { closeModal, openBookmarkModal as openBmModal } from './ui/modals.js';
 import {
-  createOnboardingStore,
-  maybeAutoOpenOnboarding,
-  mountContextualTip,
-  openOnboardingModal,
-  renderContextualTipHtml,
-  resetOnboardingSessionFlag
+  createOnboardingStore, maybeAutoOpenOnboarding, mountContextualTip,
+  openOnboardingModal, renderContextualTipHtml, resetOnboardingSessionFlag
 } from './ui/onboarding.js';
+import { openWorshipSessionDraft, openWorshipSessionView } from './ui/worshipSession.js';
 import { mountAdmin, renderAdmin } from './views/admin.js';
 import { mountApproval, renderApproval } from './views/approval.js';
 import { mountBible, renderBible } from './views/bible.js';
@@ -46,23 +49,33 @@ const ROLE_META = {
 
 const cloud = createCloudStore(() => render());
 const onboarding = createOnboardingStore();
-const navigateTo = createNavigator({ render, cloud });
+
+const router = createRouter({
+  state,
+  render,
+  hasOpenModal: () => Boolean(document.getElementById('modal-container')?.innerHTML?.trim()),
+  closeActiveModal: () => {
+    const modal = document.getElementById('modal-container');
+    if (modal?.querySelector('#onb-modal-bg')) onboarding.markCompleted();
+    closeModal();
+  },
+  onCloseExternalViewer: () => {
+    if (state.externalViewer.nativeActive) {
+      state.externalViewer.nativeActive = false;
+      closeNativeSplitWebView();
+    }
+  },
+  showToast
+});
+
+const navigateTo = createNavigator({ render, cloud, getRouter: () => router, openExternal: (item) => openExternalViewer(ctx, item) });
 
 async function ensureSignedIn() {
   if (auth.currentUser) return auth.currentUser;
   const res = await signInWithGoogle();
-  if (res.user) {
-    state.authBanner = null;
-    showToast(`${res.user.displayName || '성도'}님 로그인됨`);
-    render();
-    return res.user;
-  }
-  if (res.needsExternalBrowser) {
-    state.authBanner = '팝업이 차단되었습니다. 새 창에서 열어 Google 로그인을 진행해 주세요.';
-    render();
-  } else if (res.errorMessage) {
-    showToast(res.errorMessage);
-  }
+  if (res.user) { state.authBanner = null; showToast(`${res.user.displayName || '성도'}님 로그인됨`); render(); return res.user; }
+  if (res.needsExternalBrowser) { state.authBanner = '팝업이 차단되었습니다. 새 창에서 열어 Google 로그인을 진행해 주세요.'; render(); }
+  else if (res.errorMessage) showToast(res.errorMessage);
   return null;
 }
 
@@ -77,9 +90,14 @@ async function ensureApprovedUser() {
 }
 
 const ctx = {
-  state, cloud, audio, onboarding, applyThemeAndFont, navigateTo, render, ensureSignedIn, ensureApprovedUser,
-  openBookmarkModal: (entry) => openBmModal(ctx, entry),
-  openOnboardingModal: (opts) => openOnboardingModal(ctx, opts)
+  state, cloud, router, onboarding, applyThemeAndFont, navigateTo, render, ensureSignedIn, ensureApprovedUser,
+  openBookmarkModal: (entry) => { router.pushOverlay('modal'); openBmModal(ctx, entry); },
+  openOnboardingModal: (opts) => { router.pushOverlay('modal'); openOnboardingModal(ctx, opts); },
+  openBibleCompanion: (opts) => openBibleCompanion(ctx, opts),
+  openHymnCompanion: (num) => openHymnCompanion(ctx, num),
+  openExternalViewer: (item) => openExternalViewer(ctx, item),
+  openWorshipSessionDraft: (seed) => openWorshipSessionDraft(ctx, seed),
+  openWorshipSessionView: (session) => openWorshipSessionView(ctx, session)
 };
 
 function renderAuthControls() {
@@ -100,8 +118,6 @@ function renderAuthControls() {
         <button class="btn btn-sm btn-ghost" id="btn-sign-out" type="button" title="${label}">로그아웃</button>
       `;
       document.getElementById('btn-sign-out').onclick = async () => {
-        audio.stopHymn();
-        state.playingHymnNumber = null;
         resetOnboardingSessionFlag();
         await signOutUser();
         state.tab = 'approval';
@@ -127,9 +143,7 @@ function renderAuthControls() {
       </div>
     `);
   }
-  if (cloud.lastError) {
-    parts.push(`<div role="alert" class="banner banner-danger">${esc(cloud.lastError)}</div>`);
-  }
+  if (cloud.lastError) parts.push(`<div role="alert" class="banner banner-danger">${esc(cloud.lastError)}</div>`);
   banner.innerHTML = parts.join('');
 
   const dismissBtn = document.getElementById('btn-dismiss-auth-banner');
@@ -144,36 +158,25 @@ function renderNavs() {
   const pendingCount = cloud.allUsers.filter((u) => u.role === 'pending').length;
 
   if (bottomNav) bottomNav.style.setProperty('--nav-cols', String(tabs.length));
-
   if (desktopNav) {
     desktopNav.innerHTML = tabs
       .map((t) => {
         const count = t.id === 'bookmarks' && bmCount ? bmCount : t.id === 'admin' && pendingCount ? pendingCount : 0;
-        return `
-          <button type="button" class="nav-pill ${state.tab === t.id ? 'active' : ''}" data-tab="${t.id}">
-            ${t.label}${count ? `<span class="nav-count">${count}</span>` : ''}
-          </button>`;
+        return `<button type="button" class="nav-pill ${state.tab === t.id ? 'active' : ''}" data-tab="${t.id}">${t.label}${count ? `<span class="nav-count">${count}</span>` : ''}</button>`;
       })
       .join('');
   }
-
   if (bottomNav) {
     bottomNav.innerHTML = tabs
-      .map(
-        (t) => `
-          <button type="button" class="bnav-btn ${state.tab === t.id ? 'active' : ''}" data-tab="${t.id}">
-            ${icon(t.icon, 18)}
-            <span>${t.label}</span>
-          </button>`
-      )
+      .map((t) => `<button type="button" class="bnav-btn ${state.tab === t.id ? 'active' : ''}" data-tab="${t.id}">${icon(t.icon, 18)}<span>${t.label}</span></button>`)
       .join('');
   }
 
   document.querySelectorAll('[data-tab]').forEach((btn) => {
     btn.onclick = () => {
-      state.tab = resolveAllowedTab(cloud, btn.dataset.tab);
-      render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const next = resolveAllowedTab(cloud, btn.dataset.tab);
+      if (state.worshipSession?.open && next !== 'worship') state.worshipSession.open = false;
+      navigateTo({ tab: next });
     };
   });
 }
@@ -187,49 +190,37 @@ function render() {
   if (root) root.innerHTML = `${renderContextualTipHtml(ctx)}${view.render(ctx)}`;
   mountContextualTip(ctx);
   view.mount(ctx);
+
+  const extRoot = document.getElementById('external-viewer-root');
+  if (extRoot) { extRoot.innerHTML = renderExternalViewer(ctx); mountExternalViewer(ctx); }
+  const compRoot = document.getElementById('companion-drawer-root');
+  if (compRoot) { compRoot.innerHTML = renderCompanionDrawer(ctx); mountCompanionDrawer(ctx); }
+
   maybeAutoOpenOnboarding(ctx);
 }
 
 function openQuickSearch() {
   if (!cloud.isApprovedOrAdmin()) return;
-  state.tab = 'search';
-  render();
+  navigateTo({ tab: 'search' });
   requestAnimationFrame(() => document.getElementById('fuzzy-search-input')?.focus());
 }
 
 document.getElementById('brand-home').onclick = () => navigateTo({ tab: 'today' });
 document.getElementById('btn-quick-search').onclick = openQuickSearch;
-document.getElementById('btn-open-guide').onclick = () => { if (cloud.isApprovedOrAdmin()) openOnboardingModal(ctx); };
+document.getElementById('btn-open-guide').onclick = () => { if (cloud.isApprovedOrAdmin()) ctx.openOnboardingModal(); };
 document.getElementById('btn-theme-toggle').onclick = () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyThemeAndFont(); };
 document.getElementById('btn-font-dec').onclick = () => { state.fontSize = Math.max(13, state.fontSize - 1); applyThemeAndFont(); };
 document.getElementById('btn-font-inc').onclick = () => { state.fontSize = Math.min(26, state.fontSize + 1); applyThemeAndFont(); };
 
 document.addEventListener('keydown', (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-    e.preventDefault();
-    openQuickSearch();
-    return;
-  }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openQuickSearch(); return; }
   const tag = document.activeElement?.tagName;
   const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable;
-  if (e.key === '/' && !typing) {
-    e.preventDefault();
-    openQuickSearch();
-    return;
-  }
-  if (e.key === 'Escape') {
-    const modal = document.getElementById('modal-container');
-    if (modal?.innerHTML.trim()) {
-      if (modal.querySelector('#onb-modal-bg')) onboarding.markCompleted();
-      closeModal();
-    } else if (state.tab === 'bible' && state.showBookPicker) {
-      state.showBookPicker = false;
-      render();
-    }
-  }
+  if (e.key === '/' && !typing) { e.preventDefault(); openQuickSearch(); return; }
+  if (e.key === 'Escape') router.handleBack();
 });
 
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && window.location.protocol !== 'capacitor:') {
   const hadController = Boolean(navigator.serviceWorker.controller);
   let swReloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -241,6 +232,8 @@ if ('serviceWorker' in navigator) {
 }
 
 if (!normalizeLocalhostIfNeeded()) {
+  router.init();
+  registerNativeBackHandler(() => router.handleBack());
   applyThemeAndFont();
   cloud.startAuthListener();
   render();
@@ -259,9 +252,7 @@ if (!normalizeLocalhostIfNeeded()) {
   ensureHymnIndexLoaded(() => refreshAfterDataLoad()).catch(() => {});
   ensureKrvLoaded(() => {
     refreshAfterDataLoad();
-    setTimeout(() => {
-      try { warmBibleSearchIndex(); } catch { /* ignore idle warmup error */ }
-    }, 150);
+    setTimeout(() => { try { warmBibleSearchIndex(); } catch { /* ignore */ } }, 150);
     if (state.showEnglish) ensureKjvLoaded(() => refreshAfterDataLoad()).catch(() => {});
   }).catch(() => {});
 }

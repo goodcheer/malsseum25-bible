@@ -758,94 +758,29 @@ test('resolveBookmarkNavigation opens safe external URLs for worship bookmarks a
   assert.deepEqual(unsafeNav, { label: '예배', action: { tab: 'worship' } });
 });
 
-test('All built-in hymn 4-part grand-staff ABC scores parse cleanly with complete lyrics and exact Treble/Bass sync', async () => {
-  const { default: abcjs } = await import('abcjs');
-  const { HYMN_ABC_SCORES } = await import('../public/js/hymnScores.js');
+test('New Year family worship collection allows 송구영신 가정예배지 & Dec 26–Jan 7 family posts while excluding sanctuary-only outlines', () => {
+  assert.ok(classifyWorshipTopics('[안내] 2025 송구영신예배 안내 (순서지와 가정예배지)', 'holiday').topics.includes('newyear'));
+  assert.ok(classifyWorshipTopics('[가정예배 365-1월 1일] 부르심에 응답하는 가정', 'family').topics.includes('newyear'));
+  assert.ok(classifyWorshipTopics('[가정예배] 올 한 해를 돌아보며', 'family').topics.includes('newyear'));
+  assert.ok(
+    classifyWorshipTopics('[한 구절 가정예배] 2026년 12월 27일', 'family', { publishedAt: '2026-12-27' }).topics.includes('newyear')
+  );
+  assert.equal(
+    classifyWorshipTopics('[한 구절 가정예배] 2026년 7월 12일', 'family', { publishedAt: '2026-07-12' }).topics.includes('newyear'),
+    false
+  );
 
-  const cleanLyric = (str) =>
-    str
-      .replace(/^\d+\.\s*/gm, '')
-      .replace(/\(후렴\)\s*/g, '')
-      .replace(/[\s,.!?()·-]+/g, '');
-
-  const countLyricSlots = (musicLine) => {
-    const withoutSlurs = musicLine.replace(/\([^)]*\)/g, ' [S] ');
-    return (withoutSlurs.match(/\[[^\]]+\]|[A-Ga-g][,']*[0-9/]*/g) || []).length;
-  };
-
-  const verifiedScoreNumbers = Object.keys(HYMN_ABC_SCORES)
-    .map(Number)
-    .sort((a, b) => a - b);
-  assert.deepEqual(verifiedScoreNumbers, [1, 28, 79, 305, 338, 369, 413, 481, 491, 543, 608]);
-
-  // Copyrighted modern Korean hymns (301 박재훈, 559 구두회) must NOT ship fabricated ABC melodies
-  assert.equal(HYMN_ABC_SCORES[301], undefined);
-  assert.equal(HYMN_ABC_SCORES[559], undefined);
-
-  const hymnByNum = new Map(HYMNS.map((h) => [h.number, h]));
-
-  for (const num of verifiedScoreNumbers) {
-    const h = hymnByNum.get(num);
-    assert.ok(h, `Missing HYMNS metadata for hymn ${num}`);
-    const score = HYMN_ABC_SCORES[num];
-    assert.ok(score && score.abc, `Missing ABC score for hymn ${num}`);
-    const parsed = abcjs.parseOnly(score.abc);
-    assert.ok(parsed.length === 1, `Failed to parse ABC for hymn ${num}`);
-    assert.equal((parsed[0].warnings || []).length, 0, `ABC warnings on hymn ${num}: ${parsed[0].warnings}`);
-
-    // Verify 100% of Verse 1 + Refrain lyrics are present with 1:1 note-to-syllable alignment
-    const lines = score.abc.split('\n');
-    const wLines = [];
-    for (let i = 0; i < lines.length; i++) {
-      if (lines[i].startsWith('w:')) {
-        const wText = lines[i].slice(2).trim();
-        wLines.push(wText);
-        const sylCount = wText.split(/\s+/).filter(Boolean).length;
-        const noteCount = countLyricSlots(lines[i - 1]);
-        assert.equal(
-          noteCount,
-          sylCount,
-          `Hymn ${num} line ${i}: note slots (${noteCount}) != lyric syllables (${sylCount})`
-        );
-      }
-    }
-    const expectedLyric = cleanLyric(h.lyrics[0]);
-    const actualLyric = wLines.join('').replace(/[\s*_-]+/g, '');
-    assert.equal(actualLyric, expectedLyric, `Hymn ${num} score lyrics omit or differ from HYMNS lyrics`);
-
-    // Verify Treble & Bass tracks both exist and have identical total note duration
-    const seq = parsed[0].setUpAudio();
-    assert.ok(seq.tracks.length >= 2, `Hymn ${num} should have treble + bass piano tracks`);
-    const trebleNotes = seq.tracks[0].filter((e) => e.cmd === 'note');
-    const bassNotes = seq.tracks[1].filter((e) => e.cmd === 'note');
-    assert.ok(trebleNotes.length >= 10, `Hymn ${num} treble track too short`);
-    assert.ok(bassNotes.length >= 10, `Hymn ${num} bass track too short`);
-    const trebleDur = trebleNotes.reduce((s, e) => s + e.duration, 0);
-    const bassDur = bassNotes.reduce((s, e) => s + e.duration, 0);
-    assert.ok(
-      Math.abs(trebleDur - bassDur) < 0.001,
-      `Hymn ${num} Treble/Bass duration mismatch (${trebleDur} vs ${bassDur})`
-    );
-  }
-
-  // Verify authentic Soprano melody pitches for 413장 (Ville du Havre, C major) including Refrain ("내 영혼 평안해")
-  const { buildPianoPlaybackPlan } = await import('../public/js/audioPlayer.js');
-  const tracks413 = abcjs.parseOnly(HYMN_ABC_SCORES[413].abc)[0].setUpAudio().tracks;
-  const plan413 = buildPianoPlaybackPlan(tracks413, { style: 'melodyOnly', baseBpm: 80 });
-  const soprano413 = plan413.events.filter((e) => e.role === 'melody').map((e) => e.pitch);
-  // Opening: "내 평생에 가는 길 순탄하여" = G4(67) G4(67) F4(65) E4(64) E4(64) D4(62) E4(64) F4(65) A4(69) G4(67) F4(65) E4(64)
-  assert.deepEqual(soprano413.slice(0, 12), [67, 67, 65, 64, 64, 62, 64, 65, 69, 67, 65, 64]);
-  // Refrain closing: "내 영혼 내 영혼 평안해" = E4(64) G4(67) A4(69) A4(69) C5(72) C5(72) B4(71) C5(72) C5(72)
-  assert.deepEqual(soprano413.slice(-9), [64, 67, 69, 69, 72, 72, 71, 72, 72]);
-
-  // Verify authentic Soprano melody pitches for 79장 (O Store Gud, Bb major)
-  const tracks79 = abcjs.parseOnly(HYMN_ABC_SCORES[79].abc)[0].setUpAudio().tracks;
-  const plan79 = buildPianoPlaybackPlan(tracks79, { style: 'melodyOnly', baseBpm: 84 });
-  const soprano79 = plan79.events.filter((e) => e.role === 'melody').map((e) => e.pitch);
-  // Opening: "주 하나님 지으신 모든 세계" = F4(65) F4(65) F4(65) D4(62) F4(65) F4(65) F4(65) G4(67) G4(67) Eb4(63) G4(67)
-  assert.deepEqual(soprano79.slice(0, 11), [65, 65, 65, 62, 65, 65, 65, 67, 67, 63, 67]);
-  // Climax closing: "이 찬양하네" = C5(72) D5(74) Eb5(75) A4(69) Bb4(70)
-  assert.deepEqual(soprano79.slice(-5), [72, 74, 75, 69, 70]);
+  // Strict family-worship filter: sanctuary-only 송구영신 순서지 is excluded, 가정예배지 passes
+  const wooriSpecial = WORSHIP_SOURCES.find((s) => s.id === 'woorichurch-special');
+  const mockBoard = `
+    <tr class="sboard_list_line"><a href="read.asp?board_seq=10&seq=1">[안내] 2025 송구영신예배 안내 (순서지와 가정예배지)</a><td class="col04">2025.12.31</td></tr>
+    <tr class="sboard_list_line"><a href="read.asp?board_seq=10&seq=2">[안내] 2026 송구영신예배 순서지</a><td class="col04">2026.12.31</td></tr>
+  `;
+  const extracted = wooriSpecial.extract(mockBoard, wooriSpecial);
+  assert.equal(extracted.length, 1);
+  assert.ok(extracted[0].title.includes('가정예배지'));
+  assert.equal(extracted[0].embeddable, true);
+  assert.ok(extracted[0].topics.includes('newyear'));
 });
 
 test('Built-in full 66-book Bible (KRV + KJV) loads all 1,189 chapters, navigates across books, and supports full-Bible fuzzy search', async () => {
@@ -858,7 +793,6 @@ test('Built-in full 66-book Bible (KRV + KJV) loads all 1,189 chapters, navigate
   assert.equal(stats.chapters, 1189);
   assert.equal(stats.verses, 31103);
 
-  // Spot-check full chapters across OT and NT
   const gen1 = getChapterData('gen:1');
   assert.equal(gen1.verses.length, 31);
   assert.ok(gen1.verses[0].ko.includes('태초에 하나님이 천지를 창조하시니라'));
@@ -871,26 +805,21 @@ test('Built-in full 66-book Bible (KRV + KJV) loads all 1,189 chapters, navigate
   assert.equal(rev22.verses.length, 21);
   assert.ok(rev22.verses[20].ko.includes('아멘'));
 
-  // Cross-book chapter stepping
   assert.equal(getAdjacentChapterKey('gen:50', 1), 'exo:1');
   assert.equal(getAdjacentChapterKey('exo:1', -1), 'gen:50');
   assert.equal(getAdjacentChapterKey('gen:1', -1), null);
   assert.equal(getAdjacentChapterKey('rev:22', 1), null);
 
-  // Direct reference search
   const refHits = searchFullBible('요 3:16', { limit: 5 });
   assert.equal(refHits[0].item.action.chapterKey, 'jhn:3');
   assert.equal(refHits[0].item.action.verse, 16);
 
-  // Full-Bible multi-token typo search
   const fuzzyHits = searchFullBible('하나님 세상 사량', { limit: 10 });
   assert.ok(fuzzyHits.some((r) => r.item.id === 'verse:jhn:3:16' || r.item.id === 'chapter:jhn:3'));
 
-  // Full-Bible chosung search
   const choHits = searchFullBible('ㅇㅎㅂㅇ', { limit: 10 });
   assert.ok(choHits.some((r) => r.item.title.includes('요한복음')));
 
-  // Verify deleted datasets are no longer exported from data.js
   const dataMod = await import('../public/js/data.js');
   assert.equal('DICTIONARY' in dataMod, false);
   assert.equal('GOSPEL_LETTERS' in dataMod, false);
@@ -925,15 +854,11 @@ test('Hybrid 1-645 Korean Hymnal index loads all 645 entries, supports unified/f
   assert.equal(status.count, 645);
   assert.equal(status.isComplete, true);
 
-  // Spot checks across full 1..645 range
   assert.equal(getHymnEntry(1).title, '만복의 근원 하나님');
   assert.equal(getHymnEntry(305).oldNumber, 405);
-  assert.equal(getHymnEntry(305).hasBuiltInScore, true);
   assert.equal(getHymnEntry(94).title, '주 예수보다 더 귀한 것은 없네');
-  assert.equal(getHymnEntry(94).hasBuiltInScore, false);
   assert.equal(getHymnEntry(645).title, '아멘');
 
-  // Search by new number, unified number, chosung, and typo
   const numHits = searchHymnCatalog('305');
   assert.equal(numHits[0].entry.number, 305);
 
@@ -946,7 +871,6 @@ test('Hybrid 1-645 Korean Hymnal index loads all 645 entries, supports unified/f
   const typoHits = searchHymnCatalog('할레루야');
   assert.ok(typoHits.length > 0);
 
-  // Strict YouTube ID extraction & XSS rejection
   assert.equal(extractYoutubeVideoId('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
   assert.equal(extractYoutubeVideoId('https://youtu.be/dQw4w9WgXcQ?t=12'), 'dQw4w9WgXcQ');
   assert.equal(extractYoutubeVideoId('https://www.youtube.com/embed/dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
@@ -968,7 +892,6 @@ test('Hybrid 1-645 Korean Hymnal index loads all 645 entries, supports unified/f
     `https://www.youtube.com/channel/${OFFICIAL_HYMN_YOUTUBE_CHANNEL_ID}/search?query=${encodeURIComponent('305장 나 같은 죄인 살리신')}`
   );
 
-  // Verify HTTP serving of /data/hymns-index.json
   const server = createServer();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
@@ -982,141 +905,85 @@ test('Hybrid 1-645 Korean Hymnal index loads all 645 entries, supports unified/f
   }
 });
 
-test('Piano playback planner prioritizes Soprano vocal melody for sing-along across all modes', async () => {
-  const { default: abcjs } = await import('abcjs');
-  const { HYMN_ABC_SCORES } = await import('../public/js/hymnScores.js');
-  const { buildPianoPlaybackPlan } = await import('../public/js/audioPlayer.js');
+test('worshipLocalParser extracts Korean scripture verse ranges and hymn numbers locally', async () => {
+  const { parseScriptureRefRange, extractWorshipReferences } = await import('../public/js/worshipLocalParser.js');
 
-  const parsed = abcjs.parseOnly(HYMN_ABC_SCORES[305].abc)[0];
-  const tracks = parsed.setUpAudio().tracks;
+  const r1 = parseScriptureRefRange('요한복음 1:1~14');
+  assert.equal(r1.chapterKey, 'jhn:1');
+  assert.equal(r1.verseStart, 1);
+  assert.equal(r1.verseEnd, 14);
+  assert.equal(r1.label, '요한복음 1:1~14');
 
-  // 1. Default melodyLead: melody strikes first on melody bus and is >= 2.5x louder than every accompaniment voice
-  const lead = buildPianoPlaybackPlan(tracks, { style: 'melodyLead', baseBpm: 82 });
-  const leadMelodies = lead.events.filter((e) => e.role === 'melody');
-  const leadAccomp = lead.events.filter((e) => e.role !== 'melody');
-  assert.ok(leadMelodies.length > 0 && leadAccomp.length > 0);
-  assert.ok(leadMelodies.every((e) => e.bus === 'melody' && e.vel === 1.0));
-  assert.ok(leadAccomp.every((e) => e.bus === 'accompaniment' && e.vel <= 0.35));
-  assert.ok(leadMelodies[0].startSec <= leadAccomp[0].startSec);
+  const r2 = parseScriptureRefRange('시 23:1-6');
+  assert.equal(r2.chapterKey, 'psa:23');
+  assert.equal(r2.verseStart, 1);
+  assert.equal(r2.verseEnd, 6);
 
-  // 2. melodyOnly: 100% vocal melody notes, zero harmony notes
-  const only = buildPianoPlaybackPlan(tracks, { style: 'melodyOnly', baseBpm: 82 });
-  assert.ok(only.events.length > 0);
-  assert.ok(only.events.every((e) => e.role === 'melody' && e.bus === 'melody'));
-
-  // 3. chord & arpeggio: melody still strictly leads every harmony voice
-  for (const style of ['chord', 'arpeggio']) {
-    const plan = buildPianoPlaybackPlan(tracks, { style, baseBpm: 82 });
-    const melMin = Math.min(...plan.events.filter((e) => e.role === 'melody').map((e) => e.vel));
-    const accMax = Math.max(...plan.events.filter((e) => e.role !== 'melody').map((e) => e.vel));
-    assert.ok(melMin > accMax * 2.0, `${style} melody (${melMin}) should clearly lead accompaniment (${accMax})`);
-  }
-
-  // 4. Verify repeated Play -> Stop -> Play -> Stop -> Play creates fresh sessions and schedules new notes every time
-  const { AudioEngine } = await import('../public/js/audioPlayer.js');
-  let startedOscCount = 0;
-  const mockParam = () => ({
-    value: 1,
-    setValueAtTime() {},
-    linearRampToValueAtTime() {},
-    exponentialRampToValueAtTime() {},
-    cancelScheduledValues() {}
-  });
-  const mockNode = () => ({
-    gain: mockParam(),
-    frequency: mockParam(),
-    Q: mockParam(),
-    pan: mockParam(),
-    threshold: mockParam(),
-    knee: mockParam(),
-    ratio: mockParam(),
-    attack: mockParam(),
-    release: mockParam(),
-    connect() {},
-    disconnect() {},
-    start() { startedOscCount++; },
-    stop() {},
-    onended: null
-  });
-  const fakeCtx = {
-    state: 'running',
-    currentTime: 0,
-    sampleRate: 44100,
-    destination: {},
-    resume: () => Promise.resolve(),
-    createGain: mockNode,
-    createDynamicsCompressor: mockNode,
-    createBiquadFilter: mockNode,
-    createStereoPanner: mockNode,
-    createConvolver: () => ({ ...mockNode(), buffer: null }),
-    createBuffer: (_, len) => ({ getChannelData: () => new Float32Array(len) }),
-    createOscillator: mockNode,
-    createBufferSource: () => ({ ...mockNode(), buffer: null })
-  };
-
-  const prevWindow = globalThis.window;
-  globalThis.window = { AudioContext: function () { return fakeCtx; } };
-  try {
-    const engine = new AudioEngine();
-    const stateHistory = [];
-    const onStateChange = (id) => stateHistory.push(id);
-
-    // Cycle 1: Play -> Stop
-    const ok1 = engine.playHymnFromAbc(305, parsed, { style: 'melodyLead', onStateChange });
-    assert.equal(ok1, true);
-    assert.equal(engine.playingHymnId, 305);
-    const countAfterPlay1 = startedOscCount;
-    assert.ok(countAfterPlay1 > 0, 'First play must schedule notes');
-
-    engine.stopHymn();
-    assert.equal(engine.playingHymnId, null);
-
-    // Cycle 2: Play again immediately after Stop -> must schedule fresh notes
-    fakeCtx.currentTime += 1.0;
-    const ok2 = engine.playHymnFromAbc(305, parsed, { style: 'melodyLead', onStateChange });
-    assert.equal(ok2, true);
-    assert.equal(engine.playingHymnId, 305);
-    assert.ok(startedOscCount > countAfterPlay1, 'Restart after stop must schedule fresh notes');
-
-    // Cycle 3: Toggle stop via playHymnFromAbc, then play a 3rd time in melodyOnly
-    const stoppedViaToggle = engine.playHymnFromAbc(305, parsed, { style: 'melodyLead', onStateChange });
-    assert.equal(stoppedViaToggle, false);
-    assert.equal(engine.playingHymnId, null);
-
-    const countBeforePlay3 = startedOscCount;
-    fakeCtx.currentTime += 0.5;
-    const ok3 = engine.playHymnFromAbc(305, parsed, { style: 'melodyOnly', onStateChange });
-    assert.equal(ok3, true);
-    assert.equal(engine.playingHymnId, 305);
-    assert.ok(startedOscCount > countBeforePlay3, 'Third play after toggle stop must schedule fresh notes');
-
-    // Cycle 4: Sheet click timing lookup + mid-playback seek (forcePlay) + live highlight sync
-    const { resolveClickedNoteTiming, midiToNoteLabel } = await import('../public/js/audioPlayer.js');
-    assert.equal(midiToNoteLabel(67), '솔4 (G4)');
-    const voiceNotes = parsed.lines[0].staff[0].voices[0].filter((el) => el.el_type === 'note');
-    assert.ok(voiceNotes.length >= 4);
-    const clicked = resolveClickedNoteTiming(parsed, voiceNotes[3], { tempoScale: 1.0, transpose: 2, baseBpm: 82 });
-    assert.ok(clicked && clicked.startSec > 0 && clicked.pitches.length > 0);
-
-    const highlightSnapshots = [];
-    const jumped = engine.playHymnFromAbc(305, parsed, {
-      style: 'melodyLead',
-      transpose: 2,
-      startOffsetSec: clicked.startSec,
-      forcePlay: true,
-      onStateChange,
-      onHighlightKeys: (keys) => highlightSnapshots.push(keys)
-    });
-    assert.equal(jumped, true);
-    assert.equal(engine.playingHymnId, 305);
-    assert.ok(highlightSnapshots.length >= 1 && highlightSnapshots[0].length >= 1, 'Should highlight active playing note');
-
-    engine.stopHymn();
-    assert.deepEqual(highlightSnapshots[highlightSnapshots.length - 1], [], 'Stop must clear active note highlights');
-  } finally {
-    globalThis.window = prevWindow;
-  }
+  const pasted = `
+    2027년 신년 가정예배
+    시작 찬송: 새찬송가 305장
+    성경봉독: 여호수아 1:1~9, 시편 23:1~6
+    결단 찬송: 찬송가 559장 (무효 찬송가 999장 제외)
+  `;
+  const extracted = extractWorshipReferences(pasted);
+  assert.deepEqual(extracted.hymns, [305, 559]);
+  assert.equal(extracted.scriptures.length, 2);
+  assert.equal(extracted.scriptures[0].chapterKey, 'jos:1');
+  assert.equal(extracted.scriptures[0].verseEnd, 9);
+  assert.equal(extracted.scriptures[1].chapterKey, 'psa:23');
 });
+
+test('createRouter enforces hierarchical back-gesture stack and root double-back exit guard', async () => {
+  const { createRouter } = await import('../public/js/router.js');
+  const mockState = {
+    tab: 'today',
+    activeChapterKey: 'psa:23',
+    showBookPicker: false,
+    selectedVerse: null,
+    companion: { open: false },
+    worshipSession: { open: false },
+    externalViewer: { open: false }
+  };
+  let modalOpen = false;
+  let nowMs = 1000;
+  const toasts = [];
+  const router = createRouter({
+    state: mockState,
+    render: () => {},
+    hasOpenModal: () => modalOpen,
+    closeActiveModal: () => { modalOpen = false; },
+    showToast: (msg) => toasts.push(msg),
+    win: { scrollY: 0, scrollTo: () => {}, addEventListener: () => {} },
+    hist: { pushState: () => {}, replaceState: () => {}, back: () => {} },
+    now: () => nowMs
+  });
+
+  // Navigate today -> worship -> externalViewer -> companion -> modal
+  router.pushRoute('worship');
+  mockState.tab = 'worship';
+  mockState.externalViewer.open = true;
+  mockState.companion.open = true;
+  modalOpen = true;
+
+  assert.equal(router.handleBack(), true);
+  assert.equal(modalOpen, false, '1st back closes modal');
+
+  assert.equal(router.handleBack(), true);
+  assert.equal(mockState.companion.open, false, '2nd back closes companion drawer');
+
+  assert.equal(router.handleBack(), true);
+  assert.equal(mockState.externalViewer.open, false, '3rd back closes external viewer');
+
+  assert.equal(router.handleBack(), true);
+  assert.equal(mockState.tab, 'today', '4th back returns to previous tab (today)');
+
+  // Root guard: 1st back at root shows toast & stays; 2nd back within 2s exits (returns false)
+  assert.equal(router.handleBack(), true);
+  assert.equal(toasts.length, 1);
+  nowMs += 800;
+  assert.equal(router.handleBack(), false);
+});
+
 
 
 

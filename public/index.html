@@ -4,13 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#fbfaf8" />
-  <meta name="description" content="말씀25 — 성경 66권, 검색, 북마크, 예배순서지, 찬송가" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="말씀25" />
+  <meta name="description" content="말씀25 — 성경 66권, 검색, 북마크, 가정예배, 찬송가" />
   <title>말씀25</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="manifest" href="/manifest.json" />
-  <link rel="stylesheet" href="/css/styles.css?v=25" />
+  <link rel="stylesheet" href="/css/styles.css?v=26" />
 </head>
 <body>
   <div class="app-shell">
@@ -51,9 +56,11 @@
     <nav class="bottom-nav" id="bottom-nav" aria-label="하단 메뉴"></nav>
   </div>
 
+  <div id="external-viewer-root"></div>
+  <div id="companion-drawer-root"></div>
   <div id="modal-container"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="/dist/app.bundle.js?v=25"></script>
+  <script type="module" src="/dist/app.bundle.js?v=26"></script>
 </body>
 </html>

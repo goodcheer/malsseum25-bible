@@ -9,7 +9,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import abcjs from 'abcjs';
 
 import { arb, assertProperty } from './pbt.js';
 import {
@@ -36,17 +35,16 @@ import {
   WORSHIP_SOURCES,
   WORSHIP_TOPICS,
   WORSHIP_DENOMINATIONS,
+  EMBEDDABLE_DOMAINS,
+  isDomainEmbeddable,
+  isNewYearSeasonDate,
   classifyWorshipTopics,
   filterDirectoryItems,
   normalizeDirectoryItem,
   isSafeExternalUrl,
   makeSafeItemId
 } from '../server/worshipDirectory.js';
-import {
-  HYMN_ABC_SCORES,
-  BUILT_IN_SCORE_COUNT,
-  getHymnScore
-} from '../public/js/hymnScores.js';
+import { extractHymnNumberFromText } from '../server/devotionalDirectory.js';
 import {
   OFFICIAL_HYMN_YOUTUBE_CHANNEL_ID,
   setHymnIndexData,
@@ -58,12 +56,8 @@ import {
   buildYoutubeSearchUrl,
   buildOfficialHymnChannelSearchUrl
 } from '../public/js/hymnCatalog.js';
-import {
-  AudioEngine,
-  buildPianoPlaybackPlan,
-  resolveClickedNoteTiming,
-  midiToNoteLabel
-} from '../public/js/audioPlayer.js';
+import { parseScriptureRefRange, extractWorshipReferences } from '../public/js/worshipLocalParser.js';
+import { createRouter } from '../public/js/router.js';
 import { createServer } from '../server.js';
 
 // Load full static datasets once for all property tests
@@ -87,24 +81,21 @@ const readJsDir = (relDir) => {
 };
 
 const APP_JS_SOURCE = fs.readFileSync(new URL('../public/js/app.js', import.meta.url), 'utf8');
+const STATE_JS_SOURCE = fs.readFileSync(new URL('../public/js/state.js', import.meta.url), 'utf8');
 const DOM_JS_SOURCE = fs.readFileSync(new URL('../public/js/ui/dom.js', import.meta.url), 'utf8');
 const UI_JS_SOURCE = [
   APP_JS_SOURCE,
-  fs.readFileSync(new URL('../public/js/state.js', import.meta.url), 'utf8'),
+  STATE_JS_SOURCE,
   readJsDir('../public/js/ui'),
   readJsDir('../public/js/views')
 ].join('\n');
 const ALL_PUBLIC_JS_SOURCE = readJsDir('../public/js');
 const INDEX_HTML_SOURCE = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const SW_JS_SOURCE = fs.readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
+const PACKAGE_JSON = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 setBibleData(KRV_DATA, KJV_DATA);
 setHymnIndexData(HYMNS_INDEX);
-
-const VERIFIED_PD_NUMBERS = [1, 28, 79, 305, 338, 369, 413, 481, 491, 543, 608];
-const PARSED_SCORES = new Map(
-  VERIFIED_PD_NUMBERS.map((num) => [num, abcjs.parseOnly(HYMN_ABC_SCORES[num].abc)[0]])
-);
 
 function createMemoryStorage() {
   const map = new Map();
@@ -113,75 +104,6 @@ function createMemoryStorage() {
     setItem(k, v) { map.set(k, String(v)); },
     removeItem(k) { map.delete(k); }
   };
-}
-
-function createMockAudioContext(initialState = 'running') {
-  const stats = {
-    startedOscs: 0,
-    stoppedOscs: 0,
-    startedBuffers: 0,
-    createdGains: 0,
-    scheduledStartTimes: []
-  };
-  const mockParam = () => ({
-    value: 1,
-    setValueAtTime() {},
-    linearRampToValueAtTime() {},
-    exponentialRampToValueAtTime() {},
-    cancelScheduledValues() {}
-  });
-  const baseNode = () => ({
-    gain: mockParam(),
-    frequency: mockParam(),
-    Q: mockParam(),
-    pan: mockParam(),
-    threshold: mockParam(),
-    knee: mockParam(),
-    ratio: mockParam(),
-    attack: mockParam(),
-    release: mockParam(),
-    connect() {},
-    disconnect() {},
-    onended: null
-  });
-  const ctx = {
-    state: initialState,
-    currentTime: 0,
-    sampleRate: 44100,
-    destination: {},
-    resume() {
-      ctx.state = 'running';
-      return Promise.resolve();
-    },
-    createGain() {
-      stats.createdGains++;
-      return baseNode();
-    },
-    createDynamicsCompressor: baseNode,
-    createBiquadFilter: baseNode,
-    createStereoPanner: baseNode,
-    createConvolver: () => ({ ...baseNode(), buffer: null }),
-    createBuffer: (_, len) => ({ getChannelData: () => new Float32Array(len) }),
-    createOscillator: () => ({
-      ...baseNode(),
-      start(t) {
-        stats.startedOscs++;
-        stats.scheduledStartTimes.push(t);
-      },
-      stop() {
-        stats.stoppedOscs++;
-      }
-    }),
-    createBufferSource: () => ({
-      ...baseNode(),
-      buffer: null,
-      start() {
-        stats.startedBuffers++;
-      },
-      stop() {}
-    })
-  };
-  return { ctx, stats };
 }
 
 /* ============================================================================
@@ -601,13 +523,12 @@ test('Property 4 [Bug #4]: Zero stale state.chapters references, exact hasChapte
 test('Property 5 [Bug #5]: 1~645 Hymn catalog lookup/search invariants & YouTube embed sanitizer', async () => {
   const YT_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-';
 
-  // 5A. Every hymn 1..645 resolves cleanly with exact hasBuiltInScore & rank-1 numeric search
+  // 5A. Every hymn 1..645 resolves cleanly with rank-1 numeric search & official YouTube URL
   await assertProperty(
     arb.integer(1, 645),
     (num) => {
       const entry = getHymnEntry(num);
       assert.ok(entry && entry.number === num && entry.title.length > 0);
-      assert.equal(entry.hasBuiltInScore, Boolean(getHymnScore(num)));
       if (entry.builtIn) {
         assert.ok(Array.isArray(entry.builtIn.lyrics) && entry.builtIn.lyrics.length > 0);
         assert.equal(entry.builtIn.verses, undefined);
@@ -682,366 +603,164 @@ test('Property 5 [Bug #5]: 1~645 Hymn catalog lookup/search invariants & YouTube
 });
 
 /* ============================================================================
- * PROPERTY 6 (Bug #6 & #7): Built-In Score Completeness, Authentic Melodies,
- * Transpose Invariance, Zero Phantom Tie Notes & Copyright Allowlist
- * Historical bugs:
- * - Omitted Verse 1 / Refrain phrases & Treble/Bass beat drift
- * - Inaccurate 413장 ("내 영혼 평안해") & 8 other melodies
- * - Phantom Alto strike across tied chord (`[F8G8]- | [E4G4]`) & inverted voicing (`[CE]`)
- * - Fabricated melodies for copyrighted Korean songs 301장 & 559장
+ * PROPERTY 6 (New Year Family Worship & Embeddable Domain Metadata)
+ * Historical bug: 송구영신 tab had 0 items on Jan 1 because excludeRe blocked
+ * 가정예배지 posts containing 송구영신 and weekly Dec 26-Jan 7 family sheets were
+ * not seasonally tagged into newyear.
  * ============================================================================ */
-test('Property 6 [Bugs #6 & #7]: Copyright allowlist, 100% lyric/beat sync, vocal range, and exact transpose pitch invariance', async () => {
-  // Strict Public-Domain allowlist invariant
-  const keys = Object.keys(HYMN_ABC_SCORES).map(Number).sort((a, b) => a - b);
-  assert.deepEqual(keys, VERIFIED_PD_NUMBERS);
-  assert.equal(BUILT_IN_SCORE_COUNT, VERIFIED_PD_NUMBERS.length);
-  assert.equal(HYMN_ABC_SCORES[301], undefined, 'Copyrighted 301장 (박재훈) must not have fabricated ABC score');
-  assert.equal(HYMN_ABC_SCORES[559], undefined, 'Copyrighted 559장 (구두회) must not have fabricated ABC score');
-
-  const cleanLyric = (str) =>
-    str
-      .replace(/^\d+\.\s*/gm, '')
-      .replace(/\(후렴\)\s*/g, '')
-      .replace(/[\s,.!?()·-]+/g, '');
-
-  const countLyricSlots = (musicLine) => {
-    const withoutSlurs = musicLine.replace(/\([^)]*\)/g, ' [S] ');
-    return (withoutSlurs.match(/\[[^\]]+\]|[A-Ga-g][,']*[0-9/]*/g) || []).length;
-  };
-
-  const hymnByNum = new Map(HYMNS.map((h) => [h.number, h]));
-  const baseMelodies = new Map();
-
-  for (const num of VERIFIED_PD_NUMBERS) {
-    const score = HYMN_ABC_SCORES[num];
-    const parsed = PARSED_SCORES.get(num);
-    assert.equal((parsed.warnings || []).length, 0);
-
-    // 1:1 line-by-line lyric alignment & zero omitted syllables
-    const lines = score.abc.split('\n');
-    const wLines = [];
-    for (let i = 0; i < lines.length; i++) {
-      if (lines[i].startsWith('w:')) {
-        const wText = lines[i].slice(2).trim();
-        wLines.push(wText);
-        assert.equal(countLyricSlots(lines[i - 1]), wText.split(/\s+/).filter(Boolean).length);
-      }
-    }
-    assert.equal(wLines.join('').replace(/[\s*_-]+/g, ''), cleanLyric(hymnByNum.get(num).lyrics[0]));
-
-    // Exact Treble/Bass duration sync
-    const seq = parsed.setUpAudio();
-    const tDur = seq.tracks[0].filter((e) => e.cmd === 'note').reduce((s, e) => s + e.duration, 0);
-    const bDur = seq.tracks[1].filter((e) => e.cmd === 'note').reduce((s, e) => s + e.duration, 0);
-    assert.ok(Math.abs(tDur - bDur) < 0.001, `Hymn ${num} Treble/Bass drift: ${tDur} vs ${bDur}`);
-
-    // Extract original-key Soprano melody and verify singable human vocal range (E3..D6)
-    const plan0 = buildPianoPlaybackPlan(seq.tracks, { style: 'melodyOnly', baseBpm: 86 });
-    const mel0 = plan0.events.map((e) => e.pitch);
-    assert.ok(mel0.length >= 25);
-    assert.ok(
-      mel0.every((p) => p >= 52 && p <= 86),
-      `Hymn ${num} melody note outside vocal range: min=${Math.min(...mel0)} max=${Math.max(...mel0)}`
-    );
-    baseMelodies.set(num, mel0);
+test('Property 6: New Year seasonal tagging (Dec 26–Jan 7), keyword classification & embeddable domain flags', async () => {
+  assert.equal(EMBEDDABLE_DOMAINS.size, 13);
+  for (const allowed of ['woorichurch.org', 'pckworld.com', 'duranno.com', 'godpia.com', 'yhdch.org']) {
+    assert.equal(isDomainEmbeddable(allowed), true);
+  }
+  for (const blocked of ['kmib.co.kr', 'bskorea.or.kr', 'dreamforestchurch.org', 'hanyoung.org', 'dskehc.org']) {
+    assert.equal(isDomainEmbeddable(blocked), false);
   }
 
-  // Verified authentic melody anchor checks (including 413장 zero-phantom-E4 refrain & 608장 non-inverted C4)
-  const mel413 = baseMelodies.get(413);
-  assert.equal(mel413.length, 55, '413장 must have exact 55 Soprano attacks (zero phantom Alto tie hits)');
-  assert.deepEqual(mel413.slice(40), [67, 67, 67, 67, 67, 67, 64, 67, 69, 69, 72, 72, 71, 72, 72]);
-
-  const mel608 = baseMelodies.get(608);
-  assert.deepEqual(mel608.slice(0, 8), [69, 69, 70, 69, 67, 60, 67, 65], '608장 opening must hit C4(60) on top, not inverted E4');
-
-  // Randomized transpose property: shifting by t semitones shifts EVERY Soprano pitch by exact +t
   await assertProperty(
     arb.record({
-      num: arb.constantFrom(...VERIFIED_PD_NUMBERS),
-      transpose: arb.integer(-6, 6),
-      tempoScale: arb.float(0.6, 1.5)
+      year: arb.integer(2023, 2028),
+      month: arb.integer(1, 12),
+      day: arb.integer(1, 28)
     }),
-    ({ num, transpose, tempoScale }) => {
-      const parsed = PARSED_SCORES.get(num);
-      const tracks = parsed.setUpAudio({ midiTranspose: transpose }).tracks;
-      const plan = buildPianoPlaybackPlan(tracks, { style: 'melodyOnly', tempoScale, baseBpm: 86 });
-      const shifted = plan.events.map((e) => e.pitch);
-      const base = baseMelodies.get(num);
-      assert.equal(shifted.length, base.length);
-      for (let i = 0; i < base.length; i++) {
-        assert.equal(shifted[i], base[i] + transpose, `Hymn ${num} note[${i}] transpose drift`);
-      }
+    ({ year, month, day }) => {
+      const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const expected = (month === 12 && day >= 26) || (month === 1 && day <= 7);
+      assert.equal(isNewYearSeasonDate(iso), expected);
+      const cls = classifyWorshipTopics('[한 구절 가정예배] 주간 묵상', 'family', { publishedAt: iso });
+      assert.equal(cls.topics.includes('newyear'), expected);
     },
-    { runs: 120, seed: 1010 }
+    { runs: 160, seed: 1010 }
   );
 });
 
 /* ============================================================================
- * PROPERTY 7 (Bug #8): Sing-Along Melody-First Voicing Across All Hymns & Modes
- * Historical bug: Piano accompaniment sounded like harmony/chords instead of a
- * clear vocal melody for people to sing along to.
+ * PROPERTY 7 (Local Worship Reference Parser & Devotional Hymn Extractor)
+ * Ensures pasted text and devotional headers reliably parse valid Korean Bible
+ * verse ranges and 1..645 hymn numbers while rejecting invalid ranges.
  * ============================================================================ */
-test('Property 7 [Bug #8]: Melody-first voicing invariants hold across all 11 hymns, 4 styles, and arbitrary tempo/transpose', async () => {
+test('Property 7: Local Korean scripture verse-range & 1..645 hymn parser soundness', async () => {
   await assertProperty(
     arb.record({
-      num: arb.constantFrom(...VERIFIED_PD_NUMBERS),
-      style: arb.constantFrom('melodyLead', 'melodyOnly', 'chord', 'arpeggio'),
-      tempoScale: arb.float(0.5, 1.8),
-      baseBpm: arb.integer(50, 140),
-      transpose: arb.integer(-5, 5)
+      bookIdx: arb.integer(0, BIBLE_BOOKS.length - 1),
+      vStart: arb.integer(1, 15),
+      vSpan: arb.integer(0, 10),
+      hymnNum: arb.integer(1, 645),
+      badHymn: arb.constantFrom(0, 646, 700, 999)
     }),
-    ({ num, style, tempoScale, baseBpm, transpose }) => {
-      const parsed = PARSED_SCORES.get(num);
-      const tracks = parsed.setUpAudio({ midiTranspose: transpose }).tracks;
-      const plan = buildPianoPlaybackPlan(tracks, { style, tempoScale, baseBpm });
+    ({ bookIdx, vStart, vSpan, hymnNum, badHymn }) => {
+      const book = BIBLE_BOOKS[bookIdx];
+      const vEnd = vStart + vSpan;
+      const refStr = vSpan === 0 ? `${book.name} 1:${vStart}` : `${book.name} 1:${vStart}~${vEnd}`;
+      const parsed = parseScriptureRefRange(refStr);
+      assert.ok(parsed);
+      assert.equal(parsed.chapterKey, `${book.id}:1`);
+      assert.equal(parsed.verseStart, vStart);
+      assert.equal(parsed.verseEnd, vEnd);
 
-      assert.ok(plan.events.length > 0);
-      assert.ok(plan.bpm >= 48 && plan.bpm <= 150, `BPM must clamp to [48, 150], got ${plan.bpm}`);
+      assert.equal(extractHymnNumberFromText(`찬송가 ${hymnNum}장`), hymnNum);
+      assert.equal(extractHymnNumberFromText(`찬송가 ${badHymn}장`), null);
 
-      // Events sorted monotonically by startSec and totalSec bounds all notes
-      for (let i = 1; i < plan.events.length; i++) {
-        assert.ok(plan.events[i].startSec >= plan.events[i - 1].startSec - 1e-9);
-      }
-      const maxEnd = Math.max(...plan.events.map((e) => e.startSec + e.durSec));
-      assert.ok(plan.totalSec >= maxEnd - 1e-9);
-
-      const melodies = plan.events.filter((e) => e.role === 'melody');
-      const accomps = plan.events.filter((e) => e.role !== 'melody');
-
-      assert.ok(melodies.length > 0);
-      assert.ok(melodies.every((e) => e.bus === 'melody'));
-      assert.ok(accomps.every((e) => e.bus === 'accompaniment'));
-
-      if (style === 'melodyOnly') {
-        assert.equal(accomps.length, 0);
-      } else {
-        assert.ok(accomps.length > 0);
-        const minMelVel = Math.min(...melodies.map((e) => e.vel));
-        const maxAccVel = Math.max(...accomps.map((e) => e.vel));
-        assert.ok(
-          minMelVel > maxAccVel * 2.0,
-          `Hymn ${num} (${style}): min melody vel ${minMelVel} must exceed 2x max accomp vel ${maxAccVel}`
-        );
-        // First melody note ALWAYS strikes on or before first accompaniment note
-        assert.ok(melodies[0].startSec <= accomps[0].startSec);
-      }
+      const extracted = extractWorshipReferences(`본문: ${refStr}\n찬송: 새찬송가 ${hymnNum}장 / ${badHymn}장`);
+      assert.ok(extracted.scriptures.some((s) => s.chapterKey === `${book.id}:1` && s.verseStart === vStart));
+      assert.deepEqual(extracted.hymns, [hymnNum]);
     },
     { runs: 150, seed: 1011 }
   );
 });
 
 /* ============================================================================
- * PROPERTY 8 (Bug #9): Piano Play -> Stop -> Restart State-Machine Property
- * Historical bug: Stopping piano playback left dangling state / exhausted nodes
- * so clicking Play again failed to restart audio.
+ * PROPERTY 8 (Hierarchical Back-Gesture Router & Root Exit Guard)
+ * Historical bug: Mobile back gesture immediately exited the web app because
+ * no History API stack or root sentinel existed.
  * ============================================================================ */
-test('Property 8 [Bug #9]: Random Play/Stop/Switch/Seek/Preview state-machine sequences always restart cleanly with zero leaks', async () => {
-  const actionArb = arb.record({
-    op: arb.constantFrom('play', 'stop', 'toggle', 'seek', 'preview'),
-    hymnNum: arb.constantFrom(1, 79, 305, 413, 491),
-    style: arb.constantFrom('melodyLead', 'melodyOnly', 'chord', 'arpeggio'),
-    transpose: arb.integer(-4, 4),
-    tempoScale: arb.float(0.75, 1.35),
-    seekFrac: arb.float(0.05, 0.85),
-    dt: arb.float(0.05, 1.2)
-  });
-
+test('Property 8: Randomized back-gesture sequences strictly unwind overlays -> subviews -> history -> root 2s exit guard', async () => {
   await assertProperty(
-    arb.record({
-      initialCtxState: arb.constantFrom('running', 'suspended'),
-      actions: arb.array(actionArb, { minLength: 6, maxLength: 16 })
-    }),
-    async ({ initialCtxState, actions }) => {
-      const { ctx, stats } = createMockAudioContext(initialCtxState);
-      const prevWindow = globalThis.window;
-      globalThis.window = { AudioContext: function () { return ctx; } };
+    arb.array(
+      arb.constantFrom('nav_bible', 'nav_worship', 'nav_hymns', 'open_modal', 'open_companion', 'open_viewer', 'open_session', 'back'),
+      { minLength: 8, maxLength: 24 }
+    ),
+    (ops) => {
+      const mockState = {
+        tab: 'today',
+        activeChapterKey: 'psa:23',
+        showBookPicker: false,
+        selectedVerse: null,
+        companion: { open: false },
+        worshipSession: { open: false },
+        externalViewer: { open: false }
+      };
+      let modalOpen = false;
+      let clock = 10000;
+      const toasts = [];
+      const router = createRouter({
+        state: mockState,
+        render: () => {},
+        hasOpenModal: () => modalOpen,
+        closeActiveModal: () => { modalOpen = false; },
+        showToast: (m) => toasts.push(m),
+        win: { scrollY: 0, scrollTo: () => {}, addEventListener: () => {} },
+        hist: { pushState: () => {}, replaceState: () => {}, back: () => {} },
+        now: () => clock
+      });
 
-      const engine = new AudioEngine();
-      let lastHighlights = null;
-      const disposedSessions = [];
-
-      try {
-        for (const act of actions) {
-          ctx.currentTime += act.dt;
-          const parsed = PARSED_SCORES.get(act.hymnNum);
-          const prevSession = engine._session;
-
-          if (act.op === 'stop') {
-            engine.stopHymn();
-            assert.equal(engine.playingHymnId, null);
-            assert.equal(engine._session, null);
-            assert.equal(engine._schedulerInterval, null);
-            assert.equal(engine._progressInterval, null);
-            assert.equal(engine._scheduledTimers.length, 0);
-            if (prevSession) disposedSessions.push(prevSession);
-          } else if (act.op === 'play') {
-            engine.stopHymn();
-            if (prevSession) disposedSessions.push(prevSession);
-
-            const oscBefore = stats.startedOscs;
-            const tokenBefore = engine._playToken;
-            const started = engine.playHymnFromAbc(act.hymnNum, parsed, {
-              style: act.style,
-              transpose: act.transpose,
-              tempoScale: act.tempoScale,
-              onHighlightKeys: (keys) => { lastHighlights = keys; }
-            });
-            await Promise.resolve(); // flush resume() if suspended
-
-            assert.equal(started, true);
-            assert.equal(engine.playingHymnId, act.hymnNum);
-            assert.ok(engine._playToken > tokenBefore);
-            assert.ok(engine._session && engine._session.closed === false);
-            assert.ok(stats.startedOscs > oscBefore, 'Restart after stop MUST schedule fresh oscillators');
-
-            // Look-ahead invariant: never eagerly schedule notes beyond ~2.2s ahead
-            const recentStarts = stats.scheduledStartTimes.slice(oscBefore);
-            assert.ok(
-              recentStarts.every((t) => t <= ctx.currentTime + 2.2),
-              'Look-ahead scheduler must not eagerly schedule entire song at once'
-            );
-          } else if (act.op === 'toggle') {
-            const wasSame = engine.playingHymnId === act.hymnNum;
-            const res = engine.playHymnFromAbc(act.hymnNum, parsed, {
-              style: act.style,
-              transpose: act.transpose,
-              tempoScale: act.tempoScale,
-              onHighlightKeys: (keys) => { lastHighlights = keys; }
-            });
-            await Promise.resolve();
-            if (wasSame) {
-              assert.equal(res, false);
-              assert.equal(engine.playingHymnId, null);
-              assert.equal(engine._session, null);
-            } else {
-              assert.equal(res, true);
-              assert.equal(engine.playingHymnId, act.hymnNum);
-            }
-          } else if (act.op === 'seek') {
-            const tracks = parsed.setUpAudio({ midiTranspose: act.transpose }).tracks;
-            const plan = buildPianoPlaybackPlan(tracks, { style: act.style, tempoScale: act.tempoScale });
-            const offset = plan.totalSec * act.seekFrac;
-            const oscBefore = stats.startedOscs;
-            const ok = engine.playHymnFromAbc(act.hymnNum, parsed, {
-              style: act.style,
-              transpose: act.transpose,
-              tempoScale: act.tempoScale,
-              startOffsetSec: offset,
-              forcePlay: true,
-              onHighlightKeys: (keys) => { lastHighlights = keys; }
-            });
-            await Promise.resolve();
-            assert.equal(ok, true);
-            assert.equal(engine.playingHymnId, act.hymnNum);
-            assert.ok(stats.startedOscs > oscBefore, 'Seek with forcePlay must schedule shifted notes');
-          } else if (act.op === 'preview') {
-            const ok = engine.playPreviewNotes([60 + act.transpose, 67 + act.transpose], {
-              melodyOnly: act.style === 'melodyOnly'
-            });
-            await Promise.resolve();
-            assert.equal(ok, true);
+      for (const op of ops) {
+        clock += 2500; // exceed 2s window between random ops so single back never exits unexpectedly
+        if (op === 'nav_bible') {
+          router.pushRoute('bible', 'jhn:3');
+          mockState.tab = 'bible';
+          mockState.activeChapterKey = 'jhn:3';
+        } else if (op === 'nav_worship') {
+          router.pushRoute('worship');
+          mockState.tab = 'worship';
+        } else if (op === 'nav_hymns') {
+          router.pushRoute('hymns');
+          mockState.tab = 'hymns';
+        } else if (op === 'open_modal') {
+          modalOpen = true;
+        } else if (op === 'open_companion') {
+          mockState.companion.open = true;
+        } else if (op === 'open_viewer') {
+          mockState.externalViewer.open = true;
+        } else if (op === 'open_session') {
+          mockState.worshipSession.open = true;
+        } else if (op === 'back') {
+          const hadAnyLayer =
+            modalOpen ||
+            mockState.companion.open ||
+            mockState.worshipSession.open ||
+            mockState.externalViewer.open ||
+            router.getStackDepth() > 0 ||
+            mockState.tab !== 'today';
+          const handled = router.handleBack();
+          if (hadAnyLayer) {
+            assert.equal(handled, true, 'Back gesture must NEVER exit while an overlay, subview, or history entry exists');
+          } else {
+            assert.equal(handled, true, 'First back at root after >2s must be absorbed by exit guard toast');
           }
         }
-
-        // Every previously disposed session must remain permanently closed
-        for (const s of disposedSessions) {
-          assert.equal(s.closed, true);
-        }
-
-        // Final stop clears highlights and all timers cleanly
-        engine.stopHymn();
-        assert.equal(engine.playingHymnId, null);
-        if (lastHighlights !== null) {
-          assert.deepEqual(lastHighlights, []);
-        }
-      } finally {
-        engine.stopHymn();
-        if (engine._previewSession) {
-          engine._disposeSession(engine._previewSession);
-          engine._previewSession = null;
-        }
-        globalThis.window = prevWindow;
       }
     },
-    { runs: 45, seed: 1012 }
+    { runs: 100, seed: 1012 }
   );
 });
 
 /* ============================================================================
- * PROPERTY 9 (Bug #10): Sheet Click Note Timing, Transpose Preview & Seek Sync
- * Historical bug: Clicking a note on sheet music turned it red with no function;
- * needed accurate click->timestamp resolution, transposed pitch preview, and
- * synced seek-to-note playback.
+ * PROPERTY 9 (Lightweight Cleanup Invariants)
+ * Verifies removed 11-hymn ABC/piano engine, low-quality TTS, and default
+ * Korean-only Bible configuration stay cleanly enforced.
  * ============================================================================ */
-test('Property 9 [Bug #10]: Sheet click timing scales inversely with tempo, shifts by exact transpose, and aligns seek highlights', async () => {
-  // Pre-collect clickable pitched note elements (including tied endTie notes!) and rest elements per built-in hymn
-  const notesByHymn = new Map();
-  const rests = [];
-  for (const num of VERIFIED_PD_NUMBERS) {
-    const parsed = PARSED_SCORES.get(num);
-    const notes = [];
-    for (const line of parsed.lines || []) {
-      for (const staff of line.staff || []) {
-        for (const voice of staff.voices || []) {
-          for (const el of voice) {
-            if (el.el_type === 'note' && typeof el.startChar === 'number') {
-              if (el.rest) rests.push({ parsed, el });
-              else notes.push(el);
-            }
-          }
-        }
-      }
-    }
-    assert.ok(notes.length >= 20, `Hymn ${num} should have clickable notes`);
-    notesByHymn.set(num, notes);
+test('Property 9: Removed abcjs/piano/browser-TTS modules stay deleted and Bible defaults to Korean-only', () => {
+  assert.equal(Boolean(PACKAGE_JSON.dependencies?.abcjs), false, 'abcjs dependency must stay removed');
+  for (const removedFile of ['hymnScores.js', 'audioPlayer.js', 'ui/hymnSheet.js']) {
+    assert.equal(
+      fs.existsSync(new URL(`../public/js/${removedFile}`, import.meta.url)),
+      false,
+      `Removed module must not exist: public/js/${removedFile}`
+    );
   }
-
-  // Clicking a rest must safely return null without throwing
-  for (const { parsed, el } of rests) {
-    assert.equal(resolveClickedNoteTiming(parsed, el, { transpose: 0, tempoScale: 1.0, baseBpm: 86 }), null);
-  }
-
-  await assertProperty(
-    arb.record({
-      num: arb.constantFrom(...VERIFIED_PD_NUMBERS),
-      noteSeed: arb.integer(0, 500),
-      transpose: arb.integer(-5, 5),
-      tempoSlow: arb.float(0.65, 0.95),
-      tempoFast: arb.float(1.05, 1.45),
-      baseBpm: arb.integer(68, 112)
-    }),
-    ({ num, noteSeed, transpose, tempoSlow, tempoFast, baseBpm }) => {
-      const parsed = PARSED_SCORES.get(num);
-      const notes = notesByHymn.get(num);
-      const el = notes[noteSeed % notes.length];
-
-      const baseTiming = resolveClickedNoteTiming(parsed, el, { transpose: 0, tempoScale: 1.0, baseBpm });
-      const transposedTiming = resolveClickedNoteTiming(parsed, el, { transpose, tempoScale: 1.0, baseBpm });
-      const slowTiming = resolveClickedNoteTiming(parsed, el, { transpose, tempoScale: tempoSlow, baseBpm });
-      const fastTiming = resolveClickedNoteTiming(parsed, el, { transpose, tempoScale: tempoFast, baseBpm });
-
-      assert.ok(baseTiming && transposedTiming && slowTiming && fastTiming);
-      assert.ok(baseTiming.startSec >= 0);
-
-      // Pitches strictly sorted unique ascending; melodyMidi === top pitch; exact +transpose shift
-      for (let i = 1; i < transposedTiming.pitches.length; i++) {
-        assert.ok(transposedTiming.pitches[i] > transposedTiming.pitches[i - 1]);
-      }
-      assert.equal(transposedTiming.melodyMidi, transposedTiming.pitches[transposedTiming.pitches.length - 1]);
-      assert.equal(transposedTiming.melodyMidi, baseTiming.melodyMidi + transpose);
-      assert.equal(transposedTiming.label, midiToNoteLabel(transposedTiming.melodyMidi));
-      assert.ok(transposedTiming.label.length > 0);
-
-      // Faster tempo produces smaller or equal timestamp (strictly smaller for non-zero offset)
-      if (baseTiming.startSec > 0) {
-        assert.ok(fastTiming.startSec < slowTiming.startSec);
-      } else {
-        assert.equal(fastTiming.startSec, 0);
-        assert.equal(slowTiming.startSec, 0);
-      }
-    },
-    { runs: 150, seed: 1013 }
-  );
+  assert.match(STATE_JS_SOURCE, /showEnglish:\s*false/, 'Bible must default to Korean-only (showEnglish: false)');
+  assert.equal(ALL_PUBLIC_JS_SOURCE.includes('speechSynthesis'), false, 'Low-quality browser speechSynthesis TTS must stay removed');
 });
 
 /* ============================================================================

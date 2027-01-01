@@ -21,6 +21,11 @@ rules_version = '2';
 //      verificationEvidence, isLiveFetched, meta (map), steps (list 1..15 validated), syncedAt, updatedAt
 // 5. Collection hymnLinks (ID: {hymnNumber}, e.g. '305')
 //    - hymnNumber (int 1..645, immutable), youtubeId (11-char ID), videoTitle (<=160), channelName (1..100), licenseNote (1..240), updatedBy (admin email), updatedAt
+// 6. Collection familyWorshipSessions (ID: {ownerId}_{timestamp})
+//    - ownerId (required, immutable, == request.auth.uid on create, 1..128), authorName (required, immutable, 1..80),
+//      title (required, 1..140), worshipDate (required, '' or YYYY-MM-DD), scriptures (required list<=5, str 1..60),
+//      hymns (required list<=6, int 1..645), sourceUrl (required, '' or http/https <= 500), messageBody (required, 0..12000),
+//      createdAt (required, immutable, 1..64), updatedAt (required, 1..64)
 //
 // Access Matrix:
 // - users: get -> owner or admin; list -> admin only;
@@ -33,6 +38,11 @@ rules_version = '2';
 //          get/list -> approved user or admin; create/update/delete -> admin only with 대한예수교장로회(합동) validation.
 // - hymnLinks:
 //          get/list -> approved user or admin; create/update/delete -> admin only with strict YouTube ID and 1..645 doc ID binding.
+// - familyWorshipSessions:
+//          get/list -> approved user or admin;
+//          create -> approved user or admin (ownerId == request.auth.uid, UID-prefixed doc ID);
+//          update -> owner or admin (approved/admin; ownerId, authorName, createdAt immutable);
+//          delete -> owner or admin (approved/admin).
 // - All other paths: denied by default.
 
 service cloud.firestore {
@@ -325,6 +335,50 @@ service cloud.firestore {
       allow delete: if isAdmin() && resource != null;
     }
 
+    function isValidFamilyScriptureAt(listVal, idx) {
+      return listVal.size() <= idx || (listVal[idx] is string && listVal[idx].trim().size() > 0 && listVal[idx].size() <= 60);
+    }
+
+    function isValidFamilyScriptureList(listVal) {
+      return listVal is list
+        && listVal.size() <= 5
+        && isValidFamilyScriptureAt(listVal, 0)
+        && isValidFamilyScriptureAt(listVal, 1)
+        && isValidFamilyScriptureAt(listVal, 2)
+        && isValidFamilyScriptureAt(listVal, 3)
+        && isValidFamilyScriptureAt(listVal, 4);
+    }
+
+    function isValidFamilyHymnAt(listVal, idx) {
+      return listVal.size() <= idx || (listVal[idx] is int && listVal[idx] >= 1 && listVal[idx] <= 645);
+    }
+
+    function isValidFamilyHymnList(listVal) {
+      return listVal is list
+        && listVal.size() <= 6
+        && isValidFamilyHymnAt(listVal, 0)
+        && isValidFamilyHymnAt(listVal, 1)
+        && isValidFamilyHymnAt(listVal, 2)
+        && isValidFamilyHymnAt(listVal, 3)
+        && isValidFamilyHymnAt(listVal, 4)
+        && isValidFamilyHymnAt(listVal, 5);
+    }
+
+    function isValidFamilyWorshipSession(data) {
+      return data.keys().hasAll(['ownerId', 'authorName', 'title', 'worshipDate', 'scriptures', 'hymns', 'sourceUrl', 'messageBody', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'authorName', 'title', 'worshipDate', 'scriptures', 'hymns', 'sourceUrl', 'messageBody', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.authorName is string && data.authorName.trim().size() > 0 && data.authorName.size() <= 80
+        && data.title is string && data.title.trim().size() > 0 && data.title.size() <= 140
+        && data.worshipDate is string && (data.worshipDate == '' || data.worshipDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
+        && isValidFamilyScriptureList(data.scriptures)
+        && isValidFamilyHymnList(data.hymns)
+        && data.sourceUrl is string && (data.sourceUrl == '' || isValidUrl(data.sourceUrl))
+        && data.messageBody is string && data.messageBody.size() <= 12000
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64;
+    }
+
     match /hymnLinks/{hymnId} {
       allow get, list: if isApprovedOrAdmin();
       allow create: if isAdmin()
@@ -338,6 +392,22 @@ service cloud.firestore {
         && areImmutableFieldsUnchanged(['hymnNumber'])
         && request.resource.data.updatedBy == request.auth.token.email;
       allow delete: if isAdmin() && resource != null;
+    }
+
+    match /familyWorshipSessions/{sessionId} {
+      allow get, list: if isApprovedOrAdmin();
+      allow create: if isApprovedOrAdmin()
+        && isCreatingOwnDoc()
+        && sessionId.matches('^' + request.auth.uid + '_[0-9]{10,20}$')
+        && isValidFamilyWorshipSession(request.resource.data);
+      allow update: if resource != null
+        && isApprovedOrAdmin()
+        && (isDocOwner() || isAdmin())
+        && areImmutableFieldsUnchanged(['ownerId', 'authorName', 'createdAt'])
+        && isValidFamilyWorshipSession(request.resource.data);
+      allow delete: if resource != null
+        && isApprovedOrAdmin()
+        && (isDocOwner() || isAdmin());
     }
 
     match /{document=**} {

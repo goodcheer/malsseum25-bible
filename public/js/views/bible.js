@@ -139,7 +139,7 @@ function renderStudy(state, study) {
 }
 
 export function renderBible(ctx) {
-  const { state, cloud, audio } = ctx;
+  const { state, cloud } = ctx;
   const ch = getChapterData(state.activeChapterKey, state.customChapters);
   const book = getBook(ch.bookId);
   const prevKey = getAdjacentChapterKey(state.activeChapterKey, -1);
@@ -159,9 +159,6 @@ export function renderBible(ctx) {
         </button>
         <div class="inline-row">
           <button class="btn btn-sm ${state.showEnglish ? 'active' : ''}" id="btn-toggle-en" type="button">한영</button>
-          <button class="icon-btn ${audio.speaking ? 'active' : ''}" id="btn-tts-toggle" type="button" aria-label="${audio.speaking ? '낭독 중지' : '음성 낭독'}" title="${audio.speaking ? '낭독 중지' : '음성 낭독'}">
-            ${icon(audio.speaking ? 'stop' : 'volume', 15)}
-          </button>
           <button class="icon-btn" id="btn-prev-ch" type="button" ${!prevKey ? 'disabled' : ''} aria-label="이전 장">${icon('chevronLeft', 16)}</button>
           <button class="icon-btn" id="btn-next-ch" type="button" ${!nextKey ? 'disabled' : ''} aria-label="다음 장">${icon('chevronRight', 16)}</button>
         </div>
@@ -186,9 +183,8 @@ export function renderBible(ctx) {
                     const hl = cloud.getHighlight(refKey);
                     const bm = cloud.getBookmarkByRefKey(refKey);
                     const isSel = state.selectedVerse === v.v;
-                    const isSpk = state.speakingVerse === v.v;
                     return `
-                      <div class="verse-row ${hl ? `hl-${hl}` : ''} ${isSel ? 'selected' : ''} ${isSpk ? 'speaking' : ''}" data-verse="${v.v}">
+                      <div class="verse-row ${hl ? `hl-${hl}` : ''} ${isSel ? 'selected' : ''}" data-verse="${v.v}">
                         <div class="scripture-font">
                           <span class="verse-num">${v.v}</span>${esc(v.ko)}
                           ${bm ? `<span class="soft" style="margin-left:5px;vertical-align:middle;" title="북마크">${icon('bookmarkFilled', 12)}</span>` : ''}
@@ -208,13 +204,14 @@ export function renderBible(ctx) {
 }
 
 export function mountBible(ctx) {
-  const { state, cloud, audio, render, navigateTo, ensureApprovedUser, openBookmarkModal } = ctx;
+  const { state, cloud, render, navigateTo, ensureApprovedUser, openBookmarkModal } = ctx;
 
   const togglePicker = document.getElementById('btn-toggle-picker');
   if (togglePicker) {
     togglePicker.onclick = () => {
       state.showBookPicker = !state.showBookPicker;
       if (state.showBookPicker) state.pickerBookId = parseChapterKey(state.activeChapterKey).bookId;
+      ctx.router?.pushOverlay?.(state.showBookPicker ? 'bookPicker' : null);
       render();
     };
   }
@@ -229,27 +226,6 @@ export function mountBible(ctx) {
         ensureKjvLoaded(() => render()).catch(() => {});
       }
       render();
-    };
-  }
-
-  const ttsBtn = document.getElementById('btn-tts-toggle');
-  if (ttsBtn) {
-    ttsBtn.onclick = () => {
-      if (audio.speaking) {
-        audio.stopSpeech();
-        state.speakingVerse = null;
-        render();
-        return;
-      }
-      const ch = getChapterData(state.activeChapterKey, state.customChapters);
-      if (!ch.verses.length) return showToast('성경 본문을 불러오는 중입니다.');
-      audio.speakScripture(
-        ch.verses,
-        'ko',
-        state.speechRate,
-        (vNum) => { state.speakingVerse = vNum; render(); },
-        (errMsg) => { state.speakingVerse = null; if (errMsg) showToast(errMsg); render(); }
-      );
     };
   }
 
