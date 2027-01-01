@@ -31359,6 +31359,12 @@ async function openNativeAuthBrowser(url) {
     return false;
   }
 }
+function syncNativeSystemBarTheme(dark) {
+  if (!hasNativeSplitWebView() || typeof window.Capacitor.Plugins.SplitWebView.setSystemBarTheme !== "function") {
+    return;
+  }
+  Promise.resolve(window.Capacitor.Plugins.SplitWebView.setSystemBarTheme({ dark: Boolean(dark) })).catch(() => {});
+}
 async function signInWithNativeGoogle(serverClientId) {
   if (!hasNativeSplitWebView() || typeof window.Capacitor.Plugins.SplitWebView.signInWithGoogle !== "function") {
     return { idToken: null, unavailable: true };
@@ -33194,6 +33200,7 @@ function applyThemeAndFont() {
   const btn = document.getElementById("btn-theme-toggle");
   if (btn)
     btn.innerHTML = icon(state.theme === "dark" ? "sun" : "moon", 15);
+  syncNativeSystemBarTheme(state.theme === "dark");
   try {
     window.localStorage?.setItem(UI_PREFS_KEY, JSON.stringify({ theme: state.theme, fontSize: state.fontSize }));
   } catch {}
@@ -33648,12 +33655,47 @@ function resolveExternalIframeUrl(rawUrl, { isMobile = isMobileViewport() } = {}
     return safe;
   }
 }
-function syncNativeSplitBounds(state2) {
-  if (!state2.externalViewer?.open || !state2.externalViewer?.nativeActive)
-    return;
+var activeSplitState = null;
+var resizeBound = false;
+function measureNativeSplitBounds(state2) {
   const vh = typeof window !== "undefined" ? window.innerHeight || 720 : 720;
-  const bottomHeightPx = state2.companion.open ? Math.round(vh * 0.56) : 76;
-  updateNativeSplitWebViewBounds({ topOffsetPx: 56, bottomHeightPx });
+  const doc = typeof document !== "undefined" ? document : null;
+  const headH = Math.ceil(doc?.querySelector?.(".ext-viewer-head")?.getBoundingClientRect?.().height || 56);
+  const dockH = Math.ceil(doc?.querySelector?.(".ext-viewer-dock")?.getBoundingClientRect?.().height || 74);
+  let bottomHeightPx = dockH;
+  if (state2?.companion?.open) {
+    const drawerH = Math.ceil(doc?.querySelector?.(".companion-drawer")?.getBoundingClientRect?.().height || 0);
+    bottomHeightPx = drawerH > 0 ? Math.max(dockH, drawerH) : Math.round(vh * 0.56);
+  }
+  const maxBottom = Math.max(dockH, Math.floor(vh - headH - 80));
+  return {
+    topOffsetPx: Math.max(44, headH),
+    bottomHeightPx: Math.min(bottomHeightPx, maxBottom)
+  };
+}
+function syncNativeSplitBounds(state2) {
+  if (!state2?.externalViewer?.open || !state2?.externalViewer?.nativeActive)
+    return;
+  activeSplitState = state2;
+  if (!resizeBound && typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    resizeBound = true;
+    window.addEventListener("resize", () => {
+      if (activeSplitState?.externalViewer?.open && activeSplitState?.externalViewer?.nativeActive) {
+        scheduleNativeSplitBoundsSync(activeSplitState);
+      }
+    });
+  }
+  const bounds = measureNativeSplitBounds(state2);
+  updateNativeSplitWebViewBounds(bounds);
+}
+function scheduleNativeSplitBoundsSync(state2) {
+  if (!state2?.externalViewer?.open || !state2?.externalViewer?.nativeActive)
+    return;
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(() => syncNativeSplitBounds(state2));
+  } else {
+    syncNativeSplitBounds(state2);
+  }
 }
 function getDockLabels(ev) {
   const primaryRef = ev?.scriptures?.[0]?.label || ev?.scriptureRef || "";
@@ -33687,6 +33729,7 @@ function renderCompanionOnly(ctx) {
     mountCompanionDrawer(ctx);
   }
   syncExternalViewerDock(ctx);
+  scheduleNativeSplitBoundsSync(ctx.state);
 }
 function syncExternalViewerRoot(ctx) {
   const { state: state2 } = ctx;
@@ -33821,6 +33864,7 @@ async function openExternalViewer(ctx, item) {
   ].filter((n, idx, arr) => Number.isInteger(n) && n >= 1 && n <= 645 && arr.indexOf(n) === idx);
   state2.companion.manualBible = false;
   state2.companion.manualHymn = false;
+  const willUseNative = hasNativeSplitWebView();
   state2.externalViewer = {
     open: true,
     title: String(item?.title || domain),
@@ -33829,7 +33873,7 @@ async function openExternalViewer(ctx, item) {
     sourceName: String(item?.sourceName || domain),
     domain,
     embeddable,
-    nativeActive: false,
+    nativeActive: willUseNative,
     scriptureRef: initialScriptures[0]?.label || String(item?.scriptureRef || ""),
     hymnNumber: initialHymns[0] || null,
     scriptures: initialScriptures,
@@ -33837,16 +33881,22 @@ async function openExternalViewer(ctx, item) {
     refsLoading: true
   };
   router?.pushSubView?.("externalViewer");
-  if (hasNativeSplitWebView()) {
+  syncExternalViewerRoot(ctx);
+  if (willUseNative) {
+    const { topOffsetPx, bottomHeightPx } = measureNativeSplitBounds(state2);
     const ok = await openNativeSplitWebView({
       url: embedUrl || safeUrl,
       title: state2.externalViewer.title,
-      topOffsetPx: 54,
-      bottomHeightPx: 64
+      topOffsetPx,
+      bottomHeightPx
     });
-    state2.externalViewer.nativeActive = ok;
+    if (!ok) {
+      state2.externalViewer.nativeActive = false;
+      syncExternalViewerRoot(ctx);
+    } else {
+      scheduleNativeSplitBoundsSync(state2);
+    }
   }
-  syncExternalViewerRoot(ctx);
   const seq = ++refsFetchSeq;
   fetchExternalWorshipRefs(ctx, safeUrl, seq);
 }
@@ -33951,15 +34001,15 @@ function renderCompanionBibleBody(ctx) {
   const rangeLabel = hasRange ? c.verseEnd && c.verseEnd !== c.verseStart ? `${c.verseStart}~${c.verseEnd}절` : `${c.verseStart}절` : "";
   return `
     <div class="stack-sm">
-      <form id="companion-bible-jump" class="inline-row" style="gap:6px;">
+      <form id="companion-bible-jump" class="inline-row" style="gap:6px;min-width:0;">
         <input
           class="input"
           id="companion-bible-input"
           placeholder="구절 이동 (예: 요 1:1~14, 시 23)"
           autocomplete="off"
-          style="flex:1;height:34px;font-size:13px;"
+          style="flex:1;min-width:0;height:34px;font-size:13px;"
         />
-        <button type="submit" class="btn btn-sm btn-primary">이동</button>
+        <button type="submit" class="btn btn-sm btn-primary" style="flex-shrink:0;">이동</button>
       </form>
 
       ${detectedRefs.length ? `<div class="pill-row" style="gap:5px;">
@@ -34056,8 +34106,9 @@ function renderCompanionDrawer(ctx) {
   const { state: state2 } = ctx;
   if (!state2.companion?.open)
     return "";
+  const isNativeSplit = Boolean(state2.externalViewer?.open && state2.externalViewer?.nativeActive);
   return `
-    <div class="companion-backdrop" id="companion-backdrop"></div>
+    <div class="companion-backdrop ${isNativeSplit ? "native-split" : ""}" id="companion-backdrop"></div>
     <aside class="companion-drawer" role="dialog" aria-label="빠른 성경 · 찬송">
       <div class="companion-head">
         <div class="segmented" role="tablist">

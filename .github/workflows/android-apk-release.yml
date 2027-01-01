@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version_tag:
-        description: 'Release version tag (e.g. apk-v36.0.0)'
+        description: 'Release version tag (e.g. apk-v37.0.0)'
         required: true
-        default: 'apk-v36.0.0'
+        default: 'apk-v37.0.0'
       api_base_url:
         description: 'Cloud Run API base URL for live worship feeds & auth bridge'
         required: false

@@ -65,11 +65,48 @@ export function resolveExternalIframeUrl(rawUrl, { isMobile = isMobileViewport()
   }
 }
 
-export function syncNativeSplitBounds(state) {
-  if (!state.externalViewer?.open || !state.externalViewer?.nativeActive) return;
+let activeSplitState = null;
+let resizeBound = false;
+
+export function measureNativeSplitBounds(state) {
   const vh = typeof window !== 'undefined' ? window.innerHeight || 720 : 720;
-  const bottomHeightPx = state.companion.open ? Math.round(vh * 0.56) : 76;
-  updateNativeSplitWebViewBounds({ topOffsetPx: 56, bottomHeightPx });
+  const doc = typeof document !== 'undefined' ? document : null;
+  const headH = Math.ceil(doc?.querySelector?.('.ext-viewer-head')?.getBoundingClientRect?.().height || 56);
+  const dockH = Math.ceil(doc?.querySelector?.('.ext-viewer-dock')?.getBoundingClientRect?.().height || 74);
+  let bottomHeightPx = dockH;
+  if (state?.companion?.open) {
+    const drawerH = Math.ceil(doc?.querySelector?.('.companion-drawer')?.getBoundingClientRect?.().height || 0);
+    bottomHeightPx = drawerH > 0 ? Math.max(dockH, drawerH) : Math.round(vh * 0.56);
+  }
+  const maxBottom = Math.max(dockH, Math.floor(vh - headH - 80));
+  return {
+    topOffsetPx: Math.max(44, headH),
+    bottomHeightPx: Math.min(bottomHeightPx, maxBottom)
+  };
+}
+
+export function syncNativeSplitBounds(state) {
+  if (!state?.externalViewer?.open || !state?.externalViewer?.nativeActive) return;
+  activeSplitState = state;
+  if (!resizeBound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    resizeBound = true;
+    window.addEventListener('resize', () => {
+      if (activeSplitState?.externalViewer?.open && activeSplitState?.externalViewer?.nativeActive) {
+        scheduleNativeSplitBoundsSync(activeSplitState);
+      }
+    });
+  }
+  const bounds = measureNativeSplitBounds(state);
+  updateNativeSplitWebViewBounds(bounds);
+}
+
+export function scheduleNativeSplitBoundsSync(state) {
+  if (!state?.externalViewer?.open || !state?.externalViewer?.nativeActive) return;
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => syncNativeSplitBounds(state));
+  } else {
+    syncNativeSplitBounds(state);
+  }
 }
 
 function getDockLabels(ev) {
@@ -113,6 +150,7 @@ export function renderCompanionOnly(ctx) {
     mountCompanionDrawer(ctx);
   }
   syncExternalViewerDock(ctx);
+  scheduleNativeSplitBoundsSync(ctx.state);
 }
 
 /**
@@ -260,6 +298,7 @@ export async function openExternalViewer(ctx, item) {
 
   state.companion.manualBible = false;
   state.companion.manualHymn = false;
+  const willUseNative = hasNativeSplitWebView();
   state.externalViewer = {
     open: true,
     title: String(item?.title || domain),
@@ -268,7 +307,7 @@ export async function openExternalViewer(ctx, item) {
     sourceName: String(item?.sourceName || domain),
     domain,
     embeddable,
-    nativeActive: false,
+    nativeActive: willUseNative,
     scriptureRef: initialScriptures[0]?.label || String(item?.scriptureRef || ''),
     hymnNumber: initialHymns[0] || null,
     scriptures: initialScriptures,
@@ -277,17 +316,24 @@ export async function openExternalViewer(ctx, item) {
   };
   router?.pushSubView?.('externalViewer');
 
-  if (hasNativeSplitWebView()) {
+  syncExternalViewerRoot(ctx);
+
+  if (willUseNative) {
+    const { topOffsetPx, bottomHeightPx } = measureNativeSplitBounds(state);
     const ok = await openNativeSplitWebView({
       url: embedUrl || safeUrl,
       title: state.externalViewer.title,
-      topOffsetPx: 54,
-      bottomHeightPx: 64
+      topOffsetPx,
+      bottomHeightPx
     });
-    state.externalViewer.nativeActive = ok;
+    if (!ok) {
+      state.externalViewer.nativeActive = false;
+      syncExternalViewerRoot(ctx);
+    } else {
+      scheduleNativeSplitBoundsSync(state);
+    }
   }
 
-  syncExternalViewerRoot(ctx);
   const seq = ++refsFetchSeq;
   fetchExternalWorshipRefs(ctx, safeUrl, seq);
 }
@@ -409,15 +455,15 @@ function renderCompanionBibleBody(ctx) {
 
   return `
     <div class="stack-sm">
-      <form id="companion-bible-jump" class="inline-row" style="gap:6px;">
+      <form id="companion-bible-jump" class="inline-row" style="gap:6px;min-width:0;">
         <input
           class="input"
           id="companion-bible-input"
           placeholder="구절 이동 (예: 요 1:1~14, 시 23)"
           autocomplete="off"
-          style="flex:1;height:34px;font-size:13px;"
+          style="flex:1;min-width:0;height:34px;font-size:13px;"
         />
-        <button type="submit" class="btn btn-sm btn-primary">이동</button>
+        <button type="submit" class="btn btn-sm btn-primary" style="flex-shrink:0;">이동</button>
       </form>
 
       ${
@@ -555,9 +601,10 @@ function renderCompanionHymnBody(ctx) {
 export function renderCompanionDrawer(ctx) {
   const { state } = ctx;
   if (!state.companion?.open) return '';
+  const isNativeSplit = Boolean(state.externalViewer?.open && state.externalViewer?.nativeActive);
 
   return `
-    <div class="companion-backdrop" id="companion-backdrop"></div>
+    <div class="companion-backdrop ${isNativeSplit ? 'native-split' : ''}" id="companion-backdrop"></div>
     <aside class="companion-drawer" role="dialog" aria-label="빠른 성경 · 찬송">
       <div class="companion-head">
         <div class="segmented" role="tablist">

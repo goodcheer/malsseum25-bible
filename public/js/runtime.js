@@ -82,6 +82,13 @@ export async function openNativeAuthBrowser(url) {
   }
 }
 
+export function syncNativeSystemBarTheme(dark) {
+  if (!hasNativeSplitWebView() || typeof window.Capacitor.Plugins.SplitWebView.setSystemBarTheme !== 'function') {
+    return;
+  }
+  Promise.resolve(window.Capacitor.Plugins.SplitWebView.setSystemBarTheme({ dark: Boolean(dark) })).catch(() => {});
+}
+
 export async function signInWithNativeGoogle(serverClientId) {
   if (!hasNativeSplitWebView() || typeof window.Capacitor.Plugins.SplitWebView.signInWithGoogle !== 'function') {
     return { idToken: null, unavailable: true };

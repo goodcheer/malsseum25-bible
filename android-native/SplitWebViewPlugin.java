@@ -17,9 +17,6 @@ import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
 import androidx.credentials.CredentialManagerCallback;
@@ -239,25 +236,31 @@ public class SplitWebViewPlugin extends Plugin {
         });
     }
 
+    @PluginMethod
+    public void setSystemBarTheme(PluginCall call) {
+        boolean dark = Boolean.TRUE.equals(call.getBoolean("dark", false));
+        Activity activity = getActivity();
+        if (activity instanceof MainActivity) {
+            activity.runOnUiThread(() -> {
+                ((MainActivity) activity).applySystemBarTheme(dark);
+                call.resolve();
+            });
+        } else {
+            call.resolve();
+        }
+    }
+
     private void applyBounds(ViewGroup root, int topOffsetDp, int bottomHeightDp) {
         if (overlayWebView == null) return;
-        int insetTopPx = 0;
-        int insetBottomPx = 0;
-        if (root != null) {
-            WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(root);
-            if (insets != null) {
-                Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-                insetTopPx = bars.top;
-                insetBottomPx = bars.bottom;
-            }
-        }
+        // MainActivity already pads android.R.id.content by systemBars + displayCutout + IME,
+        // so overlayWebView margins match CSS px (dp) inside the WebView 1:1 with zero gap.
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 Gravity.TOP
         );
-        params.topMargin = insetTopPx + dpToPx(Math.max(0, topOffsetDp));
-        params.bottomMargin = insetBottomPx + dpToPx(Math.max(0, bottomHeightDp));
+        params.topMargin = dpToPx(Math.max(0, topOffsetDp));
+        params.bottomMargin = dpToPx(Math.max(0, bottomHeightDp));
         overlayWebView.setLayoutParams(params);
     }
 }

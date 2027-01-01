@@ -11,6 +11,7 @@ import {
 import { fuzzySearchItems } from './fuzzySearch.js';
 import { CloudUserStore } from './cloudStore.js';
 import { searchHymnCatalog } from './hymnCatalog.js';
+import { syncNativeSystemBarTheme } from './runtime.js';
 import { icon } from './ui/dom.js';
 export {
   applyRouteToState,
@@ -155,6 +156,7 @@ export function applyThemeAndFont() {
   document.documentElement.style.setProperty('--scripture-size', `${state.fontSize}px`);
   const btn = document.getElementById('btn-theme-toggle');
   if (btn) btn.innerHTML = icon(state.theme === 'dark' ? 'sun' : 'moon', 15);
+  syncNativeSystemBarTheme(state.theme === 'dark');
   try {
     window.localStorage?.setItem(UI_PREFS_KEY, JSON.stringify({ theme: state.theme, fontSize: state.fontSize }));
   } catch {
