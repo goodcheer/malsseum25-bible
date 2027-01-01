@@ -36,7 +36,6 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
-import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException;
 
 /**
  * Native Android SplitWebView & In-App Google Sign-In Plugin for 말씀25
@@ -123,7 +122,7 @@ public class SplitWebViewPlugin extends Plugin {
                                     ret.put("email", googleCred.getId());
                                     ret.put("displayName", googleCred.getDisplayName());
                                     call.resolve(ret);
-                                } catch (GoogleIdTokenParsingException err) {
+                                } catch (Exception err) {
                                     call.reject("Failed to parse Google ID token", "PARSE_ERROR", err);
                                 }
                             } else {
