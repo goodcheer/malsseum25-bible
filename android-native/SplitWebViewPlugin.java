@@ -26,9 +26,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /**
  * Native Android SplitWebView & Auth Browser Plugin for 말씀25
  *
- * - Displays any external church worship-order webpage (including sites sending
- *   X-Frame-Options: SAMEORIGIN / DENY such as kmib.co.kr) inside a dedicated
- *   top-level native Android WebView docked between the app header and bottom
+ * - Displays external worship-order webpages inside a dedicated top-level
+ *   native Android WebView docked between the app header and bottom
  *   Bible/Hymn dock, respecting Android 15 edge-to-edge system bar insets.
  * - Opens https://rem-yh.cloud.run/apk-auth.html in the user's real system browser
  *   for RFC 8252 compliant Google Sign-In returning via malsseum25://auth.

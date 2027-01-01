@@ -33324,7 +33324,7 @@ function openLargeQrModal() {
         </div>
         <p class="muted" style="font-size:13px;line-height:1.6;text-align:center;margin:0;">
           휴대폰 카메라로 QR을 찍으면 <strong>APK 다운로드 페이지</strong>로 바로 이동합니다.<br />
-          설치하면 뒤로가기 제스처와 국민일보 등 차단 사이트 분할 보기가 지원됩니다.
+          설치하면 뒤로가기 제스처와 앱 내 성경·찬송 분할 보기가 더욱 편리하게 지원됩니다.
         </p>
         <div class="inline-row" style="width:100%;gap:8px;justify-content:center;flex-wrap:wrap;">
           <a class="btn btn-primary" href="${esc(APK_RELEASE_PAGE_URL)}" target="_blank" rel="noopener noreferrer">
@@ -33368,7 +33368,7 @@ function mountApkPromo() {
           <strong class="apk-promo-title">APK 설치해서 편하게 사용하세요!</strong>
           <button type="button" class="icon-btn apk-promo-close" id="btn-apk-promo-close" aria-label="닫기">${icon("close", 14)}</button>
         </div>
-        <p class="apk-promo-desc">QR을 찍으면 다운로드 페이지로 바로 이동합니다. 뒤로가기·국민일보 분할 보기를 지원해요.</p>
+        <p class="apk-promo-desc">QR을 찍으면 다운로드 페이지로 바로 이동합니다. 뒤로가기 제스처와 앱 내 분할 보기를 지원해요.</p>
         <div class="apk-promo-actions">
           <a class="btn btn-sm btn-primary" href="${esc(APK_RELEASE_PAGE_URL)}" target="_blank" rel="noopener noreferrer">
             다운로드 페이지 ${icon("external", 12)}

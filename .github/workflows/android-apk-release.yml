@@ -125,7 +125,7 @@ jobs:
           NOTES=$(cat <<'EOF'
           스토어 등록 없이 직접 설치 가능한 말씀25 Android APK입니다.
           - 성경 66권(개역한글) · 찬송가 645곡 색인(공식 YouTube 임베드) 오프라인 정적 번들 포함
-          - 네이티브 뒤로가기 제스처 및 국민일보(kmib.co.kr) 등 X-Frame-Options 차단 사이트 포함 분할 웹뷰 지원
+          - 네이티브 뒤로가기 제스처 및 외부 예배지 원문·성경·찬송 분할 웹뷰 지원
           - 시스템 Chrome 브라우저 기반 Google 로그인 (`malsseum25://auth` 자동 복귀) 지원
           EOF
           )
