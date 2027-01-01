@@ -4,7 +4,7 @@
   "description": "말씀25 — 성경 66권, 통합 검색, 북마크, 예배순서지, 찬송가 PWA",
   "type": "module",
   "scripts": {
-    "build": "bun build public/js/app.js --outfile=public/dist/app.bundle.js --bundle --format=esm",
+    "build": "bun build public/js/app.js --outfile=public/dist/app.bundle.js --bundle --format=esm && bun build public/js/apkAuth.js --outfile=public/dist/apk-auth.bundle.js --bundle --format=esm",
     "start": "node server.js",
     "test": "node --test tests/app.test.js tests/properties.test.js",
     "test:properties": "node --test tests/properties.test.js"

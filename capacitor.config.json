@@ -11,19 +11,14 @@
   },
   "server": {
     "androidScheme": "https",
-    "hostname": "malsseum25.local",
+    "hostname": "localhost",
     "allowNavigation": [
+      "rem-yh.cloud.run",
       "*.run.app",
       "*.firebaseapp.com",
       "*.googleapis.com",
       "accounts.google.com",
       "www.youtube-nocookie.com"
     ]
-  },
-  "plugins": {
-    "FirebaseAuthentication": {
-      "skipNativeAuth": false,
-      "providers": ["google.com"]
-    }
   }
 }

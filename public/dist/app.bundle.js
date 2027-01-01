@@ -6484,6 +6484,9 @@ async function _signInWithCredential(auth, credential, bypassAuthState = false) 
   }
   return userCredential;
 }
+async function signInWithCredential(auth, credential) {
+  return _signInWithCredential(_castAuth(auth), credential);
+}
 function onIdTokenChanged(auth, nextOrObserver, error, completed) {
   return getModularInstance(auth).onIdTokenChanged(nextOrObserver, error, completed);
 }
@@ -31283,6 +31286,118 @@ var firebase_applet_config_default = {
   firestoreDatabaseId: "bible-unified-db"
 };
 
+// public/js/runtime.js
+var DEFAULT_CLOUD_API_BASE = "https://rem-yh.cloud.run";
+function isNativeCapacitor() {
+  if (typeof window === "undefined")
+    return false;
+  const cap = window.Capacitor;
+  if (!cap)
+    return false;
+  if (typeof cap.isNativePlatform === "function")
+    return Boolean(cap.isNativePlatform());
+  return cap.platform === "android" || cap.platform === "ios";
+}
+function getApiBaseUrl() {
+  if (typeof window !== "undefined") {
+    if (window.__MALSSEUM_API_BASE__)
+      return String(window.__MALSSEUM_API_BASE__).replace(/\/+$/, "");
+    const meta = document?.querySelector?.('meta[name="malsseum-api-base"]')?.getAttribute("content");
+    if (meta && /^https?:\/\//i.test(meta.trim()))
+      return meta.trim().replace(/\/+$/, "");
+    if (isNativeCapacitor() || window.location?.protocol === "capacitor:" || window.location?.protocol === "file:") {
+      return DEFAULT_CLOUD_API_BASE;
+    }
+  }
+  return "";
+}
+function getApiUrl(pathname) {
+  const clean = pathname.startsWith("/") ? pathname : `/${pathname}`;
+  const base = getApiBaseUrl();
+  return base ? `${base}${clean}` : clean;
+}
+function hasNativeSplitWebView() {
+  return Boolean(isNativeCapacitor() && window.Capacitor?.Plugins?.SplitWebView);
+}
+async function openNativeSplitWebView({ url, title, topOffsetPx = 56, bottomHeightPx = 76 }) {
+  if (!hasNativeSplitWebView())
+    return false;
+  try {
+    await window.Capacitor.Plugins.SplitWebView.open({ url, title, topOffsetPx, bottomHeightPx });
+    return true;
+  } catch {
+    return false;
+  }
+}
+async function updateNativeSplitWebViewBounds({ topOffsetPx = 56, bottomHeightPx = 76 }) {
+  if (!hasNativeSplitWebView())
+    return false;
+  try {
+    await window.Capacitor.Plugins.SplitWebView.setBounds({ topOffsetPx, bottomHeightPx });
+    return true;
+  } catch {
+    return false;
+  }
+}
+async function closeNativeSplitWebView() {
+  if (!hasNativeSplitWebView())
+    return false;
+  try {
+    await window.Capacitor.Plugins.SplitWebView.close();
+    return true;
+  } catch {
+    return false;
+  }
+}
+async function openNativeAuthBrowser(url) {
+  if (!hasNativeSplitWebView())
+    return false;
+  try {
+    await window.Capacitor.Plugins.SplitWebView.openAuthBrowser({ url });
+    return true;
+  } catch {
+    return false;
+  }
+}
+function registerNativeBackHandler(handler) {
+  if (!isNativeCapacitor())
+    return () => {};
+  const appPlugin = window.Capacitor?.Plugins?.App;
+  if (!appPlugin || typeof appPlugin.addListener !== "function")
+    return () => {};
+  let removed = false;
+  const listenerPromise = appPlugin.addListener("backButton", () => {
+    const handled = handler();
+    if (!handled && typeof appPlugin.exitApp === "function") {
+      appPlugin.exitApp();
+    }
+  });
+  return () => {
+    if (removed)
+      return;
+    removed = true;
+    Promise.resolve(listenerPromise).then((handle) => handle?.remove?.()).catch(() => {});
+  };
+}
+function registerAppUrlOpenHandler(handler) {
+  if (!isNativeCapacitor())
+    return () => {};
+  const appPlugin = window.Capacitor?.Plugins?.App;
+  if (!appPlugin || typeof appPlugin.addListener !== "function")
+    return () => {};
+  let removed = false;
+  const listenerPromise = appPlugin.addListener("appUrlOpen", (event) => {
+    if (!removed && event?.url)
+      handler(event.url);
+  });
+  return () => {
+    if (removed)
+      return;
+    removed = true;
+    Promise.resolve(listenerPromise).then((handle) => handle?.remove?.()).catch(() => {});
+  };
+}
+
 // public/js/firebase.js
 var app2 = initializeApp(firebase_applet_config_default);
 var db = getFirestore(app2, firebase_applet_config_default.firestoreDatabaseId);
@@ -31351,7 +31466,74 @@ var POPUP_FALLBACK_CODES = new Set([
   "auth/cancelled-popup-request",
   "auth/unauthorized-domain"
 ]);
+function generateNonce() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b2) => b2.toString(16).padStart(2, "0")).join("");
+}
+var activeNativeAuthReject = null;
+function signInWithNativeBrowserBridge() {
+  if (activeNativeAuthReject) {
+    activeNativeAuthReject();
+    activeNativeAuthReject = null;
+  }
+  return new Promise((resolve) => {
+    const nonce = generateNonce();
+    const apiBase = getApiBaseUrl() || "https://rem-yh.cloud.run";
+    const bridgeUrl = `${apiBase}/apk-auth.html?state=${encodeURIComponent(nonce)}`;
+    let settled = false;
+    let cleanup = () => {};
+    let timeoutId = null;
+    const finish = (payload) => {
+      if (settled)
+        return;
+      settled = true;
+      clearTimeout(timeoutId);
+      cleanup();
+      activeNativeAuthReject = null;
+      resolve(payload);
+    };
+    activeNativeAuthReject = () => finish({ user: null, needsExternalBrowser: false });
+    cleanup = registerAppUrlOpenHandler(async (incomingUrl) => {
+      if (!String(incomingUrl || "").startsWith("malsseum25://auth"))
+        return;
+      const hashIdx = incomingUrl.indexOf("#");
+      const frag = hashIdx >= 0 ? incomingUrl.slice(hashIdx + 1) : "";
+      const params = new URLSearchParams(frag);
+      if (params.get("state") !== nonce)
+        return;
+      const idToken = params.get("id_token") || null;
+      const accessToken = params.get("access_token") || null;
+      if (!idToken && !accessToken) {
+        return finish({ user: null, needsExternalBrowser: false, errorMessage: "인증 토큰이 비어 있습니다." });
+      }
+      try {
+        const credential = GoogleAuthProvider.credential(idToken, accessToken);
+        const result = await signInWithCredential(auth2, credential);
+        finish({ user: result.user, needsExternalBrowser: false });
+      } catch (err) {
+        finish({
+          user: null,
+          needsExternalBrowser: false,
+          errorCode: err?.code || "",
+          errorMessage: err?.message || "Google 로그인 처리에 실패했습니다."
+        });
+      }
+    });
+    timeoutId = setTimeout(() => {
+      finish({ user: null, needsExternalBrowser: false, errorMessage: "로그인 시간이 초과되었습니다. 다시 시도해 주세요." });
+    }, 3 * 60 * 1000);
+    openNativeAuthBrowser(bridgeUrl).then((ok) => {
+      if (!ok) {
+        finish({ user: null, needsExternalBrowser: false, errorMessage: "외부 브라우저를 열지 못했습니다." });
+      }
+    });
+  });
+}
 async function signInWithGoogle() {
+  if (isNativeCapacitor()) {
+    return signInWithNativeBrowserBridge();
+  }
   if (normalizeLocalhostIfNeeded()) {
     return { user: null, needsExternalBrowser: false };
   }
@@ -31973,90 +32155,6 @@ function createRouter({
     handleBack,
     canGoBack,
     getStackDepth: () => stack.length
-  };
-}
-
-// public/js/runtime.js
-var DEFAULT_CLOUD_API_BASE = "https://malsseum25-bible-ekzvf6tfqq-as.a.run.app";
-function isNativeCapacitor() {
-  if (typeof window === "undefined")
-    return false;
-  const cap = window.Capacitor;
-  if (!cap)
-    return false;
-  if (typeof cap.isNativePlatform === "function")
-    return Boolean(cap.isNativePlatform());
-  return cap.platform === "android" || cap.platform === "ios";
-}
-function getApiBaseUrl() {
-  if (typeof window !== "undefined") {
-    if (window.__MALSSEUM_API_BASE__)
-      return String(window.__MALSSEUM_API_BASE__).replace(/\/+$/, "");
-    const meta = document?.querySelector?.('meta[name="malsseum-api-base"]')?.getAttribute("content");
-    if (meta && /^https?:\/\//i.test(meta.trim()))
-      return meta.trim().replace(/\/+$/, "");
-    if (isNativeCapacitor() || window.location?.protocol === "capacitor:" || window.location?.protocol === "file:") {
-      return DEFAULT_CLOUD_API_BASE;
-    }
-  }
-  return "";
-}
-function getApiUrl(pathname) {
-  const clean = pathname.startsWith("/") ? pathname : `/${pathname}`;
-  const base = getApiBaseUrl();
-  return base ? `${base}${clean}` : clean;
-}
-function hasNativeSplitWebView() {
-  return Boolean(isNativeCapacitor() && window.Capacitor?.Plugins?.SplitWebView);
-}
-async function openNativeSplitWebView({ url, title, topOffsetPx = 56, bottomHeightPx = 64 }) {
-  if (!hasNativeSplitWebView())
-    return false;
-  try {
-    await window.Capacitor.Plugins.SplitWebView.open({ url, title, topOffsetPx, bottomHeightPx });
-    return true;
-  } catch {
-    return false;
-  }
-}
-async function updateNativeSplitWebViewBounds({ topOffsetPx = 56, bottomHeightPx = 64 }) {
-  if (!hasNativeSplitWebView())
-    return false;
-  try {
-    await window.Capacitor.Plugins.SplitWebView.setBounds({ topOffsetPx, bottomHeightPx });
-    return true;
-  } catch {
-    return false;
-  }
-}
-async function closeNativeSplitWebView() {
-  if (!hasNativeSplitWebView())
-    return false;
-  try {
-    await window.Capacitor.Plugins.SplitWebView.close();
-    return true;
-  } catch {
-    return false;
-  }
-}
-function registerNativeBackHandler(handler) {
-  if (!isNativeCapacitor())
-    return () => {};
-  const appPlugin = window.Capacitor?.Plugins?.App;
-  if (!appPlugin || typeof appPlugin.addListener !== "function")
-    return () => {};
-  let removed = false;
-  const listenerPromise = appPlugin.addListener("backButton", () => {
-    const handled = handler();
-    if (!handled && typeof appPlugin.exitApp === "function") {
-      appPlugin.exitApp();
-    }
-  });
-  return () => {
-    if (removed)
-      return;
-    removed = true;
-    Promise.resolve(listenerPromise).then((handle) => handle?.remove?.()).catch(() => {});
   };
 }
 
@@ -36538,7 +36636,7 @@ document.addEventListener("keydown", (e2) => {
   if (e2.key === "Escape")
     router.handleBack();
 });
-if ("serviceWorker" in navigator && window.location.protocol !== "capacitor:") {
+if ("serviceWorker" in navigator && !isNativeCapacitor() && window.location.protocol !== "capacitor:") {
   const hadController = Boolean(navigator.serviceWorker.controller);
   let swReloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {

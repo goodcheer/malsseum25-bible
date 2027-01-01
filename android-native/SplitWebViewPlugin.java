@@ -13,6 +13,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -20,12 +24,14 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * Native Android SplitWebView Plugin for 말씀25
+ * Native Android SplitWebView & Auth Browser Plugin for 말씀25
  *
- * Displays any external church worship-order webpage (including sites sending
- * X-Frame-Options: SAMEORIGIN / DENY that browsers block in iframes) inside a
- * dedicated native Android WebView docked to the upper portion of the screen,
- * leaving the lower companion bar / Bible & Hymn drawer interactive underneath.
+ * - Displays any external church worship-order webpage (including sites sending
+ *   X-Frame-Options: SAMEORIGIN / DENY such as kmib.co.kr) inside a dedicated
+ *   top-level native Android WebView docked between the app header and bottom
+ *   Bible/Hymn dock, respecting Android 15 edge-to-edge system bar insets.
+ * - Opens https://rem-yh.cloud.run/apk-auth.html in the user's real system browser
+ *   for RFC 8252 compliant Google Sign-In returning via malsseum25://auth.
  */
 @CapacitorPlugin(name = "SplitWebView")
 public class SplitWebViewPlugin extends Plugin {
@@ -53,6 +59,17 @@ public class SplitWebViewPlugin extends Plugin {
                 || lower.endsWith(".internal"));
     }
 
+    private boolean isAllowedAuthBridgeUrl(String rawUrl) {
+        if (rawUrl == null || rawUrl.trim().isEmpty()) return false;
+        Uri uri = Uri.parse(rawUrl.trim());
+        if (!"https".equalsIgnoreCase(uri.getScheme())) return false;
+        String host = uri.getHost();
+        if (host == null) return false;
+        String lower = host.toLowerCase();
+        return lower.equals("rem-yh.cloud.run")
+                || lower.endsWith(".run.app");
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     @PluginMethod
     public void open(PluginCall call) {
@@ -61,8 +78,8 @@ public class SplitWebViewPlugin extends Plugin {
             call.reject("Invalid external URL");
             return;
         }
-        int topOffsetDp = call.getInt("topOffsetPx", 54);
-        int bottomHeightDp = call.getInt("bottomHeightPx", 64);
+        int topOffsetDp = call.getInt("topOffsetPx", 56);
+        int bottomHeightDp = call.getInt("bottomHeightPx", 76);
 
         getActivity().runOnUiThread(() -> {
             ViewGroup root = getActivity().findViewById(android.R.id.content);
@@ -78,6 +95,7 @@ public class SplitWebViewPlugin extends Plugin {
                 settings.setLoadWithOverviewMode(true);
                 settings.setAllowFileAccess(false);
                 settings.setAllowContentAccess(false);
+                settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
 
                 overlayWebView.setWebViewClient(new WebViewClient() {
                     @Override
@@ -97,7 +115,7 @@ public class SplitWebViewPlugin extends Plugin {
                 root.addView(overlayWebView);
             }
 
-            applyBounds(topOffsetDp, bottomHeightDp);
+            applyBounds(root, topOffsetDp, bottomHeightDp);
             overlayWebView.loadUrl(url);
             overlayWebView.setVisibility(WebView.VISIBLE);
             call.resolve(new JSObject().put("opened", true));
@@ -106,11 +124,12 @@ public class SplitWebViewPlugin extends Plugin {
 
     @PluginMethod
     public void setBounds(PluginCall call) {
-        int topOffsetDp = call.getInt("topOffsetPx", 54);
-        int bottomHeightDp = call.getInt("bottomHeightPx", 64);
+        int topOffsetDp = call.getInt("topOffsetPx", 56);
+        int bottomHeightDp = call.getInt("bottomHeightPx", 76);
         getActivity().runOnUiThread(() -> {
             if (overlayWebView != null) {
-                applyBounds(topOffsetDp, bottomHeightDp);
+                ViewGroup root = getActivity().findViewById(android.R.id.content);
+                applyBounds(root, topOffsetDp, bottomHeightDp);
             }
             call.resolve();
         });
@@ -130,15 +149,44 @@ public class SplitWebViewPlugin extends Plugin {
         });
     }
 
-    private void applyBounds(int topOffsetDp, int bottomHeightDp) {
+    @PluginMethod
+    public void openAuthBrowser(PluginCall call) {
+        String url = call.getString("url", "");
+        if (!isAllowedAuthBridgeUrl(url)) {
+            call.reject("Invalid auth bridge URL");
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                intent.addCategory(Intent.CATEGORY_BROWSABLE);
+                getActivity().startActivity(intent);
+                call.resolve(new JSObject().put("opened", true));
+            } catch (Exception err) {
+                call.reject("Unable to launch system browser", err);
+            }
+        });
+    }
+
+    private void applyBounds(ViewGroup root, int topOffsetDp, int bottomHeightDp) {
         if (overlayWebView == null) return;
+        int insetTopPx = 0;
+        int insetBottomPx = 0;
+        if (root != null) {
+            WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(root);
+            if (insets != null) {
+                Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                insetTopPx = bars.top;
+                insetBottomPx = bars.bottom;
+            }
+        }
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 Gravity.TOP
         );
-        params.topMargin = dpToPx(Math.max(0, topOffsetDp));
-        params.bottomMargin = dpToPx(Math.max(0, bottomHeightDp));
+        params.topMargin = insetTopPx + dpToPx(Math.max(0, topOffsetDp));
+        params.bottomMargin = insetBottomPx + dpToPx(Math.max(0, bottomHeightDp));
         overlayWebView.setLayoutParams(params);
     }
 }

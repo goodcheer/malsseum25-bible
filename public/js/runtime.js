@@ -4,7 +4,7 @@
  * - Bridges optional native Capacitor plugins (App backButton, native SplitWebView) safely.
  */
 
-export const DEFAULT_CLOUD_API_BASE = 'https://malsseum25-bible-ekzvf6tfqq-as.a.run.app';
+export const DEFAULT_CLOUD_API_BASE = 'https://rem-yh.cloud.run';
 
 export function isNativeCapacitor() {
   if (typeof window === 'undefined') return false;
@@ -42,7 +42,7 @@ export function hasNativeSplitWebView() {
   return Boolean(isNativeCapacitor() && window.Capacitor?.Plugins?.SplitWebView);
 }
 
-export async function openNativeSplitWebView({ url, title, topOffsetPx = 56, bottomHeightPx = 64 }) {
+export async function openNativeSplitWebView({ url, title, topOffsetPx = 56, bottomHeightPx = 76 }) {
   if (!hasNativeSplitWebView()) return false;
   try {
     await window.Capacitor.Plugins.SplitWebView.open({ url, title, topOffsetPx, bottomHeightPx });
@@ -52,7 +52,7 @@ export async function openNativeSplitWebView({ url, title, topOffsetPx = 56, bot
   }
 }
 
-export async function updateNativeSplitWebViewBounds({ topOffsetPx = 56, bottomHeightPx = 64 }) {
+export async function updateNativeSplitWebViewBounds({ topOffsetPx = 56, bottomHeightPx = 76 }) {
   if (!hasNativeSplitWebView()) return false;
   try {
     await window.Capacitor.Plugins.SplitWebView.setBounds({ topOffsetPx, bottomHeightPx });
@@ -72,6 +72,16 @@ export async function closeNativeSplitWebView() {
   }
 }
 
+export async function openNativeAuthBrowser(url) {
+  if (!hasNativeSplitWebView()) return false;
+  try {
+    await window.Capacitor.Plugins.SplitWebView.openAuthBrowser({ url });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function registerNativeBackHandler(handler) {
   if (!isNativeCapacitor()) return () => {};
   const appPlugin = window.Capacitor?.Plugins?.App;
@@ -82,6 +92,21 @@ export function registerNativeBackHandler(handler) {
     if (!handled && typeof appPlugin.exitApp === 'function') {
       appPlugin.exitApp();
     }
+  });
+  return () => {
+    if (removed) return;
+    removed = true;
+    Promise.resolve(listenerPromise).then((handle) => handle?.remove?.()).catch(() => {});
+  };
+}
+
+export function registerAppUrlOpenHandler(handler) {
+  if (!isNativeCapacitor()) return () => {};
+  const appPlugin = window.Capacitor?.Plugins?.App;
+  if (!appPlugin || typeof appPlugin.addListener !== 'function') return () => {};
+  let removed = false;
+  const listenerPromise = appPlugin.addListener('appUrlOpen', (event) => {
+    if (!removed && event?.url) handler(event.url);
   });
   return () => {
     if (removed) return;

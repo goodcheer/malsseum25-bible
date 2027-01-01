@@ -7,7 +7,7 @@ import { ensureKjvLoaded, ensureKrvLoaded, warmBibleSearchIndex } from './bibleL
 import { auth, getStandaloneUrl, normalizeLocalhostIfNeeded, signInWithGoogle, signOutUser } from './firebase.js';
 import { ensureHymnIndexLoaded } from './hymnCatalog.js';
 import { createRouter } from './router.js';
-import { closeNativeSplitWebView, registerNativeBackHandler } from './runtime.js';
+import { closeNativeSplitWebView, isNativeCapacitor, registerNativeBackHandler } from './runtime.js';
 import {
   applyRouteToState, applyThemeAndFont, clearPersistedRoute, createCloudStore, createNavigator,
   getActiveTabs, hydrateRouteFromLocation, parseRouteFromHash, resolveAllowedTab, state, syncTabWithAuth
@@ -226,7 +226,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') router.handleBack();
 });
 
-if ('serviceWorker' in navigator && window.location.protocol !== 'capacitor:') {
+if ('serviceWorker' in navigator && !isNativeCapacitor() && window.location.protocol !== 'capacitor:') {
   const hadController = Boolean(navigator.serviceWorker.controller);
   let swReloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {

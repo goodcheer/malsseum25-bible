@@ -3,9 +3,10 @@
  */
 
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, signInWithCredential, signInWithPopup, signOut } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { getApiBaseUrl, isNativeCapacitor, openNativeAuthBrowser, registerAppUrlOpenHandler } from './runtime.js';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -91,11 +92,84 @@ const POPUP_FALLBACK_CODES = new Set([
   'auth/unauthorized-domain'
 ]);
 
+function generateNonce() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+let activeNativeAuthReject = null;
+
+function signInWithNativeBrowserBridge() {
+  if (activeNativeAuthReject) {
+    activeNativeAuthReject();
+    activeNativeAuthReject = null;
+  }
+  return new Promise((resolve) => {
+    const nonce = generateNonce();
+    const apiBase = getApiBaseUrl() || 'https://rem-yh.cloud.run';
+    const bridgeUrl = `${apiBase}/apk-auth.html?state=${encodeURIComponent(nonce)}`;
+    let settled = false;
+    let cleanup = () => {};
+    let timeoutId = null;
+
+    const finish = (payload) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeoutId);
+      cleanup();
+      activeNativeAuthReject = null;
+      resolve(payload);
+    };
+
+    activeNativeAuthReject = () => finish({ user: null, needsExternalBrowser: false });
+
+    cleanup = registerAppUrlOpenHandler(async (incomingUrl) => {
+      if (!String(incomingUrl || '').startsWith('malsseum25://auth')) return;
+      const hashIdx = incomingUrl.indexOf('#');
+      const frag = hashIdx >= 0 ? incomingUrl.slice(hashIdx + 1) : '';
+      const params = new URLSearchParams(frag);
+      if (params.get('state') !== nonce) return;
+      const idToken = params.get('id_token') || null;
+      const accessToken = params.get('access_token') || null;
+      if (!idToken && !accessToken) {
+        return finish({ user: null, needsExternalBrowser: false, errorMessage: '인증 토큰이 비어 있습니다.' });
+      }
+      try {
+        const credential = GoogleAuthProvider.credential(idToken, accessToken);
+        const result = await signInWithCredential(auth, credential);
+        finish({ user: result.user, needsExternalBrowser: false });
+      } catch (err) {
+        finish({
+          user: null,
+          needsExternalBrowser: false,
+          errorCode: err?.code || '',
+          errorMessage: err?.message || 'Google 로그인 처리에 실패했습니다.'
+        });
+      }
+    });
+
+    timeoutId = setTimeout(() => {
+      finish({ user: null, needsExternalBrowser: false, errorMessage: '로그인 시간이 초과되었습니다. 다시 시도해 주세요.' });
+    }, 3 * 60 * 1000);
+
+    openNativeAuthBrowser(bridgeUrl).then((ok) => {
+      if (!ok) {
+        finish({ user: null, needsExternalBrowser: false, errorMessage: '외부 브라우저를 열지 못했습니다.' });
+      }
+    });
+  });
+}
+
 /**
- * Triggers Google Sign-In via signInWithPopup only (never signInWithRedirect).
+ * Triggers Google Sign-In via system browser bridge on Capacitor APK,
+ * or signInWithPopup on web browsers.
  * Returns { user, needsExternalBrowser, errorCode, errorMessage }.
  */
 export async function signInWithGoogle() {
+  if (isNativeCapacitor()) {
+    return signInWithNativeBrowserBridge();
+  }
   if (normalizeLocalhostIfNeeded()) {
     return { user: null, needsExternalBrowser: false };
   }
