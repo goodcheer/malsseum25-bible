@@ -68,8 +68,8 @@ export function resolveExternalIframeUrl(rawUrl, { isMobile = isMobileViewport()
 export function syncNativeSplitBounds(state) {
   if (!state.externalViewer?.open || !state.externalViewer?.nativeActive) return;
   const vh = typeof window !== 'undefined' ? window.innerHeight || 720 : 720;
-  const bottomHeightPx = state.companion.open ? Math.round(vh * 0.56) : 64;
-  updateNativeSplitWebViewBounds({ topOffsetPx: 54, bottomHeightPx });
+  const bottomHeightPx = state.companion.open ? Math.round(vh * 0.56) : 76;
+  updateNativeSplitWebViewBounds({ topOffsetPx: 56, bottomHeightPx });
 }
 
 function getDockLabels(ev) {
@@ -93,12 +93,12 @@ export function syncExternalViewerDock(ctx) {
   const dockBible = document.getElementById('btn-dock-bible');
   if (dockBible) {
     dockBible.classList.toggle('btn-primary', Boolean(state.companion.open && state.companion.mode === 'bible'));
-    dockBible.innerHTML = `${icon('book', 14)} ${esc(bibleLabel)}`;
+    dockBible.innerHTML = `${icon('book', 17)}<span>${esc(bibleLabel)}</span>`;
   }
   const dockHymn = document.getElementById('btn-dock-hymn');
   if (dockHymn) {
     dockHymn.classList.toggle('btn-primary', Boolean(state.companion.open && state.companion.mode === 'hymn'));
-    dockHymn.innerHTML = `${icon('music', 14)} ${esc(hymnLabel)}`;
+    dockHymn.innerHTML = `${icon('music', 17)}<span>${esc(hymnLabel)}</span>`;
   }
 }
 
@@ -371,14 +371,14 @@ export function renderExternalViewer(ctx) {
       </div>
 
       <footer class="ext-viewer-dock">
-        <button type="button" class="btn btn-sm ${state.companion.open && state.companion.mode === 'bible' ? 'btn-primary' : ''}" id="btn-dock-bible">
-          ${icon('book', 14)} ${esc(bibleLabel)}
+        <button type="button" class="btn ext-viewer-dock-btn ext-dock-primary ${state.companion.open && state.companion.mode === 'bible' ? 'btn-primary' : ''}" id="btn-dock-bible">
+          ${icon('book', 17)}<span>${esc(bibleLabel)}</span>
         </button>
-        <button type="button" class="btn btn-sm ${state.companion.open && state.companion.mode === 'hymn' ? 'btn-primary' : ''}" id="btn-dock-hymn">
-          ${icon('music', 14)} ${esc(hymnLabel)}
+        <button type="button" class="btn ext-viewer-dock-btn ext-dock-primary ${state.companion.open && state.companion.mode === 'hymn' ? 'btn-primary' : ''}" id="btn-dock-hymn">
+          ${icon('music', 17)}<span>${esc(hymnLabel)}</span>
         </button>
-        <button type="button" class="btn btn-sm btn-ghost" id="btn-dock-session">
-          ${icon('scroll', 14)} 예배지 만들기
+        <button type="button" class="btn btn-ghost ext-viewer-dock-btn ext-dock-secondary" id="btn-dock-session" title="가정예배 진행 모드로 만들기">
+          ${icon('scroll', 16)}<span>예배지</span>
         </button>
       </footer>
     </div>
