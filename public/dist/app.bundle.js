@@ -31359,6 +31359,33 @@ async function openNativeAuthBrowser(url) {
     return false;
   }
 }
+async function signInWithNativeGoogle(serverClientId) {
+  if (!hasNativeSplitWebView() || typeof window.Capacitor.Plugins.SplitWebView.signInWithGoogle !== "function") {
+    return { idToken: null, unavailable: true };
+  }
+  try {
+    const res = await window.Capacitor.Plugins.SplitWebView.signInWithGoogle({ serverClientId });
+    return { idToken: res?.idToken || null, cancelled: false, errorCode: "", errorMessage: "" };
+  } catch (err) {
+    const code = String(err?.code || "");
+    const msg = String(err?.message || "");
+    const cancelled = code === "CANCELLED" || /cancel/i.test(code) || /cancel/i.test(msg);
+    return { idToken: null, cancelled, errorCode: code, errorMessage: msg };
+  }
+}
+async function getInitialAppLaunchUrl() {
+  if (!isNativeCapacitor())
+    return "";
+  const appPlugin = window.Capacitor?.Plugins?.App;
+  if (!appPlugin || typeof appPlugin.getLaunchUrl !== "function")
+    return "";
+  try {
+    const res = await appPlugin.getLaunchUrl();
+    return String(res?.url || "");
+  } catch {
+    return "";
+  }
+}
 function registerNativeBackHandler(handler) {
   if (!isNativeCapacitor())
     return () => {};
@@ -31399,6 +31426,8 @@ function registerAppUrlOpenHandler(handler) {
 }
 
 // public/js/firebase.js
+var GOOGLE_WEB_CLIENT_ID = "186597823427-j551qsk1afti52grlspledgkcd0ij2k7.apps.googleusercontent.com";
+var NATIVE_NONCE_KEY = "bible25_apk_auth_nonce_v1";
 var app2 = initializeApp(firebase_applet_config_default);
 var db = getFirestore(app2, firebase_applet_config_default.firestoreDatabaseId);
 var auth2 = getAuth(app2);
@@ -31471,55 +31500,107 @@ function generateNonce() {
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (b2) => b2.toString(16).padStart(2, "0")).join("");
 }
-var activeNativeAuthReject = null;
-function signInWithNativeBrowserBridge() {
-  if (activeNativeAuthReject) {
-    activeNativeAuthReject();
-    activeNativeAuthReject = null;
+function savePendingNonce(nonce) {
+  try {
+    window.localStorage?.setItem(NATIVE_NONCE_KEY, nonce);
+  } catch {}
+}
+function readPendingNonce() {
+  try {
+    return window.localStorage?.getItem(NATIVE_NONCE_KEY) || "";
+  } catch {
+    return "";
   }
+}
+function clearPendingNonce() {
+  try {
+    window.localStorage?.removeItem(NATIVE_NONCE_KEY);
+  } catch {}
+}
+function parseAuthDeepLinkParams(incomingUrl) {
+  const raw = String(incomingUrl || "");
+  if (!raw.startsWith("malsseum25://auth"))
+    return null;
+  const qIdx = raw.indexOf("?");
+  const hIdx = raw.indexOf("#");
+  const queryStr = qIdx >= 0 ? raw.slice(qIdx + 1, hIdx >= 0 && hIdx > qIdx ? hIdx : undefined) : "";
+  const hashStr = hIdx >= 0 ? raw.slice(hIdx + 1) : "";
+  const merged = new URLSearchParams(queryStr);
+  for (const [k, v2] of new URLSearchParams(hashStr)) {
+    if (!merged.has(k))
+      merged.set(k, v2);
+  }
+  return merged;
+}
+var pendingBridgeResolver = null;
+var lastHandledDeepLink = "";
+async function handleIncomingAuthDeepLink(incomingUrl, onComplete = null) {
+  if (!incomingUrl || incomingUrl === lastHandledDeepLink)
+    return;
+  const params = parseAuthDeepLinkParams(incomingUrl);
+  if (!params)
+    return;
+  const expectedNonce = readPendingNonce();
+  const returnedState = params.get("state") || "";
+  if (expectedNonce && returnedState !== expectedNonce)
+    return;
+  lastHandledDeepLink = incomingUrl;
+  clearPendingNonce();
+  const notify = (payload) => {
+    if (pendingBridgeResolver)
+      pendingBridgeResolver(payload);
+    else
+      onComplete?.(payload);
+  };
+  const idToken = params.get("id_token") || null;
+  const accessToken = params.get("access_token") || null;
+  if (!idToken && !accessToken) {
+    notify({ user: null, needsExternalBrowser: false, errorMessage: "인증 토큰을 받지 못했습니다." });
+    return;
+  }
+  try {
+    const credential = GoogleAuthProvider.credential(idToken, accessToken);
+    const result = await signInWithCredential(auth2, credential);
+    notify({ user: result.user, needsExternalBrowser: false });
+  } catch (err) {
+    notify({
+      user: null,
+      needsExternalBrowser: false,
+      errorCode: err?.code || "",
+      errorMessage: err?.message || "Google 로그인 처리에 실패했습니다."
+    });
+  }
+}
+function initNativeAuthCallbackListener(onComplete) {
+  if (!isNativeCapacitor())
+    return () => {};
+  const unsub = registerAppUrlOpenHandler((url) => {
+    handleIncomingAuthDeepLink(url, onComplete);
+  });
+  getInitialAppLaunchUrl().then((url) => {
+    if (url)
+      handleIncomingAuthDeepLink(url, onComplete);
+  });
+  return unsub;
+}
+function signInWithNativeBrowserBridge() {
   return new Promise((resolve) => {
     const nonce = generateNonce();
+    savePendingNonce(nonce);
     const apiBase = getApiBaseUrl() || "https://rem-yh.cloud.run";
     const bridgeUrl = `${apiBase}/apk-auth.html?state=${encodeURIComponent(nonce)}`;
     let settled = false;
-    let cleanup = () => {};
     let timeoutId = null;
     const finish = (payload) => {
       if (settled)
         return;
       settled = true;
       clearTimeout(timeoutId);
-      cleanup();
-      activeNativeAuthReject = null;
+      if (pendingBridgeResolver === finish)
+        pendingBridgeResolver = null;
       resolve(payload);
     };
-    activeNativeAuthReject = () => finish({ user: null, needsExternalBrowser: false });
-    cleanup = registerAppUrlOpenHandler(async (incomingUrl) => {
-      if (!String(incomingUrl || "").startsWith("malsseum25://auth"))
-        return;
-      const hashIdx = incomingUrl.indexOf("#");
-      const frag = hashIdx >= 0 ? incomingUrl.slice(hashIdx + 1) : "";
-      const params = new URLSearchParams(frag);
-      if (params.get("state") !== nonce)
-        return;
-      const idToken = params.get("id_token") || null;
-      const accessToken = params.get("access_token") || null;
-      if (!idToken && !accessToken) {
-        return finish({ user: null, needsExternalBrowser: false, errorMessage: "인증 토큰이 비어 있습니다." });
-      }
-      try {
-        const credential = GoogleAuthProvider.credential(idToken, accessToken);
-        const result = await signInWithCredential(auth2, credential);
-        finish({ user: result.user, needsExternalBrowser: false });
-      } catch (err) {
-        finish({
-          user: null,
-          needsExternalBrowser: false,
-          errorCode: err?.code || "",
-          errorMessage: err?.message || "Google 로그인 처리에 실패했습니다."
-        });
-      }
-    });
+    pendingBridgeResolver = finish;
     timeoutId = setTimeout(() => {
       finish({ user: null, needsExternalBrowser: false, errorMessage: "로그인 시간이 초과되었습니다. 다시 시도해 주세요." });
     }, 3 * 60 * 1000);
@@ -31532,6 +31613,24 @@ function signInWithNativeBrowserBridge() {
 }
 async function signInWithGoogle() {
   if (isNativeCapacitor()) {
+    const nativeRes = await signInWithNativeGoogle(GOOGLE_WEB_CLIENT_ID);
+    if (nativeRes.idToken) {
+      try {
+        const cred = GoogleAuthProvider.credential(nativeRes.idToken);
+        const result = await signInWithCredential(auth2, cred);
+        return { user: result.user, needsExternalBrowser: false };
+      } catch (err) {
+        return {
+          user: null,
+          needsExternalBrowser: false,
+          errorCode: err?.code || "",
+          errorMessage: err?.message || "Google 로그인 처리에 실패했습니다."
+        };
+      }
+    }
+    if (nativeRes.cancelled) {
+      return { user: null, needsExternalBrowser: false };
+    }
     return signInWithNativeBrowserBridge();
   }
   if (normalizeLocalhostIfNeeded()) {
@@ -36781,6 +36880,14 @@ if (!normalizeLocalhostIfNeeded()) {
       render();
   });
   registerNativeBackHandler(() => router.handleBack());
+  initNativeAuthCallbackListener((res) => {
+    if (res.user) {
+      state.authBanner = null;
+      showToast(`${res.user.displayName || "성도"}님 로그인됨`);
+      render();
+    } else if (res.errorMessage)
+      showToast(res.errorMessage);
+  });
   applyThemeAndFont();
   cloud.startAuthListener();
   render();

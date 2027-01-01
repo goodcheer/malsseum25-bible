@@ -7151,14 +7151,14 @@ function setStatus(text, isError = false) {
   statusEl.style.color = isError ? "#b91c1c" : "#52525b";
 }
 function buildDeepLink(credential) {
-  const hash = new URLSearchParams;
+  const query = new URLSearchParams;
   if (credential?.idToken)
-    hash.set("id_token", credential.idToken);
+    query.set("id_token", credential.idToken);
   if (credential?.accessToken)
-    hash.set("access_token", credential.accessToken);
+    query.set("access_token", credential.accessToken);
   if (stateNonce)
-    hash.set("state", stateNonce);
-  return `malsseum25://auth#${hash.toString()}`;
+    query.set("state", stateNonce);
+  return `malsseum25://auth?${query.toString()}`;
 }
 async function runGoogleLogin() {
   if (loginBtn)

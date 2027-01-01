@@ -82,6 +82,33 @@ export async function openNativeAuthBrowser(url) {
   }
 }
 
+export async function signInWithNativeGoogle(serverClientId) {
+  if (!hasNativeSplitWebView() || typeof window.Capacitor.Plugins.SplitWebView.signInWithGoogle !== 'function') {
+    return { idToken: null, unavailable: true };
+  }
+  try {
+    const res = await window.Capacitor.Plugins.SplitWebView.signInWithGoogle({ serverClientId });
+    return { idToken: res?.idToken || null, cancelled: false, errorCode: '', errorMessage: '' };
+  } catch (err) {
+    const code = String(err?.code || '');
+    const msg = String(err?.message || '');
+    const cancelled = code === 'CANCELLED' || /cancel/i.test(code) || /cancel/i.test(msg);
+    return { idToken: null, cancelled, errorCode: code, errorMessage: msg };
+  }
+}
+
+export async function getInitialAppLaunchUrl() {
+  if (!isNativeCapacitor()) return '';
+  const appPlugin = window.Capacitor?.Plugins?.App;
+  if (!appPlugin || typeof appPlugin.getLaunchUrl !== 'function') return '';
+  try {
+    const res = await appPlugin.getLaunchUrl();
+    return String(res?.url || '');
+  } catch {
+    return '';
+  }
+}
+
 export function registerNativeBackHandler(handler) {
   if (!isNativeCapacitor()) return () => {};
   const appPlugin = window.Capacitor?.Plugins?.App;

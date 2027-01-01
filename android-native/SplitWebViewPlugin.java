@@ -1,9 +1,11 @@
 package app.malsseum25.bible;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.CancellationSignal;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.ViewGroup;
@@ -13,24 +15,37 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException;
 
 /**
- * Native Android SplitWebView & Auth Browser Plugin for 말씀25
+ * Native Android SplitWebView & In-App Google Sign-In Plugin for 말씀25
  *
  * - Displays external worship-order webpages inside a dedicated top-level
  *   native Android WebView docked between the app header and bottom
  *   Bible/Hymn dock, respecting Android 15 edge-to-edge system bar insets.
- * - Opens https://rem-yh.cloud.run/apk-auth.html in the user's real system browser
- *   for RFC 8252 compliant Google Sign-In returning via malsseum25://auth.
+ * - Provides native in-app Google Sign-In via Android Credential Manager
+ *   (no external browser redirect), with system browser fallback.
  */
 @CapacitorPlugin(name = "SplitWebView")
 public class SplitWebViewPlugin extends Plugin {
@@ -67,6 +82,64 @@ public class SplitWebViewPlugin extends Plugin {
         String lower = host.toLowerCase();
         return lower.equals("rem-yh.cloud.run")
                 || lower.endsWith(".run.app");
+    }
+
+    @PluginMethod
+    public void signInWithGoogle(PluginCall call) {
+        String serverClientId = call.getString("serverClientId", "");
+        if (serverClientId == null || serverClientId.trim().isEmpty()) {
+            call.reject("Missing serverClientId", "MISSING_CLIENT_ID");
+            return;
+        }
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.reject("Activity unavailable", "NO_ACTIVITY");
+            return;
+        }
+
+        activity.runOnUiThread(() -> {
+            GetSignInWithGoogleOption googleOption = new GetSignInWithGoogleOption.Builder(serverClientId.trim())
+                    .build();
+            GetCredentialRequest request = new GetCredentialRequest.Builder()
+                    .addCredentialOption(googleOption)
+                    .build();
+
+            CredentialManager credentialManager = CredentialManager.create(activity);
+            credentialManager.getCredentialAsync(
+                    activity,
+                    request,
+                    new CancellationSignal(),
+                    ContextCompat.getMainExecutor(activity),
+                    new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                        @Override
+                        public void onResult(GetCredentialResponse result) {
+                            Credential credential = result.getCredential();
+                            if (credential instanceof CustomCredential
+                                    && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
+                                try {
+                                    GoogleIdTokenCredential googleCred = GoogleIdTokenCredential.createFrom(credential.getData());
+                                    JSObject ret = new JSObject();
+                                    ret.put("idToken", googleCred.getIdToken());
+                                    ret.put("email", googleCred.getId());
+                                    ret.put("displayName", googleCred.getDisplayName());
+                                    call.resolve(ret);
+                                } catch (GoogleIdTokenParsingException err) {
+                                    call.reject("Failed to parse Google ID token", "PARSE_ERROR", err);
+                                }
+                            } else {
+                                call.reject("Unexpected credential type", "UNEXPECTED_TYPE");
+                            }
+                        }
+
+                        @Override
+                        public void onError(@NonNull GetCredentialException e) {
+                            boolean cancelled = e instanceof GetCredentialCancellationException;
+                            String code = cancelled ? "CANCELLED" : (e.getType() != null ? e.getType() : e.getClass().getSimpleName());
+                            call.reject(e.getMessage() != null ? e.getMessage() : code, code, e);
+                        }
+                    }
+            );
+        });
     }
 
     @SuppressLint("SetJavaScriptEnabled")

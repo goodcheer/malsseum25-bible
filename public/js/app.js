@@ -4,7 +4,7 @@
  */
 
 import { ensureKjvLoaded, ensureKrvLoaded, warmBibleSearchIndex } from './bibleLoader.js';
-import { auth, getStandaloneUrl, normalizeLocalhostIfNeeded, signInWithGoogle, signOutUser } from './firebase.js';
+import { auth, getStandaloneUrl, initNativeAuthCallbackListener, normalizeLocalhostIfNeeded, signInWithGoogle, signOutUser } from './firebase.js';
 import { ensureHymnIndexLoaded } from './hymnCatalog.js';
 import { createRouter } from './router.js';
 import { closeNativeSplitWebView, isNativeCapacitor, registerNativeBackHandler } from './runtime.js';
@@ -245,6 +245,10 @@ if (!normalizeLocalhostIfNeeded()) {
     if (applyRouteToState(parseRouteFromHash(window.location.hash), state)) render();
   });
   registerNativeBackHandler(() => router.handleBack());
+  initNativeAuthCallbackListener((res) => {
+    if (res.user) { state.authBanner = null; showToast(`${res.user.displayName || '성도'}님 로그인됨`); render(); }
+    else if (res.errorMessage) showToast(res.errorMessage);
+  });
   applyThemeAndFont();
   cloud.startAuthListener();
   render();
